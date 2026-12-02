@@ -4,7 +4,7 @@ Use this template to build an EasyBuild recipe with [eb-local](https://stackhand
 
 ## Set up a workspace
 
-Create a repository from this template. Check it out on a filesystem accessible from your compute nodes. Keep the install root on storage that will remain available for as long as you need the modules.
+Create a repository from this template. Check it out on a filesystem accessible from your compute nodes. Set the install root to durable storage approved by your site. The example uses a directory under your home directory. If your site requires project storage for software, use an owned project path instead.
 
 You need Bash, environment modules, an EESSI environment supported by your site, eb-local, and [Pixi](https://pixi.sh/). The committed Pixi lockfile supplies Python and Snakemake for the coordinator.
 

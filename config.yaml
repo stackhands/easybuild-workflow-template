@@ -4,7 +4,7 @@ modules: []
 # Set to EESSI_SOFTWARE_SUBDIR on the compute nodes that will run the job.
 target: ""
 eb_local_version: "3.4.0"
-install_root: install
+install_root: "~/eessi-workflow-installs"
 threads: 2
 
 recipe: recipes/workflow-hello-1.0.eb
