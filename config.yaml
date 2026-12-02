@@ -1,0 +1,17 @@
+# Copy this file to config.local.yaml and set the site-specific values.
+# Load these in order. An empty list uses the job's existing environment.
+modules: []
+# Set to EESSI_SOFTWARE_SUBDIR on the compute nodes that will run the job.
+target: ""
+eb_local_version: "3.4.0"
+install_root: install
+threads: 2
+
+recipe: recipes/workflow-hello-1.0.eb
+source_dir: sources
+sources:
+  - sources/workflow-hello-1.0.tar.gz
+# For a recipe that fetches its own checksummed sources, use sources: [].
+module: workflow-hello/1.0
+smoke_command: [workflow-hello]
+expected_output: Hello from the owned prefix

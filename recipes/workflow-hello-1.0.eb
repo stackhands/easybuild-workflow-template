@@ -1,0 +1,16 @@
+easyblock = 'Tarball'
+
+name = 'workflow-hello'
+version = '1.0'
+
+homepage = 'https://github.com/stackhands/easybuild-workflow-template'
+description = 'Example shell command for an owned-prefix installation.'
+
+toolchain = SYSTEM
+sources = [SOURCE_TAR_GZ]
+checksums = ['77fa6c38ac57610a368f3ed41cd89a084ed5844199a774c7dd8ee45b635c2482']
+
+sanity_check_paths = {'files': ['bin/workflow-hello'], 'dirs': []}
+sanity_check_commands = ['workflow-hello']
+
+moduleclass = 'tools'
