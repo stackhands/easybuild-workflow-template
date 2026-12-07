@@ -1,0 +1,29 @@
+#+TITLE: Verify and re-run
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Verify and re-run
+
+** Re-run the smoke check without rebuilding
+
+Append =--forcerun smoke= so Snakemake keeps the installed prefix and runs the fresh-shell module load and binary-path verification again:
+
+#+begin_src bash
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 run.sbatch --forcerun smoke
+#+end_src
+
+** Regenerate the example source tarball
+
+If you modify files under =examples/payload/=, rebuild the deterministic archive with GNU =tar= and =gzip=:
+
+#+begin_src bash
+bash examples/make-source.sh
+sha256sum sources/workflow-hello-1.0.tar.gz
+#+end_src
+
+Update the =checksums= entry in =recipes/workflow-hello-1.0.eb= with the new SHA-256 digest.
+CI checks both checksum agreement and reproducibility across differing =umask= settings.
+
+** See also
+
+- [[file:../reference/workflow-rules.org][Workflow rules]] for the smoke check invariants.

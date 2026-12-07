@@ -1,0 +1,35 @@
+#+TITLE: Add your own recipe and sources
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Add your own recipe and sources
+
+Replace the bundled =workflow-hello= example with any checksummed EasyBuild recipe and optional local sources or patches.
+
+** Steps
+
+1. Place your checksummed =.eb= recipe under =recipes/= (or generate one from conda-forge, Spack, PyPI, CRAN, or Cargo using [[https://eb-stack.rgoswami.me/][eb-stack]]).
+2. Place any local source tarballs or patches under =source_dir= (default =sources/=) and list them in =sources=. Every listed path must stay inside =source_dir=. If the recipe fetches all checksummed sources itself, set =sources: []=.
+3. Update =config.local.yaml=:
+
+#+begin_src yaml
+recipe: recipes/MyTool-2.4-GCCcore-15.2.0.eb
+source_dir: sources
+sources: []
+module: MyTool/2.4-GCCcore-15.2.0
+smoke_command: [mytool, --version]
+expected_output: mytool 2.4.0
+#+end_src
+
+4. Preview the new prefix identity and rule graph:
+
+#+begin_src bash
+pixi run snakemake --cores 2 --configfile config.local.yaml --dry-run
+#+end_src
+
+5. Submit the job. The smoke rule loads =module= in a fresh =eb-local env= shell, checks that =mytool= resolves strictly inside the owned prefix, and verifies exact standard output against =expected_output=.
+
+** See also
+
+- [[file:../explanation/content-addressed-prefixes.org][Content-addressed prefixes]] for why changing a patch creates a clean new prefix.
+- [[file:verify-and-rerun.org][Verify and re-run]] for forcing a fresh smoke check.

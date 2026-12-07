@@ -1,0 +1,25 @@
+#+TITLE: Contributing
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Contributing
+
+** Validation checks
+
+CI runs four checks on every push and pull request:
+
+1. =shellcheck scripts/owned.sh run.sbatch examples/make-source.sh examples/payload/bin/workflow-hello=.
+2. Source tarball SHA-256 verification and reproducibility across =umask 0022= and =umask 0077=.
+3. Stubbed =scripts/owned.sh install= and =smoke= execution, including verification that an executable outside the owned prefix is rejected.
+4. Locked Snakemake DAG dry-run (=pixi run snakemake --cores 2 --config target=x86_64/amd/zen2 --dry-run=).
+
+** Building the documentation
+
+Edit only the Org files under =docs/orgmode/=.
+Build and validate HTML output (including strict Sphinx =-W -n= and internal link/forbidden-term checks):
+
+#+begin_src bash
+pixi run -e docs docbld
+#+end_src
+
+HTML output is written to =docs/build/html/=.

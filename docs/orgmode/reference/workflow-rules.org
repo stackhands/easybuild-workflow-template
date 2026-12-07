@@ -1,0 +1,23 @@
+#+TITLE: Workflow rules and exit statuses
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Workflow rules and exit statuses
+
+=Snakefile= defines three rules backed by =scripts/owned.sh=.
+
+** Snakemake rules
+
+| Rule | Inputs | Outputs | Log | Behavior |
+|------+--------+---------+-----+----------|
+| =all= | =.work/<identity>/verified.txt= | none | none | Default target requiring installation and smoke verification. |
+| =install= | =recipe=, =sources=, =scripts/owned.sh= | =<install_root>/<identity>/.workflow-installed= | =.work/<identity>/install.log= | Validates environment and runs =eb-local <recipe> --sourcepath=<source_dir> --max-parallel=<threads>= with =EB_LOCAL_PREFIX=<prefix>=. |
+| =smoke= | =<install_root>/<identity>/.workflow-installed=, =scripts/owned.sh= | =.work/<identity>/verified.txt= | =.work/<identity>/verify.log= | Evaluates =eb-local env=, loads =module=, verifies =realpath -e= of =smoke_command[0]= lies under =<prefix>/=, and compares stdout against =expected_output=. |
+
+** =scripts/owned.sh= exit statuses
+
+| Exit status | Meaning |
+|-------------+---------|
+| =0= | Phase completed and wrote its receipt file. |
+| =1= | Smoke verification failed: executable not on =PATH=, resolved executable lies outside =<prefix>/=, or stdout did not equal =expected_output=. |
+| =2= | Environment guard failed: environment modules uninitialized, =EESSI_SOFTWARE_SUBDIR != target=, =eb-local --version != eb_local_version=, or unknown phase name. |

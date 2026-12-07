@@ -1,0 +1,29 @@
+#+TITLE: Why easybuild-workflow-template over manual EasyBuild job scripts
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Why easybuild-workflow-template over manual EasyBuild job scripts
+
+EasyBuild and [[site:eb-local:index][eb-local]] already handle compiling and installing a recipe on top of EESSI.
+What they leave to each research team is turning a build into a repeatable artifact: tying the installed prefix to the exact inputs, checking the runtime target before compilation starts, and proving that the installed executable loads in a fresh shell.
+
+** When running ~eb-local~ directly is enough
+
+If you are installing one interactive utility into your personal prefix, testing an easyconfig while developing it, or compiling local C/MPI code with =eb-local dev=, invoke ~eb-local~ directly.
+You do not need Snakemake or content-addressed prefixes for exploratory work.
+
+** Where ad-hoc job scripts and unversioned prefixes break
+
+| Failure mode | Ad-hoc =sbatch= + =eb= scripts | ~easybuild-workflow-template~ |
+|--------------+--------------------------------+-------------------------------|
+| Mutating a working environment in place | Rebuilding after editing a patch or source overwrites the same =EESSI_USER_INSTALL= tree | Computes a 20-hex SHA-256 identity over all config keys and input file hashes, writing to =<install_root>/<identity>= |
+| Silent CPU target drift | Job scheduled on a zen4 node installs into a prefix expected to hold zen2 binaries | Compares =EESSI_SOFTWARE_SUBDIR= against =target= before running =eb-local= and exits =2= on mismatch |
+| Tool version drift | A newer =eb-local= or site module changes behavior silently | Verifies =eb-local --version= matches =eb_local_version= before installation and smoke testing |
+| False-positive smoke checks | =workflow-hello= resolves to a pre-existing executable on =PATH= | Checks =realpath -e= of the smoke command lies under =<prefix>/= and verifies exact stdout |
+| Re-running verified builds unnecessarily | Shell scripts recompile every submission | Snakemake skips =install= and =smoke= whenever =.work/<identity>/verified.txt= already exists |
+
+** See also
+
+- [[file:content-addressed-prefixes.org][Content-addressed prefixes]] for the exact JSON payload hashed by =Snakefile=.
+- [[file:../tutorials/first-reproducible-build.org][First reproducible build]] to run the workflow end to end.
+- [[https://supersurf.rgoswami.me/][supersurf.rgoswami.me]] for the end-to-end comparison across every ~stackhands~ tool.

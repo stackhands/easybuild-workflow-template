@@ -1,0 +1,15 @@
+#+TITLE: Explanation
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Explanation
+
+These pages explain why the workflow hashes inputs into isolated prefixes and where it improves on ad-hoc EasyBuild scripts.
+
+#+begin_export rst
+.. toctree::
+   :maxdepth: 1
+
+   vs-stock-easybuild
+   content-addressed-prefixes
+#+end_export

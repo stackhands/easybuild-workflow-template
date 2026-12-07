@@ -1,0 +1,15 @@
+#+TITLE: Reference
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Reference
+
+Exact specifications for configuration keys, Snakemake rules, worker script phases, and exit statuses.
+
+#+begin_export rst
+.. toctree::
+   :maxdepth: 1
+
+   configuration
+   workflow-rules
+#+end_export
