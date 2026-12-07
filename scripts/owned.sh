@@ -17,10 +17,11 @@ load_environment() {
         printf 'Expected architecture %s; found %s\n' "$target" "${EESSI_SOFTWARE_SUBDIR:-unset}" >&2
         exit 2
     fi
-    local name version rest
-    read -r name version rest <<< "$(eb-local --version)"
+    local version_line name version rest
+    version_line=$(eb-local --version)
+    read -r name version rest <<< "$version_line"
     if [[ $name != eb-local || $version != "$helper" ]]; then
-        printf 'Expected eb-local %s; found %s\n' "$helper" "$version" >&2
+        printf 'Expected eb-local %s; found %s\n' "$helper" "${version:-unknown}" >&2
         exit 2
     fi
     export EB_LOCAL_PREFIX="$prefix"
@@ -47,9 +48,15 @@ case $phase in
         activation=$(eb-local env)
         eval "$activation"
         module load "$application"
-        executable=$(realpath -e "$(type -P "$1")")
+        cmd_path=$(type -P "$1" || true)
+        if [[ -z $cmd_path ]]; then
+            printf 'Executable not found on PATH: %s\n' "$1" >&2
+            exit 1
+        fi
+        executable=$(realpath -e "$cmd_path")
+        resolved_prefix=$(realpath -m "$prefix")
         case $executable in
-            "$prefix"/*) ;;
+            "$resolved_prefix"/*) ;;
             *) printf 'Executable is outside the owned prefix: %s\n' "$executable" >&2; exit 1 ;;
         esac
         shift
