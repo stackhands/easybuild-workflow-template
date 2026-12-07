@@ -1,0 +1,86 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint shell scripts
+        run: shellcheck scripts/owned.sh run.sbatch examples/make-source.sh examples/payload/bin/workflow-hello
+
+      - name: Verify reproducible source tarball and recipe checksum
+        run: |
+          set -euo pipefail
+          expected=$(sed -n "s/^checksums = \['\([0-9a-f]*\)'\]$/\1/p" recipes/workflow-hello-1.0.eb)
+          test -n "$expected"
+          printf '%s  %s\n' "$expected" sources/workflow-hello-1.0.tar.gz | sha256sum --check -
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cp -r examples sources "$tmp/"
+          bash "$tmp/examples/make-source.sh"
+          printf '%s  %s\n' "$expected" "$tmp/sources/workflow-hello-1.0.tar.gz" | sha256sum --check -
+
+      - name: Smoke-test scripts/owned.sh with stubs
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/bin" "$tmp/prefix/bin"
+          cat > "$tmp/bin/eb-local" <<'STUB'
+          #!/bin/bash
+          if [[ ${1:-} == --version ]]; then
+            echo "eb-local 3.6.0 (x86_64-linux-musl)"
+            exit 0
+          fi
+          if [[ ${1:-} == env ]]; then
+            printf 'export PATH="%s/bin:$PATH"\n' "$EB_LOCAL_PREFIX"
+            printf 'module() { :; }\n'
+            exit 0
+          fi
+          cp examples/payload/bin/workflow-hello "$EB_LOCAL_PREFIX/bin/workflow-hello"
+          chmod +x "$EB_LOCAL_PREFIX/bin/workflow-hello"
+          STUB
+          chmod +x "$tmp/bin/eb-local"
+          export PATH="$tmp/bin:$PATH"
+          export EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2
+
+          bash scripts/owned.sh install "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+            "$tmp/prefix/.workflow-installed" recipes/workflow-hello-1.0.eb sources 2
+          test -f "$tmp/prefix/.workflow-installed"
+
+          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+            "$tmp/verified.txt" workflow-hello/1.0 "Hello from the owned prefix" -- workflow-hello
+          grep -Fx "Hello from the owned prefix" "$tmp/verified.txt"
+
+          # Verify an executable outside the prefix is rejected.
+          if bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+            "$tmp/bad.txt" workflow-hello/1.0 "ignored" -- env 2>"$tmp/err.txt"; then
+            echo "expected outside-prefix command to fail" >&2
+            exit 1
+          fi
+          grep -Fq "Executable is outside the owned prefix" "$tmp/err.txt"
+
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          cache: true
+          locked: true
+
+      - name: Dry-run Snakemake DAG
+        run: pixi run snakemake --cores 2 --config target=x86_64/amd/zen2 --dry-run
