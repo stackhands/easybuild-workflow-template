@@ -1,0 +1,28 @@
+#+TITLE: Content-addressed prefixes
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Content-addressed prefixes
+
+Every build produced by =Snakefile= lands in its own directory under =install_root=:
+
+#+begin_src text
+<install_root>/<identity>/
+#+end_src
+
+where =<identity>= is the first 20 hexadecimal characters of the SHA-256 digest of a canonical sorted JSON document containing:
+
+1. Eight configuration values from =config.yaml= / =config.local.yaml=: =modules=, =target=, =eb_local_version=, =threads=, =source_dir=, =module=, =smoke_command=, and =expected_output=.
+2. The full SHA-256 byte digests of the recipe file (=recipe=), every local source or patch listed in =sources=, and =scripts/owned.sh=.
+
+** Consequences
+
+- *No silent overwrite.* Changing a compiler flag in the easyconfig, swapping a patch tarball, bumping =eb_local_version=, or targeting another CPU microarchitecture produces a new =<identity>= and a separate prefix. Previously verified environments stay untouched for jobs still referencing them.
+- *Safe path containment.* Before hashing, =Snakefile= verifies every entry in =sources= resolves inside =source_dir=, preventing accidental references to untracked paths outside the workspace.
+- *Strict smoke-test boundary.* During rule =smoke=, =scripts/owned.sh= resolves =realpath -e= on the first element of =smoke_command= and rejects any path outside =<install_root>/<identity>/= with exit status =1=. A smoke check can never pass by accidentally executing a binary from =/usr/bin= or EESSI's base layer.
+- *Receipts beside logs.* Snakemake stores =install.log=, =verify.log=, and =verified.txt= under =.work/<identity>/=, while =<install_root>/<identity>/.workflow-installed= marks completed installation.
+
+** See also
+
+- [[file:../reference/workflow-rules.org][Workflow rules]] for the exact shell commands invoked by =install= and =smoke=.
+- [[file:../reference/configuration.org][Configuration]] for every hashed key.

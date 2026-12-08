@@ -1,0 +1,72 @@
+#+TITLE: First reproducible build
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* First reproducible build
+
+This tutorial walks from cloning the template to producing a verified receipt for the bundled =workflow-hello= example recipe.
+
+** Prerequisites
+
+- Bash, environment modules, an EESSI environment, and [[site:eb-local:index][eb-local]] on your cluster or workstation.
+- [[https://pixi.sh/][Pixi]] to install the locked Python and Snakemake environment.
+- Write access to an owned install directory visible from compute nodes.
+
+** 1. Install the locked coordinator environment
+
+Clone your repository created from the template onto a filesystem visible to compute nodes, then install the locked Pixi environment and copy the example configuration:
+
+#+begin_src bash
+pixi install --locked
+cp config.yaml config.local.yaml
+#+end_src
+
+=config.local.yaml= is listed in =.gitignore= so site-specific module names and paths stay out of Git history.
+
+** 2. Record your target and site modules
+
+Check =EESSI_SOFTWARE_SUBDIR= and =eb-local --version= on the compute architecture you plan to use, then edit =config.local.yaml=:
+
+#+begin_src yaml
+modules: [EESSI/2026.06, eb-local/3.6.0]
+target: "x86_64/amd/zen2"
+eb_local_version: "3.6.0"
+install_root: "~/eessi-workflow-installs"
+threads: 2
+#+end_src
+
+Keep the bundled =recipe=, =sources=, =module=, =smoke_command=, and =expected_output= fields unchanged for the first run.
+
+** 3. Dry-run the Snakemake DAG
+
+Preview both rules (=install= and =smoke=) and confirm the computed prefix hash without submitting a job:
+
+#+begin_src bash
+pixi run snakemake --cores 2 --configfile config.local.yaml --dry-run
+#+end_src
+
+Snakemake prints the two planned rules and the exact =.work/<identity>/verified.txt= target path.
+
+** 4. Run inside a Slurm allocation
+
+Submit =run.sbatch= on the matching partition:
+
+#+begin_src bash
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch
+#+end_src
+
+** 5. Inspect the receipts
+
+When the job finishes, inspect the work directory under =.work/<identity>/=:
+
+- =install.log= holds the full =eb-local= installation output.
+- =verify.log= holds the fresh-shell module load and smoke command log.
+- =verified.txt= contains =Hello from the owned prefix=.
+
+Re-running Snakemake with the same inputs does nothing because =verified.txt= already exists.
+Editing any input produces a new 20-character identity and builds into a fresh prefix without disturbing the verified installation.
+
+** Next steps
+
+- [[file:../howto/add-your-own-recipe.org][Add your own recipe]] to replace =workflow-hello= with your application.
+- [[file:../explanation/content-addressed-prefixes.org][Content-addressed prefixes]] for how =<identity>= is calculated.

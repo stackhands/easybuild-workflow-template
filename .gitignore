@@ -250,3 +250,8 @@ nohup.out
 /.pixi/
 /config.local.yaml
 /slurm-*.out
+
+# Generated Sphinx outputs (sources live in docs/orgmode/)
+/docs/build/
+/docs/source/*.rst
+/docs/source/**/*.rst

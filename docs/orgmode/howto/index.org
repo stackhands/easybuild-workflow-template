@@ -1,0 +1,16 @@
+#+TITLE: How-to guides
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* How-to guides
+
+Task-oriented recipes for running the workflow on Slurm, plugging in your own easyconfig, and forcing fresh smoke checks.
+
+#+begin_export rst
+.. toctree::
+   :maxdepth: 1
+
+   install-on-slurm
+   add-your-own-recipe
+   verify-and-rerun
+#+end_export

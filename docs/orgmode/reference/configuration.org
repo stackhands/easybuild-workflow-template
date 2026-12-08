@@ -1,0 +1,27 @@
+#+TITLE: Configuration
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Configuration
+
+=Snakefile= loads =config.yaml= first and merges overrides from =--configfile config.local.yaml= (or =--config key=value=).
+
+| Key | Type | Default in =config.yaml= | Included in prefix hash | Meaning |
+|-----+------+--------------------------+-------------------------+---------|
+| =modules= | list of str | =[]= | yes | Site modules loaded in order after =module purge=. Empty uses the job's existing environment. |
+| =target= | str | =""= (required) | yes | Expected =EESSI_SOFTWARE_SUBDIR= on the compute allocation. Empty string raises =ValueError=. |
+| =eb_local_version= | str | ="3.6.0"= | yes | Expected version string printed by =eb-local --version=. Mismatch exits =2=. |
+| =install_root= | path str | ="~/eessi-workflow-installs"= | no | Parent directory under which =<identity>/= prefixes are created. |
+| =threads= | int | =2= | yes | Maximum parallel build threads passed to =eb-local --max-parallel=. |
+| =recipe= | path str | =recipes/workflow-hello-1.0.eb= | yes (file SHA-256) | Path to the checksummed EasyBuild recipe. |
+| =source_dir= | path str | =sources= | yes | Directory passed to =eb-local --sourcepath=. Every item in =sources= must resolve inside it. |
+| =sources= | list of path str | =[sources/workflow-hello-1.0.tar.gz]= | yes (file SHA-256 each) | Local source archives and patches. Use =[]= when EasyBuild fetches checksummed sources itself. |
+| =module= | str | =workflow-hello/1.0= | yes | Full module name loaded during rule =smoke=. |
+| =smoke_command= | list of str | =[workflow-hello]= | yes | Command and arguments executed in rule =smoke=. Must be non-empty; binary must resolve inside =<prefix>/=. |
+| =expected_output= | str | =Hello from the owned prefix= | yes | Exact standard output required for rule =smoke= to write =verified.txt=. |
+
+** Environment variables for =run.sbatch=
+
+- =SNAKEMAKE_BIN=: path to the Snakemake executable (default =.pixi/envs/default/bin/snakemake=).
+- =WORKFLOW_CONFIG=: configuration file passed to =--configfile= (default =config.local.yaml=).
+- =SLURM_CPUS_PER_TASK=: core count passed to =--cores= (default =1=).

@@ -1,0 +1,14 @@
+#+TITLE: Tutorials
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Tutorials
+
+A step-by-step lesson that runs from template setup to a verified EasyBuild installation receipt.
+
+#+begin_export rst
+.. toctree::
+   :maxdepth: 1
+
+   first-reproducible-build
+#+end_export

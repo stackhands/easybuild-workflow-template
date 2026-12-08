@@ -1,0 +1,40 @@
+#+TITLE: Install on Slurm or another scheduler
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Install on Slurm or another scheduler
+
+Use =run.sbatch= on Slurm sites, or invoke the locked Pixi Snakemake binary directly inside an allocation on any other scheduler.
+
+** Prerequisites
+
+- =pixi install --locked= completed on the shared filesystem.
+- =config.local.yaml= populated with your site's =modules=, =target=, =eb_local_version=, and =install_root=.
+
+** Submit on Slurm
+
+#+begin_src bash
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch
+#+end_src
+
+Pass any site-required account, memory, or local-disk options (such as =--account=...= or =--gres=...=) on the =sbatch= command line.
+=run.sbatch= invokes Snakemake with =--cores "${SLURM_CPUS_PER_TASK:-1}" --rerun-incomplete= and forwards any trailing arguments.
+
+To point at an alternate config file without editing =run.sbatch=:
+
+#+begin_src bash
+WORKFLOW_CONFIG=config.gpu.yaml sbatch --partition=GPU_PARTITION --cpus-per-task=4 run.sbatch
+#+end_src
+
+** Run inside another scheduler allocation
+
+Initialize the site's environment modules, change into the checkout, and run Snakemake directly:
+
+#+begin_src bash
+./.pixi/envs/default/bin/snakemake --cores 2 --configfile config.local.yaml --rerun-incomplete
+#+end_src
+
+** See also
+
+- [[file:../reference/configuration.org][Configuration]] for all supported keys.
+- [[file:../reference/workflow-rules.org][Workflow rules]] for exit codes returned on target or version mismatches.

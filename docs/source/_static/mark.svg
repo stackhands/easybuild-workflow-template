@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="easybuild-workflow-template-mark-title">
+  <title id="easybuild-workflow-template-mark-title">easybuild-workflow-template mark</title>
+  <desc>content-addressed workflow nodes converging to a verified prefix</desc>
+  <rect width="128" height="128" rx="28" fill="#F0FDFA"/>
+  <g transform="translate(17,20)">
+    <path d="M24 22 L46 44 M24 66 L46 44 M46 44 H70" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="18" cy="22" r="12" fill="#CCFBF1" stroke="#0F766E" stroke-width="2.5"/>
+    <circle cx="18" cy="66" r="12" fill="#99F6E4" stroke="#0F766E" stroke-width="2.5"/>
+    <rect x="64" y="24" width="26" height="40" rx="5" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/>
+    <rect x="70" y="34" width="14" height="4" rx="1.5" fill="#0F766E"/>
+    <rect x="70" y="43" width="10" height="4" rx="1.5" fill="#94A3B8"/>
+    <circle cx="46" cy="44" r="14" fill="#EA580C" stroke="#0F172A" stroke-width="2"/>
+    <path d="M40 44 l4 4 l8 -9" stroke="#FFF7ED" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

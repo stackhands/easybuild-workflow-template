@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="859" height="120" viewBox="0 0 859 120" fill="none" role="img" aria-labelledby="easybuild-workflow-template-logo-dark">
+  <title id="easybuild-workflow-template-logo-dark">easybuild-workflow-template</title>
+  <desc>easybuild-workflow-template logo (dark theme): content-addressed workflow nodes converging to a verified prefix, with the wordmark easybuild-workflow-template.</desc>
+  <g transform="translate(8,14)">
+    <path d="M24 22 L46 44 M24 66 L46 44 M46 44 H70" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="18" cy="22" r="12" fill="#134E4A" stroke="#2DD4BF" stroke-width="2.5"/>
+    <circle cx="18" cy="66" r="12" fill="#115E59" stroke="#2DD4BF" stroke-width="2.5"/>
+    <rect x="64" y="24" width="26" height="40" rx="5" fill="#0F172A" stroke="#E2E8F0" stroke-width="2.5"/>
+    <rect x="70" y="34" width="14" height="4" rx="1.5" fill="#2DD4BF"/>
+    <rect x="70" y="43" width="10" height="4" rx="1.5" fill="#64748B"/>
+    <circle cx="46" cy="44" r="14" fill="#F97316" stroke="#E2E8F0" stroke-width="2"/>
+    <path d="M40 44 l4 4 l8 -9" stroke="#0F172A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <text x="120" y="78" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="48" font-weight="800" letter-spacing="-1.5" fill="#F8FAFC">easybuild-workflow-template</text>
+</svg>
