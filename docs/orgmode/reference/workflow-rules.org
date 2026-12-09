@@ -13,6 +13,7 @@
 | =all= | =.work/<identity>/verified.txt= | none | none | Default target requiring installation and smoke verification. |
 | =install= | =recipe=, =sources=, =scripts/owned.sh= | =<install_root>/<identity>/.workflow-installed= | =.work/<identity>/install.log= | Validates environment and runs =eb-local <recipe> --sourcepath=<source_dir> --max-parallel=<threads>= with =EB_LOCAL_PREFIX=<prefix>=. |
 | =smoke= | =<install_root>/<identity>/.workflow-installed=, =scripts/owned.sh= | =.work/<identity>/verified.txt= | =.work/<identity>/verify.log= | Evaluates =eb-local env=, loads =module=, verifies =realpath -e= of =smoke_command[0]= lies under =<prefix>/=, and compares stdout against =expected_output=. |
+| =export_closure= | =.work/<identity>/verified.txt=, =scripts/owned.sh= | =closure_output= (default =.work/<identity>/closure.tar.zst=) | =.work/<identity>/closure-export.log= | Runs =eb-local closure export <module> -o <output>= (plus =--sign <closure_sign_key>= when configured) after smoke verification passes. |
 
 ** =scripts/owned.sh= exit statuses
 

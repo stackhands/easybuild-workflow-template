@@ -1,0 +1,8 @@
+# Snakemake profile for shared HPC filesystems and Slurm allocations.
+# Usage:
+#   pixi run snakemake --profile profiles/slurm --configfile config.local.yaml
+rerun-incomplete: true
+printshellcmds: true
+keep-going: false
+latency-wait: 60
+cores: 2
