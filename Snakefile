@@ -47,6 +47,26 @@ robot_files = sorted(
     for f in Path(robot).rglob("*")
     if f.is_file() and f.suffix in {".eb", ".patch"}
 )
+workstation = bool(config.get("workstation", False))
+# Settings for `--profile profiles/submit`, where Snakemake itself calls sbatch.
+slurm = config.get("slurm") or {}
+if not isinstance(slurm, dict):
+    raise ValueError("slurm must be a mapping.")
+unknown = set(slurm) - {"partition", "account", "runtime", "cpus_per_task", "constraint", "extra"}
+if unknown:
+    raise ValueError(f"Unknown slurm settings: {sorted(unknown)}")
+job_resources = {
+    name: slurm[key]
+    for key, name in (
+        ("partition", "slurm_partition"),
+        ("account", "slurm_account"),
+        ("runtime", "runtime"),
+        ("cpus_per_task", "cpus_per_task"),
+        ("constraint", "constraint"),
+        ("extra", "slurm_extra"),
+    )
+    if slurm.get(key) not in (None, "")
+}
 eb_options = config.get("eb_options") or []
 if not isinstance(eb_options, list) or not all(isinstance(o, str) and o for o in eb_options):
     raise ValueError("eb_options must be a list of EasyBuild options.")
@@ -70,6 +90,8 @@ if robot_paths:
     settings["robot_paths"] = robot_paths
 if eb_options:
     settings["eb_options"] = eb_options
+if workstation:
+    settings["workstation"] = True
 settings["files"] = {
     Path(name).as_posix(): _sha256_file(name)
     for name in sorted({recipe, *sources, *robot_files, "scripts/owned.sh"})
@@ -80,6 +102,9 @@ installed = str(prefix / ".workflow-installed")
 work = f".work/{identity}"
 closure_output = config.get("closure_output") or f"{work}/closure.tar.zst"
 closure_sign_key = str(config.get("closure_sign_key") or "")
+
+
+localrules: all
 
 
 rule all:
@@ -98,6 +123,8 @@ rule install:
     log:
         f"{work}/install.log"
     threads: threads
+    resources:
+        **job_resources
     params:
         modules=modules,
         target=target,
@@ -105,7 +132,7 @@ rule install:
         prefix=str(prefix),
         source_dir=str(source_dir),
         robot=":".join(str(Path(r).resolve()) for r in robot_paths),
-        eb_options=eb_options,
+        eb_options=(["--workstation"] if workstation else []) + eb_options,
     shell:
         "bash {input.worker:q} install {params.prefix:q} {params.target:q} {params.helper:q} "
         "{output:q} {input.recipe:q} {params.source_dir:q} {threads} {params.robot:q} "
@@ -120,6 +147,8 @@ rule smoke:
         f"{work}/verified.txt"
     log:
         f"{work}/verify.log"
+    resources:
+        **job_resources
     params:
         modules=modules,
         target=target,
@@ -141,6 +170,8 @@ rule export_closure:
         closure_output
     log:
         f"{work}/closure-export.log"
+    resources:
+        **job_resources
     params:
         modules=modules,
         target=target,

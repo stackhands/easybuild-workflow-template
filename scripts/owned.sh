@@ -18,14 +18,25 @@ load_environment() {
         module purge
         module load "$@"
     fi
-    if [[ ${EESSI_SOFTWARE_SUBDIR:-} != "$target" ]]; then
-        printf 'Expected architecture %s; found %s\n' "$target" "${EESSI_SOFTWARE_SUBDIR:-unset}" >&2
-        exit 2
-    fi
     # Pinned tools from scripts/batteries.sh win over the login environment.
     local tools=${WORKFLOW_TOOLS:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.tools/bin}
     if [[ -d $tools ]]; then
         PATH=$tools:$PATH
+    fi
+    # A job submitted from a login node inherits the stack loaded for the
+    # login node's CPU. eessi-arch-guard reloads it for the node the job
+    # landed on; its output is only evaluated when it succeeded.
+    if [[ ${EESSI_SOFTWARE_SUBDIR:-} != "$target" ]] && command -v eessi-arch-guard >/dev/null 2>&1; then
+        local reload
+        if ! reload=$(eessi-arch-guard --shell --strict); then
+            printf 'eessi-arch-guard could not reload EESSI for this node.\n' >&2
+            exit 2
+        fi
+        eval "$reload"
+    fi
+    if [[ ${EESSI_SOFTWARE_SUBDIR:-} != "$target" ]]; then
+        printf 'Expected architecture %s; found %s\n' "$target" "${EESSI_SOFTWARE_SUBDIR:-unset}" >&2
+        exit 2
     fi
     if ! command -v eb-local >/dev/null 2>&1; then
         printf 'eb-local not found on PATH.\n' >&2
@@ -66,7 +77,16 @@ case $phase in
             # builds whatever the recipe needs that the base stack lacks.
             build_args+=(--robot="$robot")
         fi
-        eb-local "${build_args[@]}" "$@"
+        leading=()
+        rest=()
+        for option in "$@"; do
+            if [[ $option == --workstation ]]; then
+                leading+=("$option")
+            else
+                rest+=("$option")
+            fi
+        done
+        eb-local "${leading[@]}" "${build_args[@]}" "${rest[@]}"
         printf '%s\n' "$prefix" > "$result"
         ;;
     smoke)

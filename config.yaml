@@ -21,6 +21,17 @@ module: workflow-hello/1.0
 smoke_command: [workflow-hello]
 expected_output: Hello from the owned prefix
 
+# Build on a machine without Slurm (eb-local --workstation).
+workstation: false
+# Used with `--profile profiles/submit`, where Snakemake calls sbatch itself.
+# slurm:
+#   partition: ""       # required by most sites
+#   account: ""
+#   runtime: 120        # minutes
+#   cpus_per_task: 0    # defaults to `threads`
+#   constraint: ""      # e.g. the feature that marks nodes with a local disk
+#   extra: ""           # further sbatch options
+
 # Optional settings for `snakemake export_closure` (excluded from prefix identity hash):
 # closure_output: ""    # defaults to .work/<identity>/closure.tar.zst
 # closure_sign_key: ""  # optional OpenSSH private key passed to `eb-local closure export --sign`

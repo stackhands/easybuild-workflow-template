@@ -1,0 +1,11 @@
+# Snakemake submits each build and check as its own Slurm job.
+# Run it from a login node; partition, time and constraints come from the
+# `slurm:` mapping in config.local.yaml.
+# Usage:
+#   pixi run snakemake --profile profiles/submit --configfile config.local.yaml
+executor: slurm
+jobs: 1
+rerun-incomplete: true
+printshellcmds: true
+keep-going: false
+latency-wait: 60
