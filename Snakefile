@@ -32,6 +32,26 @@ for source in sources:
         raise ValueError(f"Source is outside source_dir: {source}")
 
 
+robot_paths = config.get("robot_paths") or []
+if not isinstance(robot_paths, list) or not all(isinstance(r, str) and r for r in robot_paths):
+    raise ValueError("robot_paths must be a list of directories.")
+for robot in robot_paths:
+    if not Path(robot).is_dir():
+        raise ValueError(f"robot_paths entry is not a directory: {robot}")
+if any(":" in robot for robot in robot_paths):
+    raise ValueError("robot_paths entries must not contain ':'.")
+# Every recipe and patch EasyBuild's robot can pick up decides what gets built.
+robot_files = sorted(
+    str(f)
+    for robot in robot_paths
+    for f in Path(robot).rglob("*")
+    if f.is_file() and f.suffix in {".eb", ".patch"}
+)
+eb_options = config.get("eb_options") or []
+if not isinstance(eb_options, list) or not all(isinstance(o, str) and o for o in eb_options):
+    raise ValueError("eb_options must be a list of EasyBuild options.")
+
+
 def _sha256_file(path_str: str) -> str:
     p = Path(path_str)
     if not p.is_file():
@@ -46,9 +66,13 @@ settings = {
 }
 settings["target"] = target
 settings["threads"] = threads
+if robot_paths:
+    settings["robot_paths"] = robot_paths
+if eb_options:
+    settings["eb_options"] = eb_options
 settings["files"] = {
     Path(name).as_posix(): _sha256_file(name)
-    for name in [recipe, *sorted(sources), "scripts/owned.sh"]
+    for name in sorted({recipe, *sources, *robot_files, "scripts/owned.sh"})
 }
 identity = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:20]
 prefix = Path(config["install_root"]).expanduser().resolve() / identity
@@ -67,6 +91,7 @@ rule install:
     input:
         recipe=recipe,
         sources=sources,
+        robot=robot_files,
         worker="scripts/owned.sh",
     output:
         installed
@@ -79,9 +104,12 @@ rule install:
         helper=str(config["eb_local_version"]),
         prefix=str(prefix),
         source_dir=str(source_dir),
+        robot=":".join(str(Path(r).resolve()) for r in robot_paths),
+        eb_options=eb_options,
     shell:
         "bash {input.worker:q} install {params.prefix:q} {params.target:q} {params.helper:q} "
-        "{output:q} {input.recipe:q} {params.source_dir:q} {threads} {params.modules:q} > {log:q} 2>&1"
+        "{output:q} {input.recipe:q} {params.source_dir:q} {threads} {params.robot:q} "
+        "{params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
 
 
 rule smoke:

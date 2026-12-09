@@ -52,7 +52,7 @@ jobs:
           #!/bin/bash
           set -euo pipefail
           if [[ ${1:-} == --version ]]; then
-            echo "eb-local 3.6.0 (x86_64-linux-musl)"
+            echo "eb-local 3.8.0 (x86_64-linux-musl)"
             exit 0
           fi
           if [[ ${1:-} == env ]]; then
@@ -82,20 +82,20 @@ jobs:
           export PATH="$tmp/bin:$PATH"
           export EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2
 
-          bash scripts/owned.sh install "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
-            "$tmp/prefix/.workflow-installed" recipes/workflow-hello-1.0.eb sources 2
+          bash scripts/owned.sh install "$tmp/prefix" x86_64/amd/zen2 3.8.0 \
+            "$tmp/prefix/.workflow-installed" recipes/workflow-hello-1.0.eb sources 2 ""
           test -f "$tmp/prefix/.workflow-installed"
 
-          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.8.0 \
             "$tmp/verified.txt" workflow-hello/1.0 "Hello from the owned prefix" -- workflow-hello
           grep -Fx "Hello from the owned prefix" "$tmp/verified.txt"
 
-          bash scripts/owned.sh export "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+          bash scripts/owned.sh export "$tmp/prefix" x86_64/amd/zen2 3.8.0 \
             "$tmp/closure.tar.zst" workflow-hello/1.0 --no-sign
           test -s "$tmp/closure.tar.zst"
 
           # Verify an executable outside the prefix is rejected.
-          if bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+          if bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.8.0 \
             "$tmp/bad.txt" workflow-hello/1.0 "ignored" -- env 2>"$tmp/err.txt"; then
             echo "expected outside-prefix command to fail" >&2
             exit 1
@@ -104,7 +104,7 @@ jobs:
 
           # Verify missing `--` separator is rejected with exit 2.
           rc=0
-          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.8.0 \
             "$tmp/bad2.txt" workflow-hello/1.0 "ignored" workflow-hello 2>"$tmp/err2.txt" || rc=$?
           test "$rc" -eq 2
 
@@ -124,7 +124,7 @@ jobs:
           #!/bin/bash
           set -euo pipefail
           if [[ ${1:-} == --version ]]; then
-            echo "eb-local 3.6.0 (x86_64-linux-musl)"
+            echo "eb-local 3.8.0 (x86_64-linux-musl)"
             exit 0
           fi
           if [[ ${1:-} == env ]]; then

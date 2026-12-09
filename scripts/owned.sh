@@ -38,15 +38,30 @@ load_environment() {
 
 case $phase in
     install)
-        if (( $# < 3 )); then
-            printf 'install phase requires <recipe> <source_dir> <threads> [modules...]\n' >&2
+        if (( $# < 4 )); then
+            printf 'install phase requires <recipe> <source_dir> <threads> <robot_paths> [modules...] [-- eb options...]\n' >&2
             exit 2
         fi
-        recipe=$1 source_dir=$2 threads=$3
-        shift 3
-        load_environment "$@"
+        recipe=$1 source_dir=$2 threads=$3 robot=$4
+        shift 4
+        site_modules=()
+        while (( $# )); do
+            if [[ $1 == -- ]]; then
+                shift
+                break
+            fi
+            site_modules+=("$1")
+            shift
+        done
+        load_environment "${site_modules[@]}"
         mkdir -p "$(dirname "$result")"
-        eb-local "$recipe" --sourcepath="$source_dir" --max-parallel="$threads"
+        build_args=("$recipe" --sourcepath="$source_dir" --max-parallel="$threads")
+        if [[ -n $robot ]]; then
+            # EasyBuild searches these directories before its own recipes and
+            # builds whatever the recipe needs that the base stack lacks.
+            build_args+=(--robot="$robot")
+        fi
+        eb-local "${build_args[@]}" "$@"
         printf '%s\n' "$prefix" > "$result"
         ;;
     smoke)
