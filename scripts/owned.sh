@@ -86,7 +86,25 @@ case $phase in
                 rest+=("$option")
             fi
         done
-        eb-local "${leading[@]}" "${build_args[@]}" "${rest[@]}"
+        # Keep the build's own output beside the workflow state. When the
+        # build fails, eb-keep-logs copies the EasyBuild session log and the
+        # failing command's output next to it before the node-local
+        # workspace is cleaned up.
+        name=$(basename "$recipe" .eb)
+        logdir=${WORKFLOW_LOGDIR:-}
+        status=0
+        if [[ -n $logdir ]]; then
+            mkdir -p "$logdir"
+            eb-local "${leading[@]}" "${build_args[@]}" "${rest[@]}" 2>&1 | tee "$logdir/$name.stdout.log" || status=${PIPESTATUS[0]}
+        else
+            eb-local "${leading[@]}" "${build_args[@]}" "${rest[@]}" || status=$?
+        fi
+        if (( status )); then
+            if [[ -n $logdir ]] && command -v eb-keep-logs >/dev/null 2>&1; then
+                eb-keep-logs failed "$status" "$name" "$logdir" || true
+            fi
+            exit "$status"
+        fi
         printf '%s\n' "$prefix" > "$result"
         ;;
     smoke)

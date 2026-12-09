@@ -133,8 +133,9 @@ rule install:
         source_dir=str(source_dir),
         robot=":".join(str(Path(r).resolve()) for r in robot_paths),
         eb_options=(["--workstation"] if workstation else []) + eb_options,
+        logdir=str(Path(work).resolve() / "logs"),
     shell:
-        "bash {input.worker:q} install {params.prefix:q} {params.target:q} {params.helper:q} "
+        "WORKFLOW_LOGDIR={params.logdir:q} bash {input.worker:q} install {params.prefix:q} {params.target:q} {params.helper:q} "
         "{output:q} {input.recipe:q} {params.source_dir:q} {threads} {params.robot:q} "
         "{params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
 
