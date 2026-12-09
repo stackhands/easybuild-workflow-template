@@ -50,6 +50,7 @@ jobs:
           mkdir -p "$tmp/bin" "$tmp/prefix/bin"
           cat > "$tmp/bin/eb-local" <<'STUB'
           #!/bin/bash
+          set -euo pipefail
           if [[ ${1:-} == --version ]]; then
             echo "eb-local 3.6.0 (x86_64-linux-musl)"
             exit 0
@@ -59,6 +60,21 @@ jobs:
             printf 'module() { :; }\n'
             exit 0
           fi
+          if [[ ${1:-} == closure && ${2:-} == export ]]; then
+            out=""
+            shift 2
+            while (( $# )); do
+              if [[ $1 == -o ]]; then
+                out=$2
+                shift 2
+              else
+                shift
+              fi
+            done
+            printf 'stub-closure:%s\n' "$EB_LOCAL_PREFIX" > "$out"
+            exit 0
+          fi
+          mkdir -p "$EB_LOCAL_PREFIX/bin"
           cp examples/payload/bin/workflow-hello "$EB_LOCAL_PREFIX/bin/workflow-hello"
           chmod +x "$EB_LOCAL_PREFIX/bin/workflow-hello"
           STUB
@@ -74,6 +90,10 @@ jobs:
             "$tmp/verified.txt" workflow-hello/1.0 "Hello from the owned prefix" -- workflow-hello
           grep -Fx "Hello from the owned prefix" "$tmp/verified.txt"
 
+          bash scripts/owned.sh export "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+            "$tmp/closure.tar.zst" workflow-hello/1.0 --no-sign
+          test -s "$tmp/closure.tar.zst"
+
           # Verify an executable outside the prefix is rejected.
           if bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
             "$tmp/bad.txt" workflow-hello/1.0 "ignored" -- env 2>"$tmp/err.txt"; then
@@ -82,10 +102,55 @@ jobs:
           fi
           grep -Fq "Executable is outside the owned prefix" "$tmp/err.txt"
 
+          # Verify missing `--` separator is rejected with exit 2.
+          rc=0
+          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+            "$tmp/bad2.txt" workflow-hello/1.0 "ignored" workflow-hello 2>"$tmp/err2.txt" || rc=$?
+          test "$rc" -eq 2
+
       - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
           cache: true
           locked: true
 
-      - name: Dry-run Snakemake DAG
-        run: pixi run snakemake --cores 2 --config target=x86_64/amd/zen2 --dry-run
+      - name: Dry-run and end-to-end Snakemake execution with stub eb-local
+        run: |
+          set -euo pipefail
+          pixi run snakemake --profile profiles/slurm --config target=x86_64/amd/zen2 --dry-run
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp" .work' EXIT
+          mkdir -p "$tmp/bin" "$tmp/installs"
+          cat > "$tmp/bin/eb-local" <<'STUB'
+          #!/bin/bash
+          set -euo pipefail
+          if [[ ${1:-} == --version ]]; then
+            echo "eb-local 3.6.0 (x86_64-linux-musl)"
+            exit 0
+          fi
+          if [[ ${1:-} == env ]]; then
+            printf 'export PATH="%s/bin:$PATH"\n' "$EB_LOCAL_PREFIX"
+            printf 'module() { :; }\n'
+            exit 0
+          fi
+          if [[ ${1:-} == closure && ${2:-} == export ]]; then
+            out=""
+            shift 2
+            while (( $# )); do
+              if [[ $1 == -o ]]; then out=$2; shift 2; else shift; fi
+            done
+            printf 'stub-closure:%s\n' "$EB_LOCAL_PREFIX" > "$out"
+            exit 0
+          fi
+          mkdir -p "$EB_LOCAL_PREFIX/bin"
+          cp examples/payload/bin/workflow-hello "$EB_LOCAL_PREFIX/bin/workflow-hello"
+          chmod +x "$EB_LOCAL_PREFIX/bin/workflow-hello"
+          STUB
+          chmod +x "$tmp/bin/eb-local"
+          export PATH="$tmp/bin:$PATH"
+          export EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2
+
+          pixi run snakemake --profile profiles/slurm \
+            all export_closure \
+            --config target=x86_64/amd/zen2 install_root="$tmp/installs"
+          grep -Fx "Hello from the owned prefix" .work/*/verified.txt
+          test -s .work/*/closure.tar.zst

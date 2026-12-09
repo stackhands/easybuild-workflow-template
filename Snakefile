@@ -1,33 +1,61 @@
-from hashlib import sha256
+from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 
 configfile: "config.yaml"
 
-target = config["target"]
+target = str(config["target"]).strip()
 if not target:
     raise ValueError("Set target in config.local.yaml to the allocation's EESSI_SOFTWARE_SUBDIR.")
-if not config["smoke_command"]:
-    raise ValueError("smoke_command must contain the installed executable.")
+if any(ch.isspace() for ch in target) or ".." in Path(target).parts or target.startswith("/"):
+    raise ValueError(f"Invalid target value: {target!r}")
+
+modules = config["modules"]
+if not isinstance(modules, list) or not all(isinstance(m, str) and m for m in modules):
+    raise ValueError("modules must be a list of non-empty module names.")
+
+smoke_command = config["smoke_command"]
+if not isinstance(smoke_command, list) or not smoke_command or not all(isinstance(c, str) and c for c in smoke_command):
+    raise ValueError("smoke_command must be a non-empty list of command arguments.")
+
+threads = int(config["threads"])
+if threads < 1:
+    raise ValueError(f"threads must be >= 1, got {threads}")
 
 recipe = config["recipe"]
 sources = config["sources"]
+if not isinstance(sources, list):
+    raise ValueError("sources must be a list of paths.")
 source_dir = Path(config["source_dir"]).resolve()
 for source in sources:
     if not Path(source).resolve().is_relative_to(source_dir):
         raise ValueError(f"Source is outside source_dir: {source}")
 
+
+def _sha256_file(path_str: str) -> str:
+    p = Path(path_str)
+    if not p.is_file():
+        raise FileNotFoundError(f"Required workflow input does not exist: {path_str}")
+    with p.open("rb") as fh:
+        return file_digest(fh, "sha256").hexdigest()
+
+
 settings = {
-    key: config[key] for key in ("modules", "target", "eb_local_version", "threads", "source_dir", "module", "smoke_command", "expected_output")
+    key: config[key]
+    for key in ("modules", "target", "eb_local_version", "threads", "source_dir", "module", "smoke_command", "expected_output")
 }
+settings["target"] = target
+settings["threads"] = threads
 settings["files"] = {
-    name: sha256(Path(name).read_bytes()).hexdigest()
-    for name in [recipe, *sources, "scripts/owned.sh"]
+    Path(name).as_posix(): _sha256_file(name)
+    for name in [recipe, *sorted(sources), "scripts/owned.sh"]
 }
 identity = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:20]
 prefix = Path(config["install_root"]).expanduser().resolve() / identity
 installed = str(prefix / ".workflow-installed")
 work = f".work/{identity}"
+closure_output = config.get("closure_output") or f"{work}/closure.tar.zst"
+closure_sign_key = str(config.get("closure_sign_key") or "")
 
 
 rule all:
@@ -44,9 +72,9 @@ rule install:
         installed
     log:
         f"{work}/install.log"
-    threads: config["threads"]
+    threads: threads
     params:
-        modules=config["modules"],
+        modules=modules,
         target=target,
         helper=str(config["eb_local_version"]),
         prefix=str(prefix),
@@ -65,13 +93,33 @@ rule smoke:
     log:
         f"{work}/verify.log"
     params:
-        modules=config["modules"],
+        modules=modules,
         target=target,
         helper=str(config["eb_local_version"]),
         prefix=str(prefix),
         application=config["module"],
-        command=config["smoke_command"],
+        command=smoke_command,
         expected=config["expected_output"],
     shell:
         "bash {input.worker:q} smoke {params.prefix:q} {params.target:q} {params.helper:q} "
         "{output:q} {params.application:q} {params.expected:q} {params.modules:q} -- {params.command:q} > {log:q} 2>&1"
+
+
+rule export_closure:
+    input:
+        f"{work}/verified.txt",
+        worker="scripts/owned.sh",
+    output:
+        closure_output
+    log:
+        f"{work}/closure-export.log"
+    params:
+        modules=modules,
+        target=target,
+        helper=str(config["eb_local_version"]),
+        prefix=str(prefix),
+        application=config["module"],
+        sign_arg=f"--sign={closure_sign_key}" if closure_sign_key else "--no-sign",
+    shell:
+        "bash {input.worker:q} export {params.prefix:q} {params.target:q} {params.helper:q} "
+        "{output:q} {params.application:q} {params.sign_arg:q} {params.modules:q} > {log:q} 2>&1"

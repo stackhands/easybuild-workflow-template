@@ -46,8 +46,10 @@ Edit `config.local.yaml`. It is ignored by Git so your site settings stay in you
 ## Plan and run
 
 ```bash
-pixi run snakemake --cores 2 --configfile config.local.yaml --dry-run
+pixi run snakemake --profile profiles/slurm --configfile config.local.yaml --dry-run
 sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch
+# Also export a relocatable closure archive after smoke verification passes:
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch export_closure
 ```
 
 Replace `YOUR_PARTITION` and add any account, memory, or node-local scratch options required by your site. Each run keeps `install.log`, `verify.log`, and `verified.txt` under `.work/<identity>/`. For the bundled example, `verified.txt` contains `Hello from the owned prefix`.

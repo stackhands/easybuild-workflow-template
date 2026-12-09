@@ -19,9 +19,12 @@
 | =module= | str | =workflow-hello/1.0= | yes | Full module name loaded during rule =smoke=. |
 | =smoke_command= | list of str | =[workflow-hello]= | yes | Command and arguments executed in rule =smoke=. Must be non-empty; binary must resolve inside =<prefix>/=. |
 | =expected_output= | str | =Hello from the owned prefix= | yes | Exact standard output required for rule =smoke= to write =verified.txt=. |
+| =closure_output= | path str | =.work/<identity>/closure.tar.zst= | no | Destination archive written by optional rule =export_closure=. |
+| =closure_sign_key= | path str | =""= | no | Optional OpenSSH private key passed to =eb-local closure export --sign=. |
 
 ** Environment variables for =run.sbatch=
 
 - =SNAKEMAKE_BIN=: path to the Snakemake executable (default =.pixi/envs/default/bin/snakemake=).
 - =WORKFLOW_CONFIG=: configuration file passed to =--configfile= (default =config.local.yaml=).
+- =WORKFLOW_LATENCY_WAIT=: filesystem latency grace in seconds passed to =--latency-wait= (default =60=).
 - =SLURM_CPUS_PER_TASK=: core count passed to =--cores= (default =1=).

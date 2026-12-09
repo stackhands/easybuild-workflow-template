@@ -15,3 +15,7 @@ sources:
 module: workflow-hello/1.0
 smoke_command: [workflow-hello]
 expected_output: Hello from the owned prefix
+
+# Optional settings for `snakemake export_closure` (excluded from prefix identity hash):
+# closure_output: ""    # defaults to .work/<identity>/closure.tar.zst
+# closure_sign_key: ""  # optional OpenSSH private key passed to `eb-local closure export --sign`

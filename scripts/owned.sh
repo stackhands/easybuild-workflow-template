@@ -1,5 +1,10 @@
 #!/bin/bash
-set -eo pipefail
+set -euo pipefail
+
+if (( $# < 5 )); then
+    printf 'Usage: %s <install|smoke|export> <prefix> <target> <eb-local-version> <result> [args...]\n' "$0" >&2
+    exit 2
+fi
 
 phase=$1 prefix=$2 target=$3 helper=$4 result=$5
 shift 5
@@ -17,6 +22,10 @@ load_environment() {
         printf 'Expected architecture %s; found %s\n' "$target" "${EESSI_SOFTWARE_SUBDIR:-unset}" >&2
         exit 2
     fi
+    if ! command -v eb-local >/dev/null 2>&1; then
+        printf 'eb-local not found on PATH.\n' >&2
+        exit 2
+    fi
     local version_line name version rest
     version_line=$(eb-local --version)
     read -r name version rest <<< "$version_line"
@@ -29,21 +38,39 @@ load_environment() {
 
 case $phase in
     install)
+        if (( $# < 3 )); then
+            printf 'install phase requires <recipe> <source_dir> <threads> [modules...]\n' >&2
+            exit 2
+        fi
         recipe=$1 source_dir=$2 threads=$3
         shift 3
         load_environment "$@"
+        mkdir -p "$(dirname "$result")"
         eb-local "$recipe" --sourcepath="$source_dir" --max-parallel="$threads"
         printf '%s\n' "$prefix" > "$result"
         ;;
     smoke)
+        if (( $# < 3 )); then
+            printf 'smoke phase requires <module> <expected> [site_modules...] -- <command...>\n' >&2
+            exit 2
+        fi
         application=$1 expected=$2
         shift 2
         site_modules=()
-        while [[ $1 != -- ]]; do
+        found_sep=0
+        while (( $# )); do
+            if [[ $1 == -- ]]; then
+                found_sep=1
+                shift
+                break
+            fi
             site_modules+=("$1")
             shift
         done
-        shift
+        if (( ! found_sep || $# == 0 )); then
+            printf 'smoke phase requires -- followed by the command to run.\n' >&2
+            exit 2
+        fi
         load_environment "${site_modules[@]}"
         activation=$(eb-local env)
         eval "$activation"
@@ -65,7 +92,36 @@ case $phase in
             printf 'Unexpected smoke-test output:\n%s\n' "$output" >&2
             exit 1
         fi
+        mkdir -p "$(dirname "$result")"
         printf '%s\n' "$output" > "$result"
+        ;;
+    export)
+        if (( $# < 2 )); then
+            printf 'export phase requires <module> <--no-sign|--sign=KEY> [site_modules...]\n' >&2
+            exit 2
+        fi
+        application=$1 sign_arg=$2
+        shift 2
+        sign_key=""
+        case $sign_arg in
+            --no-sign) ;;
+            --sign=*) sign_key=${sign_arg#--sign=} ;;
+            *)
+                printf 'Invalid sign argument for export phase: %s\n' "$sign_arg" >&2
+                exit 2
+                ;;
+        esac
+        load_environment "$@"
+        mkdir -p "$(dirname "$result")"
+        export_args=(closure export "$application" -o "$result")
+        if [[ -n $sign_key ]]; then
+            export_args+=(--sign "$sign_key")
+        fi
+        eb-local "${export_args[@]}"
+        if [[ ! -s $result ]]; then
+            printf 'Closure archive was not created: %s\n' "$result" >&2
+            exit 1
+        fi
         ;;
     *)
         printf 'Unknown phase: %s\n' "$phase" >&2
