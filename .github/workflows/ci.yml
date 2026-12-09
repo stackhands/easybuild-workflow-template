@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
 
       - name: Lint shell scripts
-        run: shellcheck scripts/owned.sh run.sbatch examples/make-source.sh examples/payload/bin/workflow-hello
+        run: shellcheck scripts/owned.sh scripts/batteries.sh run.sbatch coordinator.sbatch examples/eon/plan.sh examples/make-source.sh examples/payload/bin/workflow-hello
 
       - name: Verify source tarball checksum and reproducible make-source.sh
         run: |
