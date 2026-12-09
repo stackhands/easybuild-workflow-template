@@ -30,6 +30,7 @@ You need Bash, environment modules, an EESSI environment supported by your site,
 
 ```bash
 pixi install --locked
+bash scripts/batteries.sh   # pinned eb-local, eb-stack and the other stackhands tools into .tools/bin
 cp config.yaml config.local.yaml
 ```
 
@@ -54,6 +55,14 @@ sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch e
 
 Replace `YOUR_PARTITION` and add any account, memory, or node-local scratch options required by your site. Each run keeps `install.log`, `verify.log`, and `verified.txt` under `.work/<identity>/`. For the bundled example, `verified.txt` contains `Hello from the owned prefix`.
 
+To keep nothing long-lived on a login node and give each build its own job, add a `slurm:` mapping (partition, runtime, constraint) to `config.local.yaml` and submit the one-core coordinator instead; Snakemake then calls `sbatch` for the build and the check:
+
+```bash
+sbatch --partition=YOUR_SERVICE_PARTITION --time=04:00:00 coordinator.sbatch
+```
+
+On a machine without Slurm, set `workstation: true` and run `pixi run snakemake --profile profiles/slurm --configfile config.local.yaml`.
+
 Inside an allocation on another scheduler, initialize the site's modules and run `./.pixi/envs/default/bin/snakemake --cores 2 --configfile config.local.yaml --rerun-incomplete`.
 
 ## Use your own recipe
@@ -61,6 +70,8 @@ Inside an allocation on another scheduler, initialize the site's modules and run
 1. Set `recipe` to a checksummed EasyBuild recipe and `sources` to the local source and patch files under `source_dir` (or `[]` when EasyBuild fetches checksummed sources itself).
 2. Set `module` to the installed module name, `smoke_command` to the command and arguments, and `expected_output` to its exact standard output.
 3. Dry-run again, then submit. Append `--forcerun smoke` to re-run only the fresh-shell smoke check.
+
+A recipe with dependencies EESSI lacks lists their directories under `robot_paths`; every recipe and patch below them is hashed into the prefix identity and handed to EasyBuild's robot. A variant is a second, small config file layered after the site settings: `WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml"`. `examples/eon/` is a complete case: eOn 3.7.1 and its dependencies ported from conda-forge with `eb-stack`, in two variants.
 
 The committed example archive can be regenerated with `bash examples/make-source.sh` using GNU tar and gzip. If you change its contents, update the checksum in `recipes/workflow-hello-1.0.eb`.
 
