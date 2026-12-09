@@ -1,0 +1,16 @@
+schema_version = 1
+name = "eon-foss-2026.1"
+
+[toolchain]
+name = "foss"
+version = "2026.1"
+
+# EESSI 2026.06 ships Eigen 3.4.1 and 5.0.0; the conda-forge recipe asks
+# for 3.4.x, so prefer the 3.4 line.
+[[pins]]
+name = "Eigen"
+version_requirement = "==3.4.1"
+toolchain = { name = "GCCcore", version = "15.2.0" }
+versionsuffix = ""
+mode = "preferred"
+source = "conda-forge eigen >=3.4,<3.5"

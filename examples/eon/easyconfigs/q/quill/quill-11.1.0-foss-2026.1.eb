@@ -1,0 +1,28 @@
+easyblock = 'CMakeNinja'
+
+name = 'quill'
+version = '11.1.0'
+
+homepage = 'https://github.com/odygrd/quill'
+description = """Quill is a high-performance, cross-platform asynchronous logging library 
+designed for C++17 and onwards"""
+
+toolchain = {'name': 'foss', 'version': '2026.1'}
+
+github_account = 'odygrd'
+source_urls = [GITHUB_SOURCE]
+sources = [
+    {
+        'download_filename': 'v%(version)s.tar.gz',
+        'filename': SOURCELOWER_TAR_GZ,
+    },
+]
+checksums = [
+    'a4c41068ec51979e1c6d95ae9ab6efc09e654b9815dcb7a1b58b7a430a5cbd13',
+    '0890d24573ade5cd0b1e86ee186022253e4596c16c588daf8bd68dc253544c72',
+]
+
+patches = ['fix.patch']
+builddependencies = [('CMake', '4.2.1')]
+
+moduleclass = 'lib'

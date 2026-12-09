@@ -1,0 +1,90 @@
+# eOn without the PyTorch/metatomic stack: rgpot, serve mode and the
+# fixed-energy LI-NEB solver, built from the conda-forge eon recipe.
+schema_version = 1
+
+[package]
+name = "eOn"
+homepage = "https://eondocs.org/"
+description = "eOn models the evolution of atomic-scale systems over long time scales."
+license = "BSD-3-Clause"
+
+[build]
+easyblock = "MesonNinja"
+build_systems = ["Meson", "Ninja"]
+moduleclass = "chem"
+# conda-forge unpacks the main tarball without its top directory and places
+# each subproject relative to that; EasyBuild keeps eOn-3.7.1/.
+source_root = "%(name)s-%(version)s"
+# The one feedstock patch only changes the MSVC build of rgpot.
+patches = []
+
+[build.easyconfig_parameters]
+# meson test --suite eon, the suite the eOn CI runs
+runtest = "meson"
+testopts = "test -C %(builddir)s/easybuild_obj --suite eon --num-processes %(parallel)s"
+sanity_check_commands = [
+  "eonclient --help",
+  "eonclient --version",
+  "python -s -c 'import eon'",
+]
+modextrapaths = { PYTHONPATH = "lib/python%(pyshortver)s/site-packages" }
+
+[build.easyconfig_parameters.sanity_check_paths]
+files = ["bin/eonclient", "lib/python%(pyshortver)s/site-packages/eon/__init__.py"]
+dirs = ["bin", "lib"]
+
+[dependencies]
+# The conda-forge recipe always builds the metatomic and xtb backends; this
+# product leaves them out. eon-metatomic.toml is the variant that keeps them.
+exclude_from_solve = [
+  "libtorch",
+  "libmetatensor",
+  "libmetatensor-torch",
+  "libmetatomic-torch",
+  "xtb",
+  "patch",
+]
+
+# conda-forge lets Meson download these wraps; with --wrap-mode=nodownload
+# EasyBuild has to provide them.
+[[dependencies.requirements]]
+name = "Highway"
+
+[[dependencies.requirements]]
+name = "inih"
+
+[[dependencies.requirements]]
+name = "nlohmann_json"
+
+[[dependencies.requirements]]
+name = "Rust"
+roles = ["build"]
+
+[[dependencies.requirements]]
+name = "cargo-c"
+roles = ["build"]
+
+[[profiles]]
+name = "default"
+default = true
+config_options = [
+  "--wrap-mode=nodownload",
+  "-Dpython.install_env=prefix",
+  "-Dbuildtype=release",
+  "-Dwith_tests=true",
+  "-Dwith_serve=true",
+  "-Dwith_rginstanton=true",
+  "-Dwith_metatomic=false",
+  "-Dwith_xtb=false",
+]
+verification_commands = [
+  { program = "bash", args = ["-lc", "module load {module} && eonclient --version"] },
+]
+
+[profiles.features]
+metatomic = false
+xtb = false
+serve = true
+
+[profiles.toolchain_options]
+pic = true
