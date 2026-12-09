@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if (( $# < 5 )); then
-    printf 'Usage: %s <install|smoke|export> <prefix> <target> <eb-local-version> <result> [args...]\n' "$0" >&2
+    printf 'Usage: %s <install|smoke|export|ledger> <prefix> <target> <eb-local-version> <result> [args...]\n' "$0" >&2
     exit 2
 fi
 
@@ -175,11 +175,52 @@ case $phase in
         if [[ -n $sign_key ]]; then
             export_args+=(--sign "$sign_key")
         fi
-        eb-local "${export_args[@]}"
+        # The JSON line names the closure id and archive digest the ledger records.
+        eb-local "${export_args[@]}" --json > "$result.json"
         if [[ ! -s $result ]]; then
             printf 'Closure archive was not created: %s\n' "$result" >&2
             exit 1
         fi
+        ;;
+    ledger)
+        if (( $# < 6 )); then
+            printf 'ledger phase requires <module> <archive> <log> <key> <public-key> <actor> [site_modules...]\n' >&2
+            exit 2
+        fi
+        application=$1 archive=$2 log=$3 key=$4 public_key=$5 actor=$6
+        shift 6
+        load_environment "$@"
+        if ! command -v eb-stack >/dev/null 2>&1; then
+            printf 'eb-stack not found on PATH (run scripts/batteries.sh).\n' >&2
+            exit 2
+        fi
+        field() {
+            sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$archive.json"
+        }
+        closure_id=$(field closure_id)
+        digest=$(field archive_sha256)
+        format=$(field format)
+        if [[ -z $closure_id || -z $digest ]]; then
+            printf 'Cannot read closure id and digest from %s\n' "$archive.json" >&2
+            exit 1
+        fi
+        mkdir -p "$(dirname "$log")" "$(dirname "$result")"
+        record=$(mktemp)
+        trap 'rm -f "$record"' EXIT
+        printf '{"action":"closure","actor":"%s","build":{"event_id":"closure:%s:%s"},"closure":{"archive":"%s","archive_sha256":"%s","closure_id":"%s","format":"%s","modules":["%s"]},"location":"%s","module":"%s","stack":"%s","target":"%s"}\n' \
+            "$actor" "$closure_id" "$digest" "$(basename "$archive")" "$digest" "$closure_id" "$format" \
+            "$application" "$prefix" "$application" "${EESSI_VERSION:-eessi}" "$target" > "$record"
+        head=$log.head.json
+        appended=$(eb-stack ledger append "$record" --log "$log" --key "$key" --head-out "$head")
+        printf '%s\n' "$appended"
+        index=$(sed -n 's/^\(appended\|already recorded\) record \([0-9][0-9]*\).*/\2/p' <<< "$appended" | head -n 1)
+        if [[ -z $index ]]; then
+            printf 'Cannot read the record index from eb-stack ledger append.\n' >&2
+            exit 1
+        fi
+        eb-stack ledger prove --log "$log" --record "$index" --head "$head" --public-key "$public_key" --out "$result"
+        # The receiver's check: the archive is the one the signed log recorded.
+        eb-local closure verify "$archive" --ledger-proof "$result" --ledger-pubkey "$public_key"
         ;;
     *)
         printf 'Unknown phase: %s\n' "$phase" >&2

@@ -35,3 +35,11 @@ workstation: false
 # Optional settings for `snakemake export_closure` (excluded from prefix identity hash):
 # closure_output: ""    # defaults to .work/<identity>/closure.tar.zst
 # closure_sign_key: ""  # optional OpenSSH private key passed to `eb-local closure export --sign`
+
+# Optional settings for `snakemake ledger`: record the exported closure in an
+# append-only signed log (RFC 9162) and write an inclusion proof beside it.
+# ledger:
+#   log: ""         # JSON Lines log, e.g. /project/stack/ledger/2026.06.jsonl
+#   key: ""         # Ed25519 PKCS#8 PEM signing key, kept outside the log's directory
+#   public_key: ""  # the matching public key, given to receivers
+#   actor: ""       # who publishes, e.g. a team or site name

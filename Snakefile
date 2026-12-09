@@ -102,6 +102,9 @@ installed = str(prefix / ".workflow-installed")
 work = f".work/{identity}"
 closure_output = config.get("closure_output") or f"{work}/closure.tar.zst"
 closure_sign_key = str(config.get("closure_sign_key") or "")
+ledger = config.get("ledger") or {}
+if not isinstance(ledger, dict) or set(ledger) - {"log", "key", "public_key", "actor"}:
+    raise ValueError("ledger must be a mapping with log, key, public_key and actor.")
 
 
 localrules: all
@@ -183,3 +186,33 @@ rule export_closure:
     shell:
         "bash {input.worker:q} export {params.prefix:q} {params.target:q} {params.helper:q} "
         "{output:q} {params.application:q} {params.sign_arg:q} {params.modules:q} > {log:q} 2>&1"
+
+
+rule ledger:
+    input:
+        closure_output,
+        worker="scripts/owned.sh",
+    output:
+        f"{closure_output}.ledger-proof.json"
+    log:
+        f"{work}/ledger.log"
+    resources:
+        **job_resources
+    params:
+        modules=modules,
+        target=target,
+        helper=str(config["eb_local_version"]),
+        prefix=str(prefix),
+        application=config["module"],
+        log=str(Path(str(ledger.get("log", ""))).expanduser()),
+        key=str(Path(str(ledger.get("key", ""))).expanduser()),
+        public_key=str(Path(str(ledger.get("public_key", ""))).expanduser()),
+        actor=str(ledger.get("actor", "")),
+    run:
+        if not all(ledger.get(k) for k in ("log", "key", "public_key", "actor")):
+            raise ValueError("Set ledger.log, ledger.key, ledger.public_key and ledger.actor to use the ledger rule.")
+        shell(
+            "bash {input.worker:q} ledger {params.prefix:q} {params.target:q} {params.helper:q} "
+            "{output:q} {params.application:q} {input[0]:q} {params.log:q} {params.key:q} "
+            "{params.public_key:q} {params.actor:q} {params.modules:q} > {log:q} 2>&1"
+        )
