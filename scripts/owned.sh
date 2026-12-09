@@ -22,6 +22,11 @@ load_environment() {
         printf 'Expected architecture %s; found %s\n' "$target" "${EESSI_SOFTWARE_SUBDIR:-unset}" >&2
         exit 2
     fi
+    # Pinned tools from scripts/batteries.sh win over the login environment.
+    local tools=${WORKFLOW_TOOLS:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.tools/bin}
+    if [[ -d $tools ]]; then
+        PATH=$tools:$PATH
+    fi
     if ! command -v eb-local >/dev/null 2>&1; then
         printf 'eb-local not found on PATH.\n' >&2
         exit 2

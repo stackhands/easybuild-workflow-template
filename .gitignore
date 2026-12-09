@@ -248,6 +248,7 @@ nohup.out
 /install/
 /.snakemake/
 /.pixi/
+/.tools/
 /config.local.yaml
 /slurm-*.out
 
