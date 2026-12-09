@@ -1,0 +1,25 @@
+easyblock = 'CMakeNinja'
+
+name = 'metatomic-torch'
+version = '0.1.20'
+
+homepage = 'https://github.com/metatensor/metatomic'
+description = "Atomistic machine learning models you can use everywhere for everything"
+
+toolchain = {'name': 'foss', 'version': '2026.1'}
+
+sources = [
+    ('https://github.com/metatensor/metatomic/releases/download/metatomic-torch-v0.1.20/'
+     + 'metatomic-torch-cxx-0.1.20.tar.gz'),
+]
+checksums = ['90a400028ebea9ce5ceeb272aca25825eebd9f872b0e9b0f29cc59ff52521f7d']
+
+configopts = '-DBUILD_SHARED_LIBS=ON'
+builddependencies = [('CMake', '4.2.1'), ('Ninja', '1.13.2')]
+dependencies = [
+    ('PyTorch', '2.9.1', '-whl'),
+    ('metatensor', '0.2.7'),
+    ('metatensor-torch', '0.10.9'),
+]
+
+moduleclass = 'lib'

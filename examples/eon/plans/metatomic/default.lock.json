@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "package": "eOn",
+  "version": "3.7.1",
+  "profile": "default",
+  "toolchain": {
+    "name": "foss",
+    "version": "2026.1"
+  },
+  "versionsuffix": "-metatomic",
+  "dependencies": [
+    {
+      "name": "CMake",
+      "version": "4.2.1",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/c/CMake/CMake-4.2.1-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "CapnProto",
+      "version": "1.4.0",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "CapnProto-1.4.0-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.1",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/e/Eigen/Eigen-3.4.1-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Highway",
+      "version": "1.4.0",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/h/Highway/Highway-1.4.0-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Meson",
+      "version": "1.10.2",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/m/Meson/Meson-1.10.2-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "Ninja",
+      "version": "1.13.2",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/n/Ninja/Ninja-1.13.2-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "PyTorch",
+      "version": "2.9.1",
+      "versionsuffix": "-whl",
+      "toolchain": {
+        "name": "foss",
+        "version": "2026.1"
+      },
+      "easyconfig_path": "PyTorch-2.9.1-foss-2026.1-whl.eb",
+      "build": false
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.3",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/p/PyYAML/PyYAML-6.0.3-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Python",
+      "version": "3.14.2",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/p/Python/Python-3.14.2-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Rust",
+      "version": "1.94.1",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/r/Rust/Rust-1.94.1-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "SciPy-bundle",
+      "version": "2026.05",
+      "toolchain": {
+        "name": "gfbf",
+        "version": "2026.1"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/s/SciPy-bundle/SciPy-bundle-2026.05-gfbf-2026.1.eb",
+      "build": false
+    },
+    {
+      "name": "cargo-c",
+      "version": "0.10.23",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/c/cargo-c/cargo-c-0.10.23-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "inih",
+      "version": "62",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/i/inih/inih-62-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "metatensor",
+      "version": "0.2.7",
+      "toolchain": {
+        "name": "foss",
+        "version": "2026.1"
+      },
+      "easyconfig_path": "metatensor-0.2.7-foss-2026.1.eb",
+      "build": false
+    },
+    {
+      "name": "metatensor-torch",
+      "version": "0.10.9",
+      "toolchain": {
+        "name": "foss",
+        "version": "2026.1"
+      },
+      "easyconfig_path": "metatensor-torch-0.10.9-foss-2026.1.eb",
+      "build": false
+    },
+    {
+      "name": "metatomic-torch",
+      "version": "0.1.20",
+      "toolchain": {
+        "name": "foss",
+        "version": "2026.1"
+      },
+      "easyconfig_path": "metatomic-torch-0.1.20-foss-2026.1.eb",
+      "build": false
+    },
+    {
+      "name": "nlohmann_json",
+      "version": "3.12.0",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/n/nlohmann_json/nlohmann_json-3.12.0-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "pkgconf",
+      "version": "2.5.1",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/p/pkgconf/pkgconf-2.5.1-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "quill",
+      "version": "11.1.0",
+      "toolchain": {
+        "name": "foss",
+        "version": "2026.1"
+      },
+      "easyconfig_path": "quill-11.1.0-foss-2026.1.eb",
+      "build": false
+    }
+  ],
+  "pin_outcomes": [
+    {
+      "name": "Eigen",
+      "requested": "==3.4.1",
+      "requested_toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "requested_versionsuffix": "",
+      "selected_version": "3.4.1",
+      "selected_toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "fallback": false
+    }
+  ],
+  "exclusions": [],
+  "solver": "resolvo"
+}

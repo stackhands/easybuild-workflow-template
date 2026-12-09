@@ -1,0 +1,19 @@
+easyblock = 'CMakeNinja'
+
+name = 'metatensor'
+version = '0.2.7'
+
+homepage = 'https://github.com/metatensor/metatensor'
+description = "Self-describing sparse tensor data format for atomistic machine learning and beyond"
+
+toolchain = {'name': 'foss', 'version': '2026.1'}
+
+sources = [
+    'https://github.com/lab-cosmo/metatensor/releases/download/metatensor-core-v0.2.7/metatensor-core-cxx-0.2.7.tar.gz',
+]
+checksums = ['42e33e60067e2d62b70f4b44ee0e1601049decd80f5c5673739bb426d2ebcd31']
+
+configopts = '-DBUILD_SHARED_LIBS=ON'
+builddependencies = [('CMake', '4.2.1'), ('Ninja', '1.13.2'), ('Rust', '1.94.1')]
+
+moduleclass = 'lib'

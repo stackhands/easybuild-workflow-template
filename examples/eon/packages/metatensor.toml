@@ -1,0 +1,11 @@
+# metatensor's core is Rust behind a C API, built through CMake. conda-forge
+# names the Rust compiler with a macro, which has no EasyBuild counterpart.
+schema_version = 1
+
+[[dependencies.requirements]]
+name = "Rust"
+roles = ["build"]
+
+[[profiles]]
+name = "default"
+config_options = ["-DBUILD_SHARED_LIBS=ON"]
