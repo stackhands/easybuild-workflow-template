@@ -74,6 +74,18 @@ The check loads the module in a fresh shell, requires =eonclient= to resolve ins
 That builds the same software into one fixed prefix.
 A rebuild after an edit overwrites it, nothing compares the node's CPU with the one the stack was loaded for, and nothing checks which =eonclient= a later shell finds.
 
+*** If you cancel the coordinator
+
+=scancel= on the coordinator ends Snakemake without its cleanup, so the next run stops with =LockException: Directory cannot be locked=.
+Cancel the build jobs it submitted as well (=squeue --me= lists them), then clear the lock and submit again:
+
+#+begin_src bash
+WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" bash coordinator.sbatch --unlock
+#+end_src
+
+=--unlock= only removes the lock; run it when no other coordinator works in the same checkout.
+A build that was interrupted is started again in the same prefix, and EasyBuild skips the dependencies that finished.
+
 ** 5. Add the variant
 
 #+begin_src bash
