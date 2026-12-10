@@ -261,6 +261,7 @@ def load(
 
     owned_hash = _sha256_file(worker)
     seen: dict[str, Entry] = {}
+    modules_by_id: dict[str, str] = {}
     skipped: list[str] = []
     all_needs: dict[str, list[str]] = {}
     for pos, item in enumerate(raw):
@@ -294,6 +295,10 @@ def load(
             targets = _str_list(targets, where, "targets")
         needs = _str_list(item.get("needs"), where, "needs")
         all_needs[entry_id] = needs
+        if module in modules_by_id.values():
+            other = next(i for i, m in modules_by_id.items() if m == module)
+            raise _fail(where, f"module {module} is already installed by entry {other}.")
+        modules_by_id[entry_id] = module
         if targets is not None and not any(fnmatch.fnmatchcase(target, t) for t in targets):
             skipped.append(entry_id)
             seen[entry_id] = None  # type: ignore[assignment]
