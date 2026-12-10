@@ -1,6 +1,7 @@
 from hashlib import file_digest, sha256
 import json
 from pathlib import Path
+import sys
 
 configfile: "config.yaml"
 
@@ -111,6 +112,15 @@ if not isinstance(ledger, dict) or set(ledger) - {"log", "key", "public_key", "a
 
 
 localrules: all
+
+_cores = getattr(workflow, "_cores", None)
+if workflow.is_main_process and not workflow.local_exec and _cores is not None and _cores < threads:
+    print(
+        f"warning: --cores {_cores} is below threads {threads}; "
+        "every build job will run with that many threads. "
+        "Pass --cores (profiles/submit sets it).",
+        file=sys.stderr,
+    )
 
 
 rule all:
