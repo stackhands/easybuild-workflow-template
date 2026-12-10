@@ -43,3 +43,11 @@ workstation: false
 #   key: ""         # Ed25519 PKCS#8 PEM signing key, kept outside the log's directory
 #   public_key: ""  # the matching public key, given to receivers
 #   actor: ""       # who publishes, e.g. a team or site name
+
+# Optional settings for `snakemake publish`: put the verified build into a
+# shared project tree. The first publication copies it there with
+# `eb-local closure promote`; a later one rebuilds beside the live tree with
+# eb-staged-rebuild and exchanges the directories atomically.
+# publish:
+#   project: ""        # EESSI_PROJECT_INSTALL of the shared tree
+#   ledger_config: ""  # optional eb-staged-rebuild --ledger-config JSON

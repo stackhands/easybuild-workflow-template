@@ -102,6 +102,9 @@ installed = str(prefix / ".workflow-installed")
 work = f".work/{identity}"
 closure_output = config.get("closure_output") or f"{work}/closure.tar.zst"
 closure_sign_key = str(config.get("closure_sign_key") or "")
+publish = config.get("publish") or {}
+if not isinstance(publish, dict) or set(publish) - {"project", "ledger_config"}:
+    raise ValueError("publish must be a mapping with project and, optionally, ledger_config.")
 ledger = config.get("ledger") or {}
 if not isinstance(ledger, dict) or set(ledger) - {"log", "key", "public_key", "actor"}:
     raise ValueError("ledger must be a mapping with log, key, public_key and actor.")
@@ -215,4 +218,37 @@ rule ledger:
             "bash {input.worker:q} ledger {params.prefix:q} {params.target:q} {params.helper:q} "
             "{output:q} {params.application:q} {input[0]:q} {params.log:q} {params.key:q} "
             "{params.public_key:q} {params.actor:q} {params.modules:q} > {log:q} 2>&1"
+        )
+
+
+rule publish:
+    input:
+        f"{work}/verified.txt",
+        recipe=recipe,
+        robot=robot_files,
+        worker="scripts/owned.sh",
+    output:
+        f"{work}/published.txt"
+    log:
+        f"{work}/publish.log"
+    threads: threads
+    resources:
+        **job_resources
+    params:
+        modules=modules,
+        target=target,
+        helper=str(config["eb_local_version"]),
+        prefix=str(prefix),
+        application=config["module"],
+        project=str(Path(str(publish.get("project", ""))).expanduser()),
+        robot=":".join(str(Path(r).resolve()) for r in robot_paths),
+        ledger_config=str(Path(str(publish["ledger_config"])).expanduser()) if publish.get("ledger_config") else "",
+        eb_options=eb_options,
+    run:
+        if not publish.get("project"):
+            raise ValueError("Set publish.project to the shared tree to use the publish rule.")
+        shell(
+            "bash {input.worker:q} publish {params.prefix:q} {params.target:q} {params.helper:q} "
+            "{output:q} {params.application:q} {input.recipe:q} {params.project:q} {params.robot:q} "
+            "{threads} {params.ledger_config:q} {params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
         )

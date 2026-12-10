@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if (( $# < 5 )); then
-    printf 'Usage: %s <install|smoke|export|ledger> <prefix> <target> <eb-local-version> <result> [args...]\n' "$0" >&2
+    printf 'Usage: %s <install|smoke|export|ledger|publish> <prefix> <target> <eb-local-version> <result> [args...]\n' "$0" >&2
     exit 2
 fi
 
@@ -221,6 +221,56 @@ case $phase in
         eb-stack ledger prove --log "$log" --record "$index" --head "$head" --public-key "$public_key" --out "$result"
         # The receiver's check: the archive is the one the signed log recorded.
         eb-local closure verify "$archive" --ledger-proof "$result" --ledger-pubkey "$public_key"
+        ;;
+    publish)
+        if (( $# < 6 )); then
+            printf 'publish phase requires <module> <recipe> <project> <robot_paths> <threads> <ledger-config> [site_modules...] [-- eb options...]\n' >&2
+            exit 2
+        fi
+        application=$1 recipe=$2 project=$3 robot=$4 threads=$5 ledger_config=$6
+        shift 6
+        site_modules=()
+        while (( $# )); do
+            if [[ $1 == -- ]]; then
+                shift
+                break
+            fi
+            site_modules+=("$1")
+            shift
+        done
+        load_environment "${site_modules[@]}"
+        mkdir -p "$project" "$(dirname "$result")"
+        # The shared tree EESSI-extend installs into for this project and CPU.
+        unset EESSI_USER_INSTALL
+        export EESSI_PROJECT_INSTALL=$project
+        module load "EESSI-extend/${EESSI_VERSION:?EESSI_VERSION is not set; load EESSI first}-easybuild"
+        tree=${EASYBUILD_INSTALLPATH:?EESSI-extend did not set EASYBUILD_INSTALLPATH}
+        if [[ ! -e $tree/modules/all/$application.lua ]]; then
+            # First publication: copy the verified build from the owned
+            # prefix, relocated, with no second build.
+            eb-local closure promote "$application" --to "$project"
+            route=promote
+        else
+            # Replacement: rebuild beside the live tree, check the stage,
+            # and exchange the directories in one call. Running jobs keep
+            # the files they have open; new jobs load the new build.
+            if ! command -v eb-staged-rebuild >/dev/null 2>&1; then
+                printf 'eb-staged-rebuild not found on PATH (run scripts/batteries.sh).\n' >&2
+                exit 2
+            fi
+            rebuild_args=(run --software "$tree/software" --modules "$tree/modules" --verify
+                          --build-dir "${TMPDIR:-$tree/.build}")
+            if [[ -n $ledger_config ]]; then
+                rebuild_args+=(--ledger-config "$ledger_config")
+            fi
+            build_opts=(--parallel="$threads")
+            if [[ -n $robot ]]; then
+                build_opts+=(--robot="$robot")
+            fi
+            eb-staged-rebuild "${rebuild_args[@]}" -- "$recipe" "${build_opts[@]}" "$@"
+            route=staged-rebuild
+        fi
+        printf '%s %s %s\n' "$route" "$application" "$tree" > "$result"
         ;;
     *)
         printf 'Unknown phase: %s\n' "$phase" >&2
