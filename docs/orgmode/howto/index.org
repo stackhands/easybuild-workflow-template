@@ -12,5 +12,6 @@ Task-oriented recipes for running the workflow on Slurm, plugging in your own ea
 
    install-on-slurm
    add-your-own-recipe
+   port-and-build-a-package-with-dependencies
    verify-and-rerun
 #+end_export
