@@ -114,3 +114,12 @@ source = "patches/eOn-3.7.1_expand-subprojects.patch"
 filename = "eOn-3.7.1_tarball-version-test.patch"
 sha256 = "ae4bc24d83cf1a92ef433df6ec68f2fb942d8cce467629c3bd6c84b38f6f05fa"
 source = "patches/eOn-3.7.1_tarball-version-test.patch"
+
+# eOn adds the build directory of the bundled readcon-db to install_rpath
+# as well as build_rpath, so the installed libraries name a directory
+# that is gone after the build, and eb-local closure promote refuses
+# them. libreadcon_db is installed beside them, where $ORIGIN finds it.
+[[build.patches]]
+filename = "eOn-3.7.1_install-rpath.patch"
+sha256 = "2f34a7cf6d8b0b47483d81c77aed7e98ae8686b12461eaa856732f194ba4db55"
+source = "patches/eOn-3.7.1_install-rpath.patch"
