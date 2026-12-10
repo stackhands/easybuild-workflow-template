@@ -53,7 +53,7 @@ workstation = bool(config.get("workstation", False))
 slurm = config.get("slurm") or {}
 if not isinstance(slurm, dict):
     raise ValueError("slurm must be a mapping.")
-unknown = set(slurm) - {"partition", "account", "runtime", "cpus_per_task", "constraint", "extra"}
+unknown = set(slurm) - {"partition", "account", "runtime", "cpus_per_task", "mem_mb", "mem_mb_per_cpu", "constraint", "extra"}
 if unknown:
     raise ValueError(f"Unknown slurm settings: {sorted(unknown)}")
 job_resources = {
@@ -63,6 +63,8 @@ job_resources = {
         ("account", "slurm_account"),
         ("runtime", "runtime"),
         ("cpus_per_task", "cpus_per_task"),
+        ("mem_mb", "mem_mb"),
+        ("mem_mb_per_cpu", "mem_mb_per_cpu"),
         ("constraint", "constraint"),
         ("extra", "slurm_extra"),
     )

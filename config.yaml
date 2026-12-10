@@ -29,6 +29,8 @@ workstation: false
 #   account: ""
 #   runtime: 120        # minutes
 #   cpus_per_task: 0    # defaults to `threads`
+#   mem_mb: 0           # memory per job; or mem_mb_per_cpu, not both
+#   mem_mb_per_cpu: 0   # sites that allocate memory per core
 #   constraint: ""      # e.g. the feature that marks nodes with a local disk
 #   extra: ""           # further sbatch options
 

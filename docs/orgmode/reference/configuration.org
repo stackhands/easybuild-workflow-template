@@ -19,7 +19,7 @@
 | =robot_paths= | list of path str | =[]= | yes (path list, and file SHA-256 of every =.eb= and =.patch= below each) | Directories of dependency recipes, passed to EasyBuild as =--robot=. EasyBuild builds what the recipe needs and the base stack lacks. |
 | =eb_options= | list of str | =[]= | yes | Extra EasyBuild options appended to the build command. |
 | =workstation= | bool | =false= | yes | Build on a machine without Slurm; passes =--workstation= to =eb-local=. |
-| =slurm= | mapping | unset | no | Used with =--profile profiles/submit=: =partition=, =account=, =runtime= (minutes), =cpus_per_task= (defaults to =threads=), =constraint=, =extra=. Each becomes a Slurm resource of the build, check and export jobs. |
+| =slurm= | mapping | unset | no | Used with =--profile profiles/submit=: =partition=, =account=, =runtime= (minutes), =cpus_per_task= (defaults to =threads=), =mem_mb= or =mem_mb_per_cpu=, =constraint=, =extra=. Each becomes a Slurm resource of the build, check and export jobs. |
 | =module= | str | =workflow-hello/1.0= | yes | Full module name loaded during rule =smoke=. |
 | =smoke_command= | list of str | =[workflow-hello]= | yes | Command and arguments executed in rule =smoke=. Must be non-empty; binary must resolve inside =<prefix>/=. |
 | =expected_output= | str | =Hello from the owned prefix= | yes | Exact standard output required for rule =smoke= to write =verified.txt=. |
