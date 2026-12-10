@@ -328,6 +328,12 @@ def load(
             if seen[entry_id] is not None and seen[need] is None:
                 raise _fail(f"entry {entry_id}", f"needs {need}, which `targets` excludes for {target}.")
     entries = _order([e for e in seen.values() if e is not None])
+    # An entry's hash covers its own recipe and the files the robot may pick
+    # up for its dependencies, not the recipes of its sibling entries: editing
+    # one entry's recipe rebuilds that entry and its dependents only.
+    entry_recipes = {e.recipe_file for e in entries if e.recipe_file}
+    for entry in entries:
+        entry.robot_files = [f for f in entry.robot_files if f not in entry_recipes - {entry.recipe_file}]
 
     by_id = {e.id: e for e in entries}
     for entry in entries:
@@ -395,7 +401,7 @@ def render_status(report: dict) -> str:
     body = [(r["id"], r["module"], r["state"], r["smoke"], r["recipe_changed"], r["note"]) for r in report["entries"]]
     widths = [max(len(row[i]) for row in [header, *body]) for i in range(len(header))]
     lines = ["  ".join(cell.ljust(widths[i]) for i, cell in enumerate(row)).rstrip() for row in [header, *body]]
-    return f"prefix: {report['prefix']}\n" + "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n"
 
 
 def plan(stack: Stack) -> str:
