@@ -100,12 +100,12 @@ html_theme_options = {
                 {
                     "title": "eessi-arch-guard",
                     "url": "https://stackhands.github.io/eessi-arch-guard/",
-                    "summary": "Reload EESSI and apply hardware-keyed [[env]] rules in a Slurm task that inherited a stack loaded for another CPU or GPU, as srun from a login shell does",
+                    "summary": "Reload EESSI in a Slurm task that inherited a stack loaded for another CPU or GPU, as srun from a login shell does",
                 },
                 {
                     "title": "eb-local",
                     "url": "https://stackhands.github.io/eb-local/",
-                    "summary": "Build on EESSI-extend inside a Slurm job's node-local disk, compile with RPATH, list/uninstall per CPU target, and export/promote/import signed relocatable module closures",
+                    "summary": "Build on EESSI-extend inside a Slurm job's node-local disk, compile your own code with RPATH, list and uninstall per CPU target",
                 },
                 {
                     "title": "eb-keep-logs",
@@ -115,7 +115,7 @@ html_theme_options = {
                 {
                     "title": "eb-pipeline",
                     "url": "https://stackhands.github.io/eb-pipeline/",
-                    "summary": "Drive a site's EasyBuild builds and signed closure publication from one site file, through eb-stack, eb-local, eb-staged-rebuild and eb-keep-logs",
+                    "summary": "Drive a site's EasyBuild builds from one site file, through eb-stack, eb-staged-rebuild and eb-keep-logs",
                 },
                 {
                     "title": "rfc9162",
@@ -125,7 +125,7 @@ html_theme_options = {
                 {
                     "title": "zig-common",
                     "url": "https://stackhands.github.io/zig-common/",
-                    "summary": "The shared Zig library under the Zig tools: system calls, checked files, ELF/relocation/swap primitives, and child processes",
+                    "summary": "The shared Zig library under the Zig tools: system calls, checked files, child processes",
                 },
             ],
         },

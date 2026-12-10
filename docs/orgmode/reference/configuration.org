@@ -10,7 +10,7 @@
 |-----+------+--------------------------+-------------------------+---------|
 | =modules= | list of str | =[]= | yes | Site modules loaded in order after =module purge=. Empty uses the job's existing environment. |
 | =target= | str | =""= (required) | yes | Expected =EESSI_SOFTWARE_SUBDIR= on the compute allocation. Empty string raises =ValueError=. |
-| =eb_local_version= | str | ="3.10.0"= | yes | Expected version string printed by =eb-local --version=. Mismatch exits =2=. |
+| =eb_local_version= | str | ="3.9.0"= | yes | Expected version string printed by =eb-local --version=. Mismatch exits =2=. |
 | =install_root= | path str | ="~/eessi-workflow-installs"= | no | Parent directory under which =<identity>/= prefixes are created. |
 | =threads= | int | =2= | no | Maximum parallel build threads passed to =eb-local --max-parallel=. |
 | =recipe= | path str | =recipes/workflow-hello-1.0.eb= | yes (file SHA-256) | Path to the checksummed EasyBuild recipe. |
