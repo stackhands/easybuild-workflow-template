@@ -16,8 +16,8 @@ esac
 
 # tool, architecture, release asset, SHA-256
 pins=(
-    "eb-local x86_64 eb-local/releases/download/v3.9.0/eb-local-3.9.0-x86_64-linux-musl d1e4e796187e779fb1ba6e8f9b1540d4aabb359fe0f744f51383ebe80f00ee0f"
-    "eb-local aarch64 eb-local/releases/download/v3.9.0/eb-local-3.9.0-aarch64-linux-musl 59be09a3563291b0ec2c5acc8ef59ad182c5de6999aa4e2bb0d471bf56b5cda5"
+    "eb-local x86_64 eb-local/releases/download/v3.10.0/eb-local-3.10.0-x86_64-linux-musl a5cf5ed16bed5ada5baef07adea544791f4732df0af311e6d44c6bafeb3a4181"
+    "eb-local aarch64 eb-local/releases/download/v3.10.0/eb-local-3.10.0-aarch64-linux-musl 8046b9b22e7eedd4d503416386d86d9cdf22e29751fc1f544db400905576347d"
     "eessi-arch-guard x86_64 eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-x86_64-linux-musl b71a92e7bebbd2c80067c4651dc98187b8286165c2f461652d8a1e9be9ecbfe9"
     "eessi-arch-guard aarch64 eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-aarch64-linux-musl b0d79cec4c609674ecfe25690832dc3d9422a1dddf652e99c1f5eabb09befd59"
     "eb-keep-logs x86_64 eb-keep-logs/releases/download/v0.4.2/eb-keep-logs-0.4.2-x86_64-linux-musl 8439d67c2bbd82249d5b1f84e44b1fbacb8af1508f7c66c0ba6aebe1c0d49b92"
