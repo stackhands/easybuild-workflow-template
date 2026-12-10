@@ -915,36 +915,12 @@
         },
         {
           "name": "eb_stack:buildDependsOn",
-          "value": "pkg:generic/cmake@unresolved,pkg:generic/make@unresolved"
+          "value": "pkg:generic/CMake@unresolved,pkg:generic/make@unresolved"
         }
       ],
       "purl": "pkg:generic/quill@11.1.0",
       "type": "application",
       "version": "11.1.0"
-    },
-    {
-      "bom-ref": "pkg:generic/cmake@unresolved",
-      "name": "cmake",
-      "properties": [
-        {
-          "name": "eb-stack:upstream-name",
-          "value": "cmake"
-        },
-        {
-          "name": "eb-stack:roles",
-          "value": "build"
-        },
-        {
-          "name": "eb-stack:condition",
-          "value": "{\"op\":\"always\"}"
-        },
-        {
-          "name": "eb-stack:solver-excluded",
-          "value": "false"
-        }
-      ],
-      "type": "library",
-      "version": "unresolved"
     },
     {
       "bom-ref": "pkg:generic/make@unresolved",
@@ -997,6 +973,7 @@
       "ref": "pkg:generic/cargo-bundle-licenses@unresolved"
     },
     {
+      "dependsOn": [],
       "ref": "pkg:generic/CMake@unresolved"
     },
     {
@@ -1088,9 +1065,6 @@
     },
     {
       "ref": "pkg:generic/quill@11.1.0"
-    },
-    {
-      "ref": "pkg:generic/cmake@unresolved"
     },
     {
       "ref": "pkg:generic/make@unresolved"

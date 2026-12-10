@@ -101,7 +101,8 @@ case $phase in
         fi
         if (( status )); then
             if [[ -n $logdir ]] && command -v eb-keep-logs >/dev/null 2>&1; then
-                eb-keep-logs failed "$status" "$name" "$logdir" || true
+                # eb-local points EasyBuild's session logs at <prefix>/.eb-local/logs.
+                eb-keep-logs failed "$status" "$name" "$logdir" "$prefix/.eb-local/logs" || true
             fi
             exit "$status"
         fi

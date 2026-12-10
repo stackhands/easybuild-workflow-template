@@ -23,6 +23,16 @@ checksums = [
 ]
 
 patches = ['fix.patch']
-builddependencies = [('CMake', '4.2.1')]
+sanity_check_paths = {
+    'dirs': [
+        'include/quill',
+    ],
+    'files': [
+        'include/quill/Frontend.h',
+        'include/quill/Backend.h',
+    ],
+}
+
+builddependencies = [('CMake', '4.2.1'), ('make', '4.4.1')]
 
 moduleclass = 'lib'

@@ -46,7 +46,8 @@ rm -rf "$bundle"
 catalog=$cache/catalog.toml
 {
     printf 'schema_version = 1\n'
-    for entry in "metatensor libmetatensor metatensor" \
+    for entry in "quill quill quill" \
+                 "metatensor libmetatensor metatensor" \
                  "metatensor-torch libmetatensor-torch torch-library" \
                  "metatomic-torch libmetatomic-torch torch-library"; do
         read -r name feedstock layer <<< "$entry"

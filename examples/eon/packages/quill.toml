@@ -1,0 +1,7 @@
+# quill is header-only. The conda-forge recipe's own test checks these
+# paths; without them EasyBuild's default sanity check asks for bin/.
+schema_version = 1
+
+[build.easyconfig_parameters.sanity_check_paths]
+files = ["include/quill/Frontend.h", "include/quill/Backend.h"]
+dirs = ["include/quill"]
