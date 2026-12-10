@@ -240,17 +240,29 @@ case $phase in
         done
         load_environment "${site_modules[@]}"
         mkdir -p "$project" "$(dirname "$result")"
+        extend="EESSI-extend/${EESSI_VERSION:?EESSI_VERSION is not set; load EESSI first}-easybuild"
         # The shared tree EESSI-extend installs into for this project and CPU.
-        unset EESSI_USER_INSTALL
-        export EESSI_PROJECT_INSTALL=$project
-        module load "EESSI-extend/${EESSI_VERSION:?EESSI_VERSION is not set; load EESSI first}-easybuild"
-        tree=${EASYBUILD_INSTALLPATH:?EESSI-extend did not set EASYBUILD_INSTALLPATH}
+        tree=$(
+            unset EESSI_USER_INSTALL
+            # shellcheck disable=SC2030  # this subshell only reads the path
+            export EESSI_PROJECT_INSTALL=$project
+            module load "$extend" >/dev/null 2>&1
+            printf '%s' "${EASYBUILD_INSTALLPATH:-}"
+        )
+        if [[ -z $tree ]]; then
+            printf 'EESSI-extend did not set EASYBUILD_INSTALLPATH for %s\n' "$project" >&2
+            exit 2
+        fi
         if [[ ! -e $tree/modules/all/$application.lua ]]; then
             # First publication: copy the verified build from the owned
-            # prefix, relocated, with no second build.
+            # prefix (EB_LOCAL_PREFIX), relocated, with no second build.
             eb-local closure promote "$application" --to "$project"
             route=promote
         else
+            unset EESSI_USER_INSTALL
+            # shellcheck disable=SC2031  # set again here for this shell
+            export EESSI_PROJECT_INSTALL=$project
+            module load "$extend"
             # Replacement: rebuild beside the live tree, check the stage,
             # and exchange the directories in one call. Running jobs keep
             # the files they have open; new jobs load the new build.
