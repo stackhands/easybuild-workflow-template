@@ -1,0 +1,97 @@
+#+TITLE: Stack mode
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Stack mode
+
+A =stack:= mapping in the config builds several recipes into one shared prefix. Without it, the single-recipe keys and rules in [[file:configuration.org][Configuration]] and [[file:workflow-rules.org][Workflow rules]] apply. =rule all= builds the stack when the mapping exists. =scripts/stack.py= validates the mapping; =stack.smk= holds the rules.
+
+** =stack= keys
+
+| Key | Type | Default | Meaning |
+|-----+------+---------+---------|
+| =prefix= | path str | required | The one owned prefix, passed to =eb-local= as =EB_LOCAL_PREFIX=. |
+| =entries= | list of mapping | =[]= | Explicit entries. Needs =entries=, =matrix= or both. |
+| =matrix= | list of mapping | =[]= | Shorthand that expands to entries. |
+| =robot_paths= | list of path str | =[]= | Directories of recipes and patches, added to the top-level =robot_paths=. |
+| =eb_options= | list of str | =[]= | EasyBuild options for every entry, added to the top-level =eb_options=. |
+| =serial= | bool | =true= | Run installs into the prefix one at a time (Snakemake resource =eb_prefix=). |
+| =lock_wait= | int | =7200= | With =serial: false=: seconds an install waits for EasyBuild's lock (=--wait-on-lock-limit=; =-1= waits without limit). |
+
+=target=, =modules=, =eb_local_version=, =source_dir=, =threads=, =workstation= and =slurm= keep their meaning from the top level and apply to every entry.
+
+** Entry keys
+
+| Key | Type | Meaning |
+|-----+------+---------|
+| =id= | str | Unique name, =[A-Za-z0-9][A-Za-z0-9_.+-]*=. Names the sentinels, logs and status rows. |
+| =recipe= | str | A path to an =.eb= file, or an easyconfig file name. A bare name is looked up under the robot paths, else left to EasyBuild's own search. |
+| =module= | str | =NAME/VERSION= as Lmod shows it. Two entries cannot share one module. |
+| =robot_paths= | list of path str | Directories for this entry, added to the stack's. |
+| =eb_options= | list of str | Options for this entry, added to the stack's. |
+| =needs= | list of str | Ids installed first. Their hashes feed this entry's hash. |
+| =sources= | list of path str | Local files under =source_dir=, hashed into the entry. |
+| =smoke= | mapping | =command= (non-empty list) and exactly one of =expect= (exact standard output) or =expect_regex= (POSIX extended regular expression matched anywhere in it). The command must resolve inside the prefix. Omit it for a library: the entry installs without a check and shows =none=. |
+| =targets= | list of str | =EESSI_SOFTWARE_SUBDIR= patterns (shell wildcards) the entry builds for. Others skip it and =stack_status= says so. |
+
+An error names the entry: unknown key, duplicate id, a =needs= id that does not exist or that =targets= excludes, a cycle (the message lists it), a missing recipe path, or both =expect= and =expect_regex=.
+
+** Matrix items
+
+| Key | Meaning |
+|-----+---------|
+| =name= | Package name. |
+| =versions= | List of versions; each becomes entries. Quote them in YAML (="1.0"=). |
+| =toolchain= | Toolchain string such as =foss-2025b=; =SYSTEM= or empty for none. |
+| =variants= | Mapping of variant name to =versionsuffix=, =eb_options=, =needs=, =smoke=, =sources=. Without it each version gives one entry. =base: {}= is a variant with no changes. |
+| =robot_paths=, =eb_options=, =needs=, =smoke=, =sources=, =targets= | As for an entry; a variant's =eb_options=, =needs= and =sources= are added to the item's, and its =smoke= replaces the item's. |
+
+Naming follows EasyBuild: recipe =NAME-VERSION-TOOLCHAIN[SUFFIX].eb=, module =NAME/VERSION-TOOLCHAIN[SUFFIX]=, entry id =NAME-VERSION= or =NAME-VERSION-VARIANT=. The strings ={name}=, ={version}=, ={toolchain}=, ={suffix}= and ={variant}= are replaced in =sources=, =needs=, =eb_options= and =smoke=.
+
+** Rules
+
+| Rule | Wildcards | Output | Behavior |
+|------+-----------+--------+----------|
+| =stack_install= | =eid=, =ehash= | =<prefix>/.stack/installed/<id>.<hash>= | Runs =scripts/owned.sh install= for one entry. Inputs: its recipe, sources, the robot files, and the sentinels of its =needs=. Log =.work/stack-<n>/<id>.<hash>.install.log=. |
+| =stack_smoke= | =eid=, =ehash= | =<prefix>/.stack/verified/<id>.<hash>= | Runs =scripts/owned.sh smoke= for one entry after its install sentinel exists. |
+| =stack= | none | none | Installs and checks every entry. The default target in stack mode (=all= requests the same files). |
+| =stack_status= | none | =.work/stack-<n>/status.txt=, =status.json= | Prints the table below and writes both files. Reads the prefix; builds nothing. |
+| =stack_plan= | none | none | Prints the builds and checks a run would start, in order. Executes nothing. |
+
+=<n>= is the first eight hex digits of the SHA-256 of the prefix path.
+
+** Entry hash
+
+The hash has 16 hex digits. It covers the module, the recipe file (or its name when the robot supplies it), the patches and recipes under the robot paths, the =sources=, the options, =target=, =eb_local_version=, =modules=, =workstation=, =scripts/owned.sh=, and the hashes of the =needs=.
+
+The recipes of other entries in the same directory stay out of it. Editing one recipe rebuilds that entry and its dependents. A patch or a dependency recipe under a shared robot directory rebuilds every entry that sees the directory; give an entry its own =robot_paths= to narrow that.
+
+The smoke hash adds the =smoke= mapping. Changing a check reruns the check and leaves the build.
+
+Sentinels of earlier hashes stay in the prefix. =stack_status= treats an entry as installed when any of its sentinels exists.
+
+** =stack_status= columns
+
+| Column | Values |
+|--------+--------|
+| =ID=, =MODULE= | From the manifest. |
+| =STATE= | =installed= when a sentinel for the id exists, =missing= otherwise. |
+| =SMOKE= | =ok= when the current build passed its check, =not run= otherwise, =none= when the entry has no =smoke=. |
+| =CHANGED= | =yes= when the sentinel found is not the current hash (recipe, options or a needed entry changed), =no= when it is, =-= when missing. |
+| =NOTE= | =not in manifest= for ids present in the prefix but absent from the config; =excluded by targets=. |
+
+=status.json= holds the same rows with the =prefix= and keys =id=, =module=, =state=, =smoke=, =recipe_changed=, =note=. The rows describe sentinels, not a scan of the module tree.
+
+** Running
+
+| Where | Command |
+|-------+---------|
+| One batch job | =sbatch ... run.sbatch stack= with =WORKFLOW_CONFIG= naming the site file and the stack file |
+| Coordinator that submits | =sbatch ... coordinator.sbatch stack=; each install and check becomes a job with the =slurm= resources |
+| No Slurm | =workstation: true= and =pixi run snakemake stack --profile profiles/slurm --configfile ...= |
+
+Snakemake prints its own messages on standard error; =--quiet= leaves the status table and the plan.
+
+** Smoke mode in =scripts/owned.sh=
+
+=WORKFLOW_SMOKE_MODE=regex= makes the =smoke= phase match its expected argument as an extended regular expression anywhere in the output. The default is the exact comparison.
