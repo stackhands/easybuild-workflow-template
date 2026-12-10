@@ -27,4 +27,5 @@ done
 exec "$runner" \
     --profile profiles/submit \
     --configfile "${setting_files[@]}" \
+    --rerun-incomplete \
     "$@"

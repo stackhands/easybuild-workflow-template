@@ -117,6 +117,11 @@ jobs:
         run: |
           set -euo pipefail
           pixi run snakemake --profile profiles/slurm --config target=x86_64/amd/zen2 --dry-run
+          # Targets after the layered config files must stay targets.
+          printf 'modules: []\ntarget: x86_64/amd/zen2\n' > "$RUNNER_TEMP/site.yaml"
+          SNAKEMAKE_BIN=.pixi/envs/default/bin/snakemake \
+            WORKFLOW_CONFIG="$RUNNER_TEMP/site.yaml examples/eon/core.yaml" \
+            bash coordinator.sbatch all --dry-run
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp" .work' EXIT
           mkdir -p "$tmp/bin" "$tmp/installs"
