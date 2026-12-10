@@ -75,6 +75,43 @@ A recipe with dependencies EESSI lacks lists their directories under `robot_path
 
 The committed example archive can be regenerated with `bash examples/make-source.sh` using GNU tar and gzip. If you change its contents, update the checksum in `recipes/workflow-hello-1.0.eb`.
 
+## Keep a stack of versions and variants
+
+To hold several versions of a package in one owned prefix, add a `stack:` mapping. `stacks/example.yaml` has three versions in two variants; this is the shortest form:
+
+```yaml
+# stacks/mystack.yaml, layered after config.local.yaml
+stack:
+  prefix: /project/mygroup/stack
+  robot_paths: [recipes, examples/hello-stack/easyconfigs]
+  matrix:
+    - name: workflow-hello
+      versions: ["1.0", "1.1", "1.2"]
+      toolchain: SYSTEM
+      sources: ["sources/{name}-{version}.tar.gz"]
+      smoke:
+        command: [workflow-hello]
+        expect: Hello from the owned prefix
+```
+
+```bash
+export WORKFLOW_CONFIG="config.local.yaml stacks/mystack.yaml"
+pixi run snakemake stack_plan --profile profiles/slurm --configfile $WORKFLOW_CONFIG   # what would build, in order
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 run.sbatch stack   # build what is missing, check each module
+pixi run snakemake stack_status --quiet --profile profiles/slurm --configfile $WORKFLOW_CONFIG
+```
+
+`stack_status` prints:
+
+```
+ID                  MODULE              STATE      SMOKE  CHANGED  NOTE
+workflow-hello-1.0  workflow-hello/1.0  installed  ok     no
+workflow-hello-1.1  workflow-hello/1.1  installed  ok     no
+workflow-hello-1.2  workflow-hello/1.2  installed  ok     no
+```
+
+Editing one recipe rebuilds that entry and the entries that `needs` it; entries dropped from the file show as `not in manifest` and stay installed. Installs into the prefix run one at a time. See the stack how-to and reference pages in the documentation.
+
 <!-- stackhands:begin -->
 ## Part of stackhands
 
