@@ -47,7 +47,7 @@ if stack:
         output:
             str(stack.prefix / ".stack" / "installed" / "{eid}.{ehash}")
         log:
-            str(stack_work / "{eid}.install.log")
+            str(stack_work / "{eid}.{ehash}.install.log")
         threads: threads
         resources:
             eb_prefix=1 if stack.serial else 0,
@@ -74,7 +74,7 @@ if stack:
         output:
             str(stack.prefix / ".stack" / "verified" / "{eid}.{ehash}")
         log:
-            str(stack_work / "{eid}.smoke.log")
+            str(stack_work / "{eid}.{ehash}.smoke.log")
         resources:
             **job_resources
         params:
