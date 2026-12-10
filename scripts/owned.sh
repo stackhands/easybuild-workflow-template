@@ -147,7 +147,15 @@ case $phase in
         esac
         shift
         output=$("$executable" "$@")
-        if [[ $output != "$expected" ]]; then
+        # WORKFLOW_SMOKE_MODE=regex reads <expected> as a POSIX extended
+        # regular expression matched anywhere in the output; the default is
+        # an exact comparison.
+        if [[ ${WORKFLOW_SMOKE_MODE:-exact} == regex ]]; then
+            if [[ ! $output =~ $expected ]]; then
+                printf 'Smoke-test output does not match %s:\n%s\n' "$expected" "$output" >&2
+                exit 1
+            fi
+        elif [[ $output != "$expected" ]]; then
             printf 'Unexpected smoke-test output:\n%s\n' "$output" >&2
             exit 1
         fi
