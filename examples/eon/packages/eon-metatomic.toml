@@ -23,6 +23,10 @@ runtest = "meson"
 # once, and with a thread per core each test_process_search_threading
 # saw 16 threads where it expects 1, test_jobs took another reduction
 # order (1662 force calls, not 1640) and test_client_timing timed out.
+# Cargo links libreadcon_db.so with rustc's default cc, which is not
+# EasyBuild's RPATH wrapper, and the sanity check finds no RPATH in it.
+# The Cargo easyblock passes -C linker=gcc for the same reason.
+prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
 pretestopts = "OMP_NUM_THREADS=1 "
 # The build suite holds test_build_version, which runs git rev-parse
 # HEAD and cannot pass in a release tarball.

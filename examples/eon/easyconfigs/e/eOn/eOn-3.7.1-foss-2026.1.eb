@@ -69,6 +69,7 @@ configopts += '-Dwith_serve=true -Dwith_rginstanton=true -Dwith_metatomic=false 
 modextrapaths = {
     'PYTHONPATH': 'lib/python%(pyshortver)s/site-packages',
 }
+prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
 pretestopts = 'OMP_NUM_THREADS=1 '
 runtest = 'meson'
 sanity_check_commands = [
