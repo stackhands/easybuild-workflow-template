@@ -30,7 +30,7 @@ Check =EESSI_SOFTWARE_SUBDIR= and =eb-local --version= on the compute architectu
 #+begin_src yaml
 modules: [EESSI/2026.06, eb-local/3.6.0]
 target: "x86_64/amd/zen2"
-eb_local_version: "3.8.3"
+eb_local_version: "3.9.0"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 #+end_src
