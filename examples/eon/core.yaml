@@ -10,4 +10,34 @@ module: eOn/3.7.1-foss-2026.1
 # --version prints the compile date; --features names the compiled-in
 # backends, which is what tells the variants apart.
 smoke_command: [eonclient, --features]
-expected_output: "PLACEHOLDER"
+# eonclient colours this list even when its output is not a terminal, and
+# it does not read NO_COLOR, so the escapes are part of the exact match.
+expected_output: "\
+  \e[1;34mCompile-time features:\e[0m\n\
+  \x20\x20GPRD: \e[1;31mdisabled\e[0m\n\
+  \x20\x20GP Surrogate: \e[1;31mdisabled\e[0m\n\
+  \x20\x20CatLearn: \e[1;31mdisabled\e[0m\n\
+  \x20\x20VASP: \e[1;31mdisabled\e[0m\n\
+  \x20\x20Water: \e[1;31mdisabled\e[0m\n\
+  \x20\x20AMS: \e[1;31mdisabled\e[0m\n\
+  \x20\x20XTB: \e[1;31mdisabled\e[0m\n\
+  \x20\x20LAMMPS: \e[1;33menabled\e[0m\n\
+  \x20\x20ASE Potentials: \e[1;31mdisabled\e[0m\n\
+  \x20\x20MPI: \e[1;31mdisabled\e[0m\n\
+  \x20\x20Fortran: \e[1;33menabled\e[0m\n\
+  \x20\x20CuH2: \e[1;33menabled\e[0m\n\
+  \x20\x20ASE-ORCA: \e[1;31mdisabled\e[0m\n\
+  \x20\x20ASE-NWChem: \e[1;31mdisabled\e[0m\n\
+  \x20\x20Metatomic: \e[1;31mdisabled\e[0m\n\
+  \x20\x20Serve Mode: \e[1;33menabled\e[0m\n\
+  \x20\x20RGPOT direct in-process (NWChemPot/CPMDPot dlopen): \e[1;33menabled\e[0m\n\
+  \x20\x20Embedded Python: \e[1;31mdisabled\e[0m\n\
+  \x20\x20rgmin minimizers: \e[1;31mdisabled\e[0m\n\
+  \x20\x20rgsaddle band and min-mode: \e[1;31mdisabled\e[0m\n\
+  \x20\x20rgsaddle band exp metric and ODE12r: \e[1;31mdisabled\e[0m\n\
+  \x20\x20rginstanton fixed-energy LI-NEB: \e[1;33menabled\e[0m\n\
+  \x20\x20LI-NEB phase-resolved counts: \e[1;33menabled\e[0m\n\
+  \x20\x20LI-NEB rate orbit output: \e[1;33menabled\e[0m\n\
+  \x20\x20LI-NEB measured turning point: \e[1;33menabled\e[0m\n\
+  \x20\x20LI-NEB image Hessians and rate counts: \e[1;33menabled\e[0m\n\
+  \x20\x20LI-NEB GP-assisted search: \e[1;31mdisabled\e[0m"
