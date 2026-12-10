@@ -3,7 +3,7 @@
 modules: []
 # Set to EESSI_SOFTWARE_SUBDIR on the compute nodes that will run the job.
 target: ""
-eb_local_version: "3.9.0"
+eb_local_version: "3.10.0"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 

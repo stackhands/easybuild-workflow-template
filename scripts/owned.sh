@@ -79,13 +79,38 @@ case $phase in
         fi
         leading=()
         rest=()
+        has_rebuild=0
         for option in "$@"; do
             if [[ $option == --workstation ]]; then
                 leading+=("$option")
             else
+                if [[ $option == --rebuild || $option == --force || $option == -f ]]; then
+                    has_rebuild=1
+                fi
                 rest+=("$option")
             fi
         done
+        # In stack mode, entries share one prefix and track state with
+        # .stack/installed/<eid>.<ehash>. When a recipe changes, an older
+        # sentinel for the same <eid> exists; pass --rebuild so EasyBuild
+        # rebuilds the edited entry instead of skipping the existing module.
+        stack_dir=$(dirname "$result")
+        stack_base=$(basename "$result")
+        stack_eid=""
+        if [[ $(basename "$stack_dir") == installed && $(basename "$(dirname "$stack_dir")") == .stack && $stack_base == *.* ]]; then
+            stack_eid=${stack_base%.*}
+            if (( ! has_rebuild )); then
+                shopt -s nullglob
+                old_sentinels=("$stack_dir/$stack_eid".*)
+                shopt -u nullglob
+                for old in "${old_sentinels[@]}"; do
+                    if [[ $old != "$result" ]]; then
+                        rest+=(--rebuild)
+                        break
+                    fi
+                done
+            fi
+        fi
         # Keep the build's own output beside the workflow state. When the
         # build fails, eb-keep-logs copies the EasyBuild session log and the
         # failing command's output next to it before the node-local
@@ -107,6 +132,13 @@ case $phase in
             exit "$status"
         fi
         printf '%s\n' "$prefix" > "$result"
+        if [[ -n $stack_eid ]]; then
+            shopt -s nullglob
+            for old in "$stack_dir/$stack_eid".*; do
+                [[ $old == "$result" ]] || rm -f "$old"
+            done
+            shopt -u nullglob
+        fi
         ;;
     smoke)
         if (( $# < 3 )); then
@@ -153,6 +185,16 @@ case $phase in
         fi
         mkdir -p "$(dirname "$result")"
         printf '%s\n' "$output" > "$result"
+        verify_dir=$(dirname "$result")
+        verify_base=$(basename "$result")
+        if [[ $(basename "$verify_dir") == verified && $(basename "$(dirname "$verify_dir")") == .stack && $verify_base == *.* ]]; then
+            verify_eid=${verify_base%.*}
+            shopt -s nullglob
+            for old in "$verify_dir/$verify_eid".*; do
+                [[ $old == "$result" ]] || rm -f "$old"
+            done
+            shopt -u nullglob
+        fi
         ;;
     export)
         if (( $# < 2 )); then
@@ -195,22 +237,47 @@ case $phase in
             printf 'eb-stack not found on PATH (run scripts/batteries.sh).\n' >&2
             exit 2
         fi
-        field() {
-            sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$archive.json"
-        }
-        closure_id=$(field closure_id)
-        digest=$(field archive_sha256)
-        format=$(field format)
-        if [[ -z $closure_id || -z $digest ]]; then
-            printf 'Cannot read closure id and digest from %s\n' "$archive.json" >&2
-            exit 1
+        if ! command -v python3 >/dev/null 2>&1; then
+            printf 'python3 not found on PATH (required for ledger JSON serialization).\n' >&2
+            exit 2
         fi
         mkdir -p "$(dirname "$log")" "$(dirname "$result")"
         record=$(mktemp)
         trap 'rm -f "$record"' EXIT
-        printf '{"action":"closure","actor":"%s","build":{"event_id":"closure:%s:%s"},"closure":{"archive":"%s","archive_sha256":"%s","closure_id":"%s","format":"%s","modules":["%s"]},"location":"%s","module":"%s","stack":"%s","target":"%s"}\n' \
-            "$actor" "$closure_id" "$digest" "$(basename "$archive")" "$digest" "$closure_id" "$format" \
-            "$application" "$prefix" "$application" "${EESSI_VERSION:-eessi}" "$target" > "$record"
+        python3 - "$archive.json" "$record" "$actor" "$(basename "$archive")" \
+            "$application" "$prefix" "${EESSI_VERSION:-eessi}" "$target" <<'PY'
+import json
+import sys
+
+meta_path, out_path, actor, archive_name, app, prefix, stack, target = sys.argv[1:9]
+with open(meta_path, encoding="utf-8") as fh:
+    meta = json.load(fh)
+closure_id = meta.get("closure_id") or ""
+digest = meta.get("archive_sha256") or ""
+fmt = meta.get("format") or ""
+if not closure_id or not digest:
+    sys.stderr.write(f"Cannot read closure id and digest from {meta_path}\n")
+    sys.exit(1)
+record = {
+    "action": "closure",
+    "actor": actor,
+    "build": {"event_id": f"closure:{closure_id}:{digest}"},
+    "closure": {
+        "archive": archive_name,
+        "archive_sha256": digest,
+        "closure_id": closure_id,
+        "format": fmt,
+        "modules": [app],
+    },
+    "location": prefix,
+    "module": app,
+    "stack": stack,
+    "target": target,
+}
+with open(out_path, "w", encoding="utf-8") as fh:
+    json.dump(record, fh, sort_keys=True, separators=(",", ":"))
+    fh.write("\n")
+PY
         head=$log.head.json
         appended=$(eb-stack ledger append "$record" --log "$log" --key "$key" --head-out "$head")
         printf '%s\n' "$appended"
@@ -280,7 +347,23 @@ case $phase in
             if [[ -n $robot ]]; then
                 build_opts+=(--robot="$robot")
             fi
-            eb-staged-rebuild "${rebuild_args[@]}" -- "$recipe" "${build_opts[@]}" "$@"
+            # Keep the rebuild's own output beside the workflow state. EasyBuild
+            # writes each command's output under its temporary directory, which
+            # is otherwise on the node and gone when the job ends.
+            logdir=${WORKFLOW_LOGDIR:-}
+            if [[ -n $logdir ]]; then
+                mkdir -p "$logdir/publish-eb-tmp"
+                export EASYBUILD_TMPDIR=$logdir/publish-eb-tmp
+                status=0
+                eb-staged-rebuild "${rebuild_args[@]}" -- "$recipe" "${build_opts[@]}" "$@" 2>&1 \
+                    | tee "$logdir/$(basename "$recipe" .eb).publish.log" || status=${PIPESTATUS[0]}
+                if (( status )); then
+                    printf 'publish rebuild failed; EasyBuild logs and command output are under %s\n' "$logdir/publish-eb-tmp" >&2
+                    exit "$status"
+                fi
+            else
+                eb-staged-rebuild "${rebuild_args[@]}" -- "$recipe" "${build_opts[@]}" "$@"
+            fi
             route=staged-rebuild
         fi
         printf '%s %s %s\n' "$route" "$application" "$tree" > "$result"

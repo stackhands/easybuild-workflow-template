@@ -270,11 +270,12 @@ rule publish:
         robot=arg(":".join(str(Path(r).resolve()) for r in robot_paths)),
         ledger_config=arg(Path(str(publish["ledger_config"])).expanduser() if publish.get("ledger_config") else ""),
         eb_options=eb_options,
+        logdir=str(Path(work).resolve() / "logs"),
     run:
         if not publish.get("project"):
             raise ValueError("Set publish.project to the shared tree to use the publish rule.")
         shell(
-            "bash {input.worker:q} publish {params.prefix:q} {params.target:q} {params.helper:q} "
+            "WORKFLOW_LOGDIR={params.logdir:q} bash {input.worker:q} publish {params.prefix:q} {params.target:q} {params.helper:q} "
             "{output:q} {params.application:q} {input.recipe:q} {params.project:q} {params.robot} "
             "{threads} {params.ledger_config} {params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
         )
