@@ -123,3 +123,11 @@ source = "patches/eOn-3.7.1_tarball-version-test.patch"
 filename = "eOn-3.7.1_install-rpath.patch"
 sha256 = "2f34a7cf6d8b0b47483d81c77aed7e98ae8686b12461eaa856732f194ba4db55"
 source = "patches/eOn-3.7.1_install-rpath.patch"
+
+# eonclient wrote colour escapes even into pipes and files; the fix is
+# on TheochemUI/eOn develop (8c6883c9b) and is carried here until the
+# next release.
+[[build.patches]]
+filename = "eOn-3.7.1_color-on-tty.patch"
+sha256 = "d51d6a2e1054a356ed2c31796d92fcdc10e88d1ccd1b2556c4427e6ca93f0212"
+source = "patches/eOn-3.7.1_color-on-tty.patch"

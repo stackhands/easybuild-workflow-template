@@ -10,34 +10,34 @@ module: eOn/3.7.1-foss-2026.1
 # --version prints the compile date; --features names the compiled-in
 # backends, which is what tells the variants apart.
 smoke_command: [eonclient, --features]
-# eonclient colours this list even when its output is not a terminal, and
-# it does not read NO_COLOR, so the escapes are part of the exact match.
-expected_output: "\
-  \e[1;34mCompile-time features:\e[0m\n\
-  \x20\x20GPRD: \e[1;31mdisabled\e[0m\n\
-  \x20\x20GP Surrogate: \e[1;31mdisabled\e[0m\n\
-  \x20\x20CatLearn: \e[1;31mdisabled\e[0m\n\
-  \x20\x20VASP: \e[1;31mdisabled\e[0m\n\
-  \x20\x20Water: \e[1;31mdisabled\e[0m\n\
-  \x20\x20AMS: \e[1;31mdisabled\e[0m\n\
-  \x20\x20XTB: \e[1;31mdisabled\e[0m\n\
-  \x20\x20LAMMPS: \e[1;33menabled\e[0m\n\
-  \x20\x20ASE Potentials: \e[1;31mdisabled\e[0m\n\
-  \x20\x20MPI: \e[1;31mdisabled\e[0m\n\
-  \x20\x20Fortran: \e[1;33menabled\e[0m\n\
-  \x20\x20CuH2: \e[1;33menabled\e[0m\n\
-  \x20\x20ASE-ORCA: \e[1;31mdisabled\e[0m\n\
-  \x20\x20ASE-NWChem: \e[1;31mdisabled\e[0m\n\
-  \x20\x20Metatomic: \e[1;31mdisabled\e[0m\n\
-  \x20\x20Serve Mode: \e[1;33menabled\e[0m\n\
-  \x20\x20RGPOT direct in-process (NWChemPot/CPMDPot dlopen): \e[1;33menabled\e[0m\n\
-  \x20\x20Embedded Python: \e[1;31mdisabled\e[0m\n\
-  \x20\x20rgmin minimizers: \e[1;31mdisabled\e[0m\n\
-  \x20\x20rgsaddle band and min-mode: \e[1;31mdisabled\e[0m\n\
-  \x20\x20rgsaddle band exp metric and ODE12r: \e[1;31mdisabled\e[0m\n\
-  \x20\x20rginstanton fixed-energy LI-NEB: \e[1;33menabled\e[0m\n\
-  \x20\x20LI-NEB phase-resolved counts: \e[1;33menabled\e[0m\n\
-  \x20\x20LI-NEB rate orbit output: \e[1;33menabled\e[0m\n\
-  \x20\x20LI-NEB measured turning point: \e[1;33menabled\e[0m\n\
-  \x20\x20LI-NEB image Hessians and rate counts: \e[1;33menabled\e[0m\n\
-  \x20\x20LI-NEB GP-assisted search: \e[1;31mdisabled\e[0m"
+# The feature list as eonclient prints it into a pipe. With the
+# colour patch it carries no escape sequences.
+expected_output: |-
+  Compile-time features:
+    GPRD: disabled
+    GP Surrogate: disabled
+    CatLearn: disabled
+    VASP: disabled
+    Water: disabled
+    AMS: disabled
+    XTB: disabled
+    LAMMPS: enabled
+    ASE Potentials: disabled
+    MPI: disabled
+    Fortran: enabled
+    CuH2: enabled
+    ASE-ORCA: disabled
+    ASE-NWChem: disabled
+    Metatomic: disabled
+    Serve Mode: enabled
+    RGPOT direct in-process (NWChemPot/CPMDPot dlopen): enabled
+    Embedded Python: disabled
+    rgmin minimizers: disabled
+    rgsaddle band and min-mode: disabled
+    rgsaddle band exp metric and ODE12r: disabled
+    rginstanton fixed-energy LI-NEB: enabled
+    LI-NEB phase-resolved counts: enabled
+    LI-NEB rate orbit output: enabled
+    LI-NEB measured turning point: enabled
+    LI-NEB image Hessians and rate counts: enabled
+    LI-NEB GP-assisted search: disabled
