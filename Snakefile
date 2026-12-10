@@ -1,5 +1,6 @@
 from hashlib import file_digest, sha256
 import json
+import shlex
 from pathlib import Path
 import sys
 
@@ -83,6 +84,13 @@ def _sha256_file(path_str: str) -> str:
         return file_digest(fh, "sha256").hexdigest()
 
 
+# Snakemake's {x:q} drops an empty string from the command line instead of
+# quoting it, and every positional argument of owned.sh after it moves one
+# place left. Values that may be empty are quoted here and used without :q.
+def arg(value):
+    return shlex.quote(str(value))
+
+
 settings = {
     key: config[key]
     for key in ("modules", "target", "eb_local_version", "source_dir", "module")
@@ -153,12 +161,12 @@ rule install:
         helper=str(config["eb_local_version"]),
         prefix=str(prefix),
         source_dir=str(source_dir),
-        robot=":".join(str(Path(r).resolve()) for r in robot_paths),
+        robot=arg(":".join(str(Path(r).resolve()) for r in robot_paths)),
         eb_options=(["--workstation"] if workstation else []) + eb_options,
         logdir=str(Path(work).resolve() / "logs"),
     shell:
         "WORKFLOW_LOGDIR={params.logdir:q} bash {input.worker:q} install {params.prefix:q} {params.target:q} {params.helper:q} "
-        "{output:q} {input.recipe:q} {params.source_dir:q} {threads} {params.robot:q} "
+        "{output:q} {input.recipe:q} {params.source_dir:q} {threads} {params.robot} "
         "{params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
 
 
@@ -179,10 +187,10 @@ rule smoke:
         prefix=str(prefix),
         application=config["module"],
         command=smoke_command,
-        expected=config["expected_output"],
+        expected=arg(config["expected_output"]),
     shell:
         "bash {input.worker:q} smoke {params.prefix:q} {params.target:q} {params.helper:q} "
-        "{output:q} {params.application:q} {params.expected:q} {params.modules:q} -- {params.command:q} > {log:q} 2>&1"
+        "{output:q} {params.application:q} {params.expected} {params.modules:q} -- {params.command:q} > {log:q} 2>&1"
 
 
 rule export_closure:
@@ -226,14 +234,14 @@ rule ledger:
         log=str(Path(str(ledger.get("log", ""))).expanduser()),
         key=str(Path(str(ledger.get("key", ""))).expanduser()),
         public_key=str(Path(str(ledger.get("public_key", ""))).expanduser()),
-        actor=str(ledger.get("actor", "")),
+        actor=arg(ledger.get("actor", "")),
     run:
         if not all(ledger.get(k) for k in ("log", "key", "public_key", "actor")):
             raise ValueError("Set ledger.log, ledger.key, ledger.public_key and ledger.actor to use the ledger rule.")
         shell(
             "bash {input.worker:q} ledger {params.prefix:q} {params.target:q} {params.helper:q} "
             "{output:q} {params.application:q} {input[0]:q} {params.log:q} {params.key:q} "
-            "{params.public_key:q} {params.actor:q} {params.modules:q} > {log:q} 2>&1"
+            "{params.public_key:q} {params.actor} {params.modules:q} > {log:q} 2>&1"
         )
 
 
@@ -257,14 +265,14 @@ rule publish:
         prefix=str(prefix),
         application=config["module"],
         project=str(Path(str(publish.get("project", ""))).expanduser()),
-        robot=":".join(str(Path(r).resolve()) for r in robot_paths),
-        ledger_config=str(Path(str(publish["ledger_config"])).expanduser()) if publish.get("ledger_config") else "",
+        robot=arg(":".join(str(Path(r).resolve()) for r in robot_paths)),
+        ledger_config=arg(Path(str(publish["ledger_config"])).expanduser() if publish.get("ledger_config") else ""),
         eb_options=eb_options,
     run:
         if not publish.get("project"):
             raise ValueError("Set publish.project to the shared tree to use the publish rule.")
         shell(
             "bash {input.worker:q} publish {params.prefix:q} {params.target:q} {params.helper:q} "
-            "{output:q} {params.application:q} {input.recipe:q} {params.project:q} {params.robot:q} "
-            "{threads} {params.ledger_config:q} {params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
+            "{output:q} {params.application:q} {input.recipe:q} {params.project:q} {params.robot} "
+            "{threads} {params.ledger_config} {params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
         )
