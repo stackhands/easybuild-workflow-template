@@ -16,16 +16,16 @@ esac
 
 # tool, architecture, release asset, SHA-256
 pins=(
-    "eb-local x86_64 eb-local/releases/download/v3.8.0/eb-local-3.8.0-x86_64-linux-musl 2faa6fc52d1b60b063d5c229cd2aa5244d3d7793b620ea0c67fe225066185cec"
-    "eb-local aarch64 eb-local/releases/download/v3.8.0/eb-local-3.8.0-aarch64-linux-musl 8ce8422ce59fed14d174a7370ea43adf2d8992882633a88129d3774b0cb1d923"
+    "eb-local x86_64 eb-local/releases/download/v3.8.3/eb-local-3.8.3-x86_64-linux-musl b2cea517aa01da74f923f6c91f0d179045253a3b0a42a8c0cef1193903ddb48c"
+    "eb-local aarch64 eb-local/releases/download/v3.8.3/eb-local-3.8.3-aarch64-linux-musl 4740638574744125bd4ff0831dfd17ee5a18028f857a90445283bbef5e632a8a"
     "eessi-arch-guard x86_64 eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-x86_64-linux-musl b71a92e7bebbd2c80067c4651dc98187b8286165c2f461652d8a1e9be9ecbfe9"
     "eessi-arch-guard aarch64 eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-aarch64-linux-musl b0d79cec4c609674ecfe25690832dc3d9422a1dddf652e99c1f5eabb09befd59"
-    "eb-keep-logs x86_64 eb-keep-logs/releases/download/v0.4.1/eb-keep-logs-0.4.1-x86_64-linux-musl 6bf8f5687659bbb76a4b45e3d837f16a81d1e2befe42925f34ce8bf3f29118e3"
-    "eb-keep-logs aarch64 eb-keep-logs/releases/download/v0.4.1/eb-keep-logs-0.4.1-aarch64-linux-musl 18b36a286cc8fb7813d794ea95bdc7ac982b9358fcf6618aa76b0c720ee9a75a"
+    "eb-keep-logs x86_64 eb-keep-logs/releases/download/v0.4.2/eb-keep-logs-0.4.2-x86_64-linux-musl 8439d67c2bbd82249d5b1f84e44b1fbacb8af1508f7c66c0ba6aebe1c0d49b92"
+    "eb-keep-logs aarch64 eb-keep-logs/releases/download/v0.4.2/eb-keep-logs-0.4.2-aarch64-linux-musl a65d0070c4da86ce5bcc8f22e5ac9a70a861b4cd86d240af0fdb58db170e3be1"
     "eb-staged-rebuild x86_64 eb-staged-rebuild/releases/download/v3.1.1/eb-staged-rebuild-3.1.1-x86_64-linux-musl 91b7f3a0c863ad689004150f19cc8cf6f1bdbe3b58f50b2e3f9ea78fc0d0cf3d"
     "eb-staged-rebuild aarch64 eb-staged-rebuild/releases/download/v3.1.1/eb-staged-rebuild-3.1.1-aarch64-linux-musl 3f947321ab8eee97a7ec9b0032225fef153da750bd6f3648c52fa5c6a92f535d"
-    "eb-stack x86_64 eb-stack/releases/download/v0.11.0/eb_stack-x86_64-unknown-linux-musl.tar.xz 41a56e42851e10970293c9b5501d0b20571916f58d5c48fea17c7a62a4d3cf05"
-    "eb-stack aarch64 eb-stack/releases/download/v0.11.0/eb_stack-aarch64-unknown-linux-musl.tar.xz 92a7b2803d8074d1b4208ef3b0097559c3588da2046f45da9ab47e86562192e1"
+    "eb-stack x86_64 eb-stack/releases/download/v0.11.1/eb_stack-x86_64-unknown-linux-musl.tar.xz cff9046875cbccd3d0e7488d81ed69660590d4f73be625a3cea8d91fbea6e682"
+    "eb-stack aarch64 eb-stack/releases/download/v0.11.1/eb_stack-aarch64-unknown-linux-musl.tar.xz 2a8dcb8543fc467f7f0c640ecc9043694034c8a22a15053cd0791ebbf04723f1"
     "eb-pipeline x86_64 eb-pipeline/releases/download/v0.7.1/eb-pipeline-x86_64-unknown-linux-musl.tar.xz 06839c1f3c93a84ef1ecd6750c4d4d376f8a57dd295e3ce7b510913a39155971"
     "eb-pipeline aarch64 eb-pipeline/releases/download/v0.7.1/eb-pipeline-aarch64-unknown-linux-musl.tar.xz 3983178e62265dadcd08378e5c68bfa0dece5caddc73f9548150ac8e2786e079"
 )
