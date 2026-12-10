@@ -19,7 +19,14 @@ source_root = "%(name)s-%(version)s"
 [build.easyconfig_parameters]
 # meson test --suite eon, the suite the eOn CI runs
 runtest = "meson"
-testopts = "test -C %(builddir)s/easybuild_obj --suite eon --num-processes %(parallel)s"
+# One OpenMP/BLAS thread per test: the suite runs %(parallel)s tests at
+# once, and with a thread per core each test_process_search_threading
+# saw 16 threads where it expects 1, test_jobs took another reduction
+# order (1662 force calls, not 1640) and test_client_timing timed out.
+pretestopts = "OMP_NUM_THREADS=1 "
+# The build suite holds test_build_version, which runs git rev-parse
+# HEAD and cannot pass in a release tarball.
+testopts = "test -C %(builddir)s/easybuild_obj --suite eon --no-suite build --num-processes %(parallel)s"
 sanity_check_commands = [
   "eonclient --help",
   "eonclient --version",
@@ -93,3 +100,10 @@ pic = true
 filename = "eOn-3.7.1_expand-subprojects.patch"
 sha256 = "889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
 source = "patches/eOn-3.7.1_expand-subprojects.patch"
+
+# A release tarball has no Git metadata, so the version id carries
+# "unknown" for the revision; test_relax_engine asks for 40 hex digits.
+[[build.patches]]
+filename = "eOn-3.7.1_tarball-version-test.patch"
+sha256 = "ae4bc24d83cf1a92ef433df6ec68f2fb942d8cce467629c3bd6c84b38f6f05fa"
+source = "patches/eOn-3.7.1_tarball-version-test.patch"

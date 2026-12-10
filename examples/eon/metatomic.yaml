@@ -9,5 +9,7 @@ source_dir: sources
 sources: []
 threads: 16
 module: eOn/3.7.1-foss-2026.1-metatomic
-smoke_command: [eonclient, --version]
+# --version prints the compile date; --features names the compiled-in
+# backends, which is what tells the variants apart.
+smoke_command: [eonclient, --features]
 expected_output: "PLACEHOLDER"
