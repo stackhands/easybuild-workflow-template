@@ -264,7 +264,9 @@ rule publish:
         helper=str(config["eb_local_version"]),
         prefix=str(prefix),
         application=config["module"],
-        project=str(Path(str(publish.get("project", ""))).expanduser()),
+        # eb-staged-rebuild refuses a state root under any symlink, and sites
+        # often reach shared storage through one (/project -> /gpfs/...).
+        project=str(Path(str(publish["project"])).expanduser().resolve()) if publish.get("project") else "",
         robot=arg(":".join(str(Path(r).resolve()) for r in robot_paths)),
         ledger_config=arg(Path(str(publish["ledger_config"])).expanduser() if publish.get("ledger_config") else ""),
         eb_options=eb_options,
