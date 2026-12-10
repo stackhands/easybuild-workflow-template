@@ -99,6 +99,10 @@
           "value": "pre-build-plan"
         },
         {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_expand-subprojects.patch sha256:889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
+        },
+        {
           "name": "eb_stack:buildDependsOn",
           "value": "pkg:generic/flang@>=21,<23,pkg:generic/cargo-bundle-licenses@unresolved,pkg:generic/CMake@unresolved,pkg:generic/Ninja@unresolved,pkg:generic/Meson@unresolved,pkg:generic/pkgconf@unresolved,pkg:generic/patch@unresolved,pkg:generic/m2-patch@unresolved,pkg:generic/Python@unresolved,pkg:generic/CapnProto@unresolved,pkg:generic/llvm-openmp@unresolved,pkg:generic/SciPy-bundle@unresolved,pkg:generic/PyYAML@unresolved,pkg:generic/PyTorch@unresolved,pkg:generic/metatomic-torch@>=0.1.15,<0.2,pkg:generic/metatensor@unresolved,pkg:generic/metatensor-torch@>=0.10,<0.11,pkg:generic/xtb@unresolved,pkg:generic/Eigen@>=3.4,<3.5,pkg:generic/libblas@unresolved,pkg:generic/libcblas@unresolved,pkg:generic/liblapack@unresolved,pkg:generic/liblapacke@unresolved,pkg:generic/quill@>=11.1.0,<12,pkg:generic/chemfiles-lib@>=0.10.4,<0.11,pkg:generic/Rust@unresolved,pkg:generic/cargo-c@unresolved"
         }
@@ -1167,6 +1171,10 @@
         {
           "name": "eb-stack:lifecycle",
           "value": "pre-build-plan"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_expand-subprojects.patch sha256:889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
         },
         {
           "name": "eb_stack:buildDependsOn",

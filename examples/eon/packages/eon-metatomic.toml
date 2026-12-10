@@ -15,8 +15,6 @@ moduleclass = "chem"
 # conda-forge unpacks the main tarball without its top directory and places
 # each subproject relative to that; EasyBuild keeps eOn-3.7.1/.
 source_root = "%(name)s-%(version)s"
-# The one feedstock patch only changes the MSVC build of rgpot.
-patches = []
 
 [build.easyconfig_parameters]
 # meson test --suite eon, the suite the eOn CI runs
@@ -85,3 +83,13 @@ serve = true
 
 [profiles.toolchain_options]
 pic = true
+
+# The conda-forge build script runs prepare_expanded_sources.py before Meson:
+# a subproject unpacked into its directory gets neither its wrap's diff_files
+# nor its patch_directory. This patch is the result of those steps on the
+# 3.7.1 sources. It replaces the one feedstock patch, which only changes the
+# MSVC build of rgpot.
+[[build.patches]]
+filename = "eOn-3.7.1_expand-subprojects.patch"
+sha256 = "889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
+source = "patches/eOn-3.7.1_expand-subprojects.patch"

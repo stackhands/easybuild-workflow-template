@@ -57,8 +57,10 @@ checksums = [
     '571208a328bff920ff3f1f297357d0843f1aac9461bb58e238ddaa895dacdfba',
     '51e5eb59bfa31c80838bf2876afeef3e0151c9c178cb9c2dbed45e6f8c798697',
     '86870d0a8b28ec7fd3ec1228a1eb551cc5a9e744a6cec6d4d499ffa7701e1787',
+    '889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa',
 ]
 
+patches = ['eOn-3.7.1_expand-subprojects.patch']
 configopts = '--wrap-mode=nodownload -Dpython.install_env=prefix -Dbuildtype=release -Dwith_tests=true '
 configopts += '-Dwith_serve=true -Dwith_rginstanton=true -Dwith_metatomic=true '
 configopts += '-Dtorch_path=$EBROOTPYTORCH/lib/python%(pyshortver)s/site-packages/torch -Dwith_xtb=false'
