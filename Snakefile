@@ -85,13 +85,14 @@ def _sha256_file(path_str: str) -> str:
 
 settings = {
     key: config[key]
-    for key in ("modules", "target", "eb_local_version", "threads", "source_dir", "module")
+    for key in ("modules", "target", "eb_local_version", "source_dir", "module")
 }
 # smoke_command and expected_output decide the check, not what is installed:
 # they are parameters of rule smoke, which Snakemake reruns when they change,
-# and changing them leaves the installed prefix where it is.
+# and changing them leaves the installed prefix where it is. threads is the
+# same: how many cores build a package does not change what is installed, so
+# moving to a bigger node reuses the prefix.
 settings["target"] = target
-settings["threads"] = threads
 if robot_paths:
     settings["robot_paths"] = robot_paths
 if eb_options:

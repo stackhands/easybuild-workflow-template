@@ -12,7 +12,7 @@
 | =target= | str | =""= (required) | yes | Expected =EESSI_SOFTWARE_SUBDIR= on the compute allocation. Empty string raises =ValueError=. |
 | =eb_local_version= | str | ="3.8.0"= | yes | Expected version string printed by =eb-local --version=. Mismatch exits =2=. |
 | =install_root= | path str | ="~/eessi-workflow-installs"= | no | Parent directory under which =<identity>/= prefixes are created. |
-| =threads= | int | =2= | yes | Maximum parallel build threads passed to =eb-local --max-parallel=. |
+| =threads= | int | =2= | no | Maximum parallel build threads passed to =eb-local --max-parallel=. |
 | =recipe= | path str | =recipes/workflow-hello-1.0.eb= | yes (file SHA-256) | Path to the checksummed EasyBuild recipe. |
 | =source_dir= | path str | =sources= | yes | Directory passed to =eb-local --sourcepath=. Every item in =sources= must resolve inside it. |
 | =sources= | list of path str | =[sources/workflow-hello-1.0.tar.gz]= | yes (file SHA-256 each) | Local source archives and patches. Use =[]= when EasyBuild fetches checksummed sources itself. |
