@@ -2,7 +2,7 @@
 # The EESSI CPU target to build for, such as x86_64/amd/zen2: eb-local
 # builds natively on a node of that target and behind a CPU mask elsewhere.
 target: ""
-eb_local_version: "3.10.0"
+eb_local_version: "3.11.0"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 
