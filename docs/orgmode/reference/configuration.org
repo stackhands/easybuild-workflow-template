@@ -25,6 +25,7 @@
 | =expected_output= | str | =Hello from the owned prefix= | yes | Exact standard output required for rule =smoke= to write =verified.txt=. |
 | =closure_output= | path str | =.work/<identity>/closure.tar.zst= | no | Destination archive written by optional rule =export_closure=. |
 | =ledger= | mapping | unset | no | For rule =ledger=: =log= (JSON Lines log), =key= (Ed25519 PKCS#8 PEM, outside the log's directory), =public_key=, =actor=. |
+| =stack= | mapping | unset | per entry | Builds several recipes into one shared prefix. See [[file:stack.org][Stack mode]]. |
 | =closure_sign_key= | path str | =""= | no | Optional OpenSSH private key passed to =eb-local closure export --sign=. |
 
 ** Environment variables for =run.sbatch=

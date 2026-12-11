@@ -1,0 +1,93 @@
+#+TITLE: Keep several versions and variants of a package in one prefix
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Keep several versions and variants of a package in one prefix
+
+A group that maintains its own software keeps every version it needs in one owned prefix, builds only what is missing, and checks each module. Stack mode does this from one =stack:= mapping. The single-recipe keys and rules keep working when the mapping is absent.
+
+** Steps
+
+1. Choose the prefix. It stays fixed; the stack grows inside it.
+
+#+begin_src yaml
+stack:
+  prefix: /project/mygroup/stack
+#+end_src
+
+2. List versions and variants with =matrix=. This expands to six entries, one per version and variant, with EasyBuild's recipe and module names:
+
+#+begin_src yaml
+  robot_paths: [recipes, examples/hello-stack/easyconfigs]
+  matrix:
+    - name: workflow-hello
+      versions: ["1.0", "1.1", "1.2"]
+      toolchain: SYSTEM
+      sources: ["sources/{name}-{version}.tar.gz"]
+      smoke:
+        command: [workflow-hello]
+        expect: Hello from the owned prefix
+      variants:
+        base: {}
+        extra:
+          versionsuffix: -extra
+          needs: ["workflow-hello-{version}-base"]
+#+end_src
+
+   =workflow-hello-1.1-extra= needs =workflow-hello-1.1-base=, so EasyBuild installs the base first. A variant can also carry =eb_options= (a feature switched by an EasyBuild option) and its own =smoke=.
+
+3. For a package with a real toolchain, put the toolchain in the matrix. The recipe =GROMACS-2025.4-foss-2025b.eb= and the module =GROMACS/2025.4-foss-2025b= follow from this item; the names exist in the upstream easyconfig repository, and =eb --search GROMACS-2025.4= on your EESSI release shows whether it ships them:
+
+#+begin_src yaml
+  matrix:
+    - name: GROMACS
+      versions: ["2025.3", "2025.4"]
+      toolchain: foss-2025b
+      smoke:
+        command: [gmx, --version]
+        expect_regex: "GROMACS version: +{version}"
+#+end_src
+
+   A variant that adds PLUMED needs a recipe with that suffix. Put it under a directory in =robot_paths= (or point an entry's =recipe= at the file) when your EESSI release has none.
+
+4. For a one-off, add an explicit entry beside the matrix:
+
+#+begin_src yaml
+  entries:
+    - id: mytool-2.4
+      recipe: recipes/MyTool-2.4-GCCcore-15.2.0.eb
+      module: MyTool/2.4-GCCcore-15.2.0
+      smoke: {command: [mytool, --version], expect: mytool 2.4.0}
+#+end_src
+
+5. Show what a run would do, then run it:
+
+#+begin_src bash
+pixi run snakemake stack_plan --profile profiles/slurm --configfile config.local.yaml stacks/mystack.yaml
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 run.sbatch stack
+#+end_src
+
+   Set =WORKFLOW_CONFIG="config.local.yaml stacks/mystack.yaml"= for =run.sbatch=. =coordinator.sbatch stack= reads the same variable and submits each install and check as its own job.
+
+6. Show what the stack holds:
+
+#+begin_src bash
+pixi run snakemake stack_status --quiet --profile profiles/slurm --configfile config.local.yaml stacks/mystack.yaml
+#+end_src
+
+** Add, change and drop entries
+
+- Add an entry or a version: run =stack= again. Only the new entries build.
+- Edit a recipe: the next =stack= run rebuilds that entry and the entries that =needs= it. =stack_status= shows =yes= in the =CHANGED= column before the run. The older build's files stay in the prefix.
+- Drop an entry from the manifest: =stack_status= reports it as =not in manifest=. Nothing is removed. Remove the software with =eb-local uninstall= when you are sure no job loads it.
+
+** Concurrency
+
+Installs into one prefix run one at a time (=serial: true=). Two EasyBuild runs that reach the same missing dependency race on its install directory, and EasyBuild's lock fails the second run immediately. Snakemake enforces the serial order with the resource =eb_prefix=. Smoke checks and entries in different prefixes still run in parallel.
+
+Set =serial: false= when the entries share no new dependency. Installs then overlap wherever =needs= permits, and each waits up to =lock_wait= seconds for EasyBuild's lock. With the submit profile, raise =jobs= in =profiles/submit/config.yaml= to let Snakemake submit more than one job at a time.
+
+** See also
+
+- [[file:../reference/stack.org][Stack reference]] for every key, rule and status column.
+- [[file:../explanation/content-addressed-prefixes.org][Content-addressed prefixes]] for the single-recipe identity hash.

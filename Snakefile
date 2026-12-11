@@ -125,6 +125,28 @@ if not isinstance(ledger, dict) or set(ledger) - {"log", "key", "public_key", "a
     raise ValueError("ledger must be a mapping with log, key, public_key and actor.")
 
 
+# Stack mode: a `stack:` mapping builds several recipes into one shared prefix
+# (rules in stack.smk). Without it the single-recipe rules below apply.
+stack = None
+if config.get("stack"):
+    sys.path.insert(0, str(Path(workflow.basedir) / "scripts"))
+    import stack as stacklib
+
+    stack = stacklib.load(
+        config["stack"],
+        target=target,
+        workstation=workstation,
+        site_modules=modules,
+        helper=str(config["eb_local_version"]),
+        source_dir=source_dir,
+        base_robot=[str(Path(r).resolve()) for r in robot_paths],
+        base_options=eb_options,
+    )
+    stack_goal = [
+        str(stack.verified_path(e) if e.smoke else stack.installed_path(e)) for e in stack.entries
+    ]
+
+
 localrules: all
 
 _cores = getattr(workflow, "_cores", None)
@@ -139,7 +161,7 @@ if workflow.is_main_process and not workflow.local_exec and _cores is not None a
 
 rule all:
     input:
-        f"{work}/verified.txt"
+        stack_goal if stack else f"{work}/verified.txt"
 
 
 rule install:
@@ -279,3 +301,6 @@ rule publish:
             "{output:q} {params.application:q} {input.recipe:q} {params.project:q} {params.robot} "
             "{threads} {params.ledger_config} {params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
         )
+
+
+include: "stack.smk"
