@@ -1,0 +1,43 @@
+# Variant layer for eOn without the PyTorch/metatomic stack.
+# Use after the site settings: WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml"
+recipe: examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb
+robot_paths:
+  - examples/eon/easyconfigs
+source_dir: sources
+sources: []
+threads: 16
+module: eOn/3.7.1-foss-2026.1
+# --version prints the compile date; --features names the compiled-in
+# backends, which is what tells the variants apart.
+smoke_command: [eonclient, --features]
+# The feature list as eonclient prints it into a pipe. With the
+# colour patch it carries no escape sequences.
+expected_output: |-
+  Compile-time features:
+    GPRD: disabled
+    GP Surrogate: disabled
+    CatLearn: disabled
+    VASP: disabled
+    Water: disabled
+    AMS: disabled
+    XTB: disabled
+    LAMMPS: enabled
+    ASE Potentials: disabled
+    MPI: disabled
+    Fortran: enabled
+    CuH2: enabled
+    ASE-ORCA: disabled
+    ASE-NWChem: disabled
+    Metatomic: disabled
+    Serve Mode: enabled
+    RGPOT direct in-process (NWChemPot/CPMDPot dlopen): enabled
+    Embedded Python: disabled
+    rgmin minimizers: disabled
+    rgsaddle band and min-mode: disabled
+    rgsaddle band exp metric and ODE12r: disabled
+    rginstanton fixed-energy LI-NEB: enabled
+    LI-NEB phase-resolved counts: enabled
+    LI-NEB rate orbit output: enabled
+    LI-NEB measured turning point: enabled
+    LI-NEB image Hessians and rate counts: enabled
+    LI-NEB GP-assisted search: disabled

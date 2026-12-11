@@ -1,0 +1,39 @@
+# A stack: several versions and variants of one package in one owned prefix.
+# Layer it after the site settings:
+#   WORKFLOW_CONFIG="config.local.yaml stacks/example.yaml" sbatch ... run.sbatch stack
+# or: pixi run snakemake --profile profiles/slurm --configfile config.local.yaml stacks/example.yaml stack_plan
+stack:
+  # One prefix for every entry. Not hashed into a directory name: the stack
+  # keeps growing in place.
+  prefix: /project/mygroup/stack
+  # Directories searched for recipes and patches, in addition to the base
+  # stack. Every .eb and .patch below them is hashed into the entries.
+  robot_paths:
+    - recipes
+    - examples/hello-stack/easyconfigs
+  # true (default): installs into the prefix run one at a time.
+  # false: installs overlap where `needs` allows; a second run waits on
+  # EasyBuild's lock for up to lock_wait seconds.
+  serial: true
+  lock_wait: 7200
+
+  # Matrix shorthand. The recipe name is NAME-VERSION[-TOOLCHAIN][SUFFIX].eb
+  # and the module is NAME/VERSION[-TOOLCHAIN][SUFFIX]. {name}, {version},
+  # {toolchain}, {suffix} and {variant} are replaced in sources, needs and smoke.
+  matrix:
+    - name: workflow-hello
+      versions: ["1.0", "1.1", "1.2"]
+      toolchain: SYSTEM
+      sources: ["sources/{name}-{version}.tar.gz"]
+      smoke:
+        command: [workflow-hello]
+        expect: Hello from the owned prefix
+      variants:
+        base: {}
+        extra:
+          versionsuffix: -extra
+          needs: ["workflow-hello-{version}-base"]
+
+  # Explicit entries (id, recipe, module, needs, smoke, eb_options, robot_paths,
+  # targets, sources) sit beside the matrix: see docs/orgmode/reference/stack.org.
+  entries: []

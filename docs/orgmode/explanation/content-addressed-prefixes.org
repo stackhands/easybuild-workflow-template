@@ -12,8 +12,16 @@ Every build produced by =Snakefile= lands in its own directory under =install_ro
 
 where =<identity>= is the first 20 hexadecimal characters of the SHA-256 digest of a canonical sorted JSON document containing:
 
-1. Eight configuration values from =config.yaml= / =config.local.yaml=: =modules=, =target=, =eb_local_version=, =threads=, =source_dir=, =module=, =smoke_command=, and =expected_output=.
-2. The full SHA-256 byte digests of the recipe file (=recipe=), every local source or patch listed in =sources=, and =scripts/owned.sh=.
+1. Five configuration values from =config.yaml= / =config.local.yaml=: =modules=, =target=, =eb_local_version=, =source_dir= and =module=, and, when set, =robot_paths=, =eb_options= and =workstation=.
+2. The full SHA-256 byte digests of the recipe file (=recipe=), every local source or patch listed in =sources=, every =.eb= and =.patch= file below each =robot_paths= directory, and =scripts/owned.sh=.
+
+=smoke_command= and =expected_output= are not part of it.
+They decide the check, not what is installed: rule =smoke= takes them as parameters, Snakemake reruns the check when they change, and the prefix stays.
+That is how a first build can run with a placeholder =expected_output= and get the real one after.
+=threads= is not part of it either: the number of cores that build a package does not change what is installed, so moving the builds to a bigger node keeps the prefix.
+
+Every recipe below =robot_paths= counts, whether or not the root's dependency closure uses it, so a repository that keeps the recipes of several packages in one tree rebuilds all of them when any one changes.
+Keep each package's recipes in their own directory when that matters.
 
 ** Consequences
 

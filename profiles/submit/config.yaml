@@ -1,0 +1,16 @@
+# Snakemake submits each build and check as its own Slurm job.
+# Run it from a login node; partition, time and constraints come from the
+# `slurm:` mapping in config.local.yaml.
+# Usage:
+#   pixi run snakemake --profile profiles/submit --configfile config.local.yaml
+executor: slurm
+jobs: 1
+# Snakemake gives every job --cores equal to this process's CPU count when
+# cores is unset. The coordinator has one CPU, so each build would get one
+# thread whatever `threads` says. This is only a ceiling on a rule's threads;
+# the size of each job still comes from `threads`.
+cores: 256
+rerun-incomplete: true
+printshellcmds: true
+keep-going: false
+latency-wait: 60

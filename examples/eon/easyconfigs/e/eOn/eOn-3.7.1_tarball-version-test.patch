@@ -1,0 +1,19 @@
+Let the relax engine ABI test pass on a release tarball.
+Without Git metadata client/get_version.py writes "unknown" for the
+revision, so the version id holds "+git.unknown+feat." and not a
+40-digit hash.
+
+--- a/client/unit_tests/RelaxEngineAbiTest.cpp
++++ b/client/unit_tests/RelaxEngineAbiTest.cpp
+@@ -317,7 +317,10 @@
+   REQUIRE(git_pos != std::string::npos);
+   const auto feat_pos = std::string(id).find("+feat.", git_pos);
+   REQUIRE(feat_pos != std::string::npos);
+-  REQUIRE(feat_pos - (git_pos + 5) == 40);
++  // A release tarball has no Git metadata; get_version.py then writes
++  // "unknown" in place of the 40-digit revision.
++  const auto revision = std::string(id).substr(git_pos + 5, feat_pos - (git_pos + 5));
++  REQUIRE((revision.size() == 40 || revision == "unknown"));
+ }
+ 
+ TEST_CASE("relax engine destroy NULL is a no-op", "[relax][abi]") {

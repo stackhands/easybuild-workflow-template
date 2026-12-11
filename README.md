@@ -30,6 +30,7 @@ You need Bash, environment modules, an EESSI environment supported by your site,
 
 ```bash
 pixi install --locked
+bash scripts/batteries.sh   # pinned eb-local, eb-stack and the other stackhands tools into .tools/bin
 cp config.yaml config.local.yaml
 ```
 
@@ -54,6 +55,14 @@ sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch e
 
 Replace `YOUR_PARTITION` and add any account, memory, or node-local scratch options required by your site. Each run keeps `install.log`, `verify.log`, and `verified.txt` under `.work/<identity>/`. For the bundled example, `verified.txt` contains `Hello from the owned prefix`.
 
+To keep nothing long-lived on a login node and give each build its own job, add a `slurm:` mapping (partition, runtime, constraint) to `config.local.yaml` and submit the one-core coordinator instead; Snakemake then calls `sbatch` for the build and the check:
+
+```bash
+sbatch --partition=YOUR_SERVICE_PARTITION --time=04:00:00 coordinator.sbatch
+```
+
+On a machine without Slurm, set `workstation: true` and run `pixi run snakemake --profile profiles/slurm --configfile config.local.yaml`.
+
 Inside an allocation on another scheduler, initialize the site's modules and run `./.pixi/envs/default/bin/snakemake --cores 2 --configfile config.local.yaml --rerun-incomplete`.
 
 ## Use your own recipe
@@ -62,7 +71,46 @@ Inside an allocation on another scheduler, initialize the site's modules and run
 2. Set `module` to the installed module name, `smoke_command` to the command and arguments, and `expected_output` to its exact standard output.
 3. Dry-run again, then submit. Append `--forcerun smoke` to re-run only the fresh-shell smoke check.
 
+A recipe with dependencies EESSI lacks lists their directories under `robot_paths`; every recipe and patch below them is hashed into the prefix identity and handed to EasyBuild's robot. A variant is a second, small config file layered after the site settings: `WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml"`. `examples/eon/` is a complete case: eOn 3.7.1 and its dependencies ported from conda-forge with `eb-stack`, in two variants.
+
 The committed example archive can be regenerated with `bash examples/make-source.sh` using GNU tar and gzip. If you change its contents, update the checksum in `recipes/workflow-hello-1.0.eb`.
+
+## Keep a stack of versions and variants
+
+To hold several versions of a package in one owned prefix, add a `stack:` mapping. `stacks/example.yaml` has three versions in two variants; this is the shortest form:
+
+```yaml
+# stacks/mystack.yaml, layered after config.local.yaml
+stack:
+  prefix: /project/mygroup/stack
+  robot_paths: [recipes, examples/hello-stack/easyconfigs]
+  matrix:
+    - name: workflow-hello
+      versions: ["1.0", "1.1", "1.2"]
+      toolchain: SYSTEM
+      sources: ["sources/{name}-{version}.tar.gz"]
+      smoke:
+        command: [workflow-hello]
+        expect: Hello from the owned prefix
+```
+
+```bash
+export WORKFLOW_CONFIG="config.local.yaml stacks/mystack.yaml"
+pixi run snakemake stack_plan --profile profiles/slurm --configfile $WORKFLOW_CONFIG   # what would build, in order
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 run.sbatch stack   # build what is missing, check each module
+pixi run snakemake stack_status --quiet --profile profiles/slurm --configfile $WORKFLOW_CONFIG
+```
+
+`stack_status` prints:
+
+```
+ID                  MODULE              STATE      SMOKE  CHANGED  NOTE
+workflow-hello-1.0  workflow-hello/1.0  installed  ok     no
+workflow-hello-1.1  workflow-hello/1.1  installed  ok     no
+workflow-hello-1.2  workflow-hello/1.2  installed  ok     no
+```
+
+Editing one recipe rebuilds that entry and the entries that `needs` it; entries dropped from the file show as `not in manifest` and stay installed. Installs into the prefix run one at a time. See the stack how-to and reference pages in the documentation.
 
 <!-- stackhands:begin -->
 ## Part of stackhands
@@ -73,11 +121,11 @@ easybuild-workflow-template is one of the [stackhands](https://github.com/stackh
 |---|---|---|
 | [eb-stack](https://github.com/stackhands/eb-stack) | Turn conda-forge, Spack, PyPI, CRAN and Cargo recipes into easyconfigs; solve, shard and plan an EasyBuild build list | [docs](https://eb-stack.rgoswami.me/) |
 | [eb-staged-rebuild](https://github.com/stackhands/eb-staged-rebuild) | Rebuild an installation beside the live one and swap it in, for a stack outside CernVM-FS that jobs read during the rebuild | [docs](https://stackhands.github.io/eb-staged-rebuild/) |
-| [eessi-arch-guard](https://github.com/stackhands/eessi-arch-guard) | Reload EESSI in a Slurm task that inherited a stack loaded for another CPU or GPU, as srun from a login shell does | [docs](https://stackhands.github.io/eessi-arch-guard/) |
-| [eb-local](https://github.com/stackhands/eb-local) | Build on EESSI-extend inside a Slurm job's node-local disk, compile your own code with RPATH, list and uninstall per CPU target | [docs](https://stackhands.github.io/eb-local/) |
+| [eessi-arch-guard](https://github.com/stackhands/eessi-arch-guard) | Reload EESSI and apply hardware-keyed [[env]] rules in a Slurm task that inherited a stack loaded for another CPU or GPU, as srun from a login shell does | [docs](https://stackhands.github.io/eessi-arch-guard/) |
+| [eb-local](https://github.com/stackhands/eb-local) | Build on EESSI-extend inside a Slurm job's node-local disk, compile with RPATH, list/uninstall per CPU target, and export/promote/import signed relocatable module closures | [docs](https://stackhands.github.io/eb-local/) |
 | [eb-keep-logs](https://github.com/stackhands/eb-keep-logs) | Keep a failed EasyBuild command's own output, which --tmp-logdir does not; rotate a pipeline's log tree | [docs](https://stackhands.github.io/eb-keep-logs/) |
-| [eb-pipeline](https://github.com/stackhands/eb-pipeline) | Drive a site's EasyBuild builds from one site file, through eb-stack, eb-staged-rebuild and eb-keep-logs | [docs](https://stackhands.github.io/eb-pipeline/) |
+| [eb-pipeline](https://github.com/stackhands/eb-pipeline) | Drive a site's EasyBuild builds and signed closure publication from one site file, through eb-stack, eb-local, eb-staged-rebuild and eb-keep-logs | [docs](https://stackhands.github.io/eb-pipeline/) |
 | [rfc9162](https://github.com/stackhands/rfc9162) | Append-only Merkle logs hashed as RFC 9162, with tiled storage and signed checkpoints | [docs](https://stackhands.github.io/rfc9162/) |
-| [zig-common](https://github.com/stackhands/zig-common) | The shared Zig library under the Zig tools: system calls, checked files, child processes | [docs](https://stackhands.github.io/zig-common/) |
-| **easybuild-workflow-template** | Content-addressed Snakemake workflow template for reproducible EasyBuild user prefixes on EESSI | [docs](https://stackhands.github.io/easybuild-workflow-template/) |
+| [zig-common](https://github.com/stackhands/zig-common) | The shared Zig library under the Zig tools: system calls, checked files, ELF/relocation/swap primitives, and child processes | [docs](https://stackhands.github.io/zig-common/) |
+| **easybuild-workflow-template** | Content-addressed Snakemake workflow template for reproducible EasyBuild user prefixes and closure exports on EESSI | [docs](https://stackhands.github.io/easybuild-workflow-template/) |
 <!-- stackhands:end -->

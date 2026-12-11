@@ -1,0 +1,130 @@
+#+TITLE: Port and build a package with dependencies and a variant
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
+#+STARTUP: content
+
+* Port and build a package with dependencies and a variant
+
+=examples/eon/= adds [[https://eondocs.org/][eOn]] 3.7.1 to EESSI 2026.06 at =foss/2026.1=, in two variants, starting from the conda-forge recipe.
+Each step below gives the command this repository runs and, under it, what the same step is by hand.
+Use the manual form to check what the tool does, or when you only need one step.
+
+** 1. Install the tools at fixed versions
+
+#+begin_src bash
+pixi install --locked
+bash scripts/batteries.sh
+#+end_src
+
+/By hand:/ download each release binary of =eb-local=, =eb-stack=, =eessi-arch-guard=, =eb-keep-logs=, =eb-staged-rebuild= and =eb-pipeline=, compare it with the project's published checksum, and put it on =PATH=.
+The script does the same and keeps the versions and digests in the repository, where the next person finds them.
+
+** 2. Port the recipes
+
+#+begin_src bash
+examples/eon/plan.sh core
+#+end_src
+
+The script fetches the conda-forge recipes at pinned commits and the EasyBuild easyconfig tree at the release EESSI-extend uses, then runs =eb-stack package plan= with the files under =examples/eon/packages/= and =examples/eon/stacks/=.
+It writes =examples/eon/easyconfigs/= (the eOn recipe and the two dependencies EasyBuild has no recipe for) and =examples/eon/plans/core/= (build order, lock, planned SBOM).
+
+/By hand:/ translate =recipe.yaml= into an easyconfig yourself: seven sources with an =extract_cmd= each, seven checksums, about forty requirement lines mapped to EasyBuild names and to the versions that exist at this toolchain, and then two more easyconfigs for quill and CapnProto.
+
+What stays a human decision in both routes is in =packages/eon-core.toml=: the easyblock, the Meson options, which optional backends to leave out, and the sanity checks.
+
+** 3. See what will be built
+
+#+begin_src bash
+module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
+eb-stack stack order \
+    --easyconfigs "$EON_PLAN_CACHE/easybuild-easyconfigs/easybuild/easyconfigs" \
+    --easyconfigs examples/eon/easyconfigs \
+    --root 'eOn==3.7.1' --installed "$EESSI_SOFTWARE_PATH/modules/all" \
+    --out build-order.txt --hashes-out eon.hashes
+#+end_src
+
+On EESSI 2026.06 this leaves five builds: quill, inih, Highway, CapnProto and eOn.
+
+/By hand:/ =eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --missing-modules= lists the missing modules from inside a loaded EasyBuild environment.
+It writes no order file and no input hashes.
+
+** 4. Build and check
+
+Site settings go in =config.local.yaml=; the package settings are =examples/eon/core.yaml=, layered after it.
+
+#+begin_src yaml
+# config.local.yaml
+modules: [EESSI/2026.06]
+target: x86_64/amd/zen2
+install_root: /project/you/eessi-workflow-installs
+slurm:
+  partition: YOUR_PARTITION
+  runtime: 180
+  constraint: YOUR_LOCAL_DISK_FEATURE
+#+end_src
+
+#+begin_src bash
+WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" \
+    sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
+#+end_src
+
+The coordinator is one core. Snakemake submits the build as its own job, then the check as another.
+The check loads the module in a fresh shell, requires =eonclient= to resolve inside the new prefix, and compares its output with =expected_output=.
+
+/By hand:/ a job script that creates =EESSI_USER_INSTALL=, loads EESSI-extend, and runs =eb RECIPE --robot=examples/eon/easyconfigs=.
+That builds the same software into one fixed prefix.
+A rebuild after an edit overwrites it, nothing compares the node's CPU with the one the stack was loaded for, and nothing checks which =eonclient= a later shell finds.
+
+*** If you cancel the coordinator
+
+=scancel= on the coordinator ends Snakemake without its cleanup, so the next run stops with =LockException: Directory cannot be locked=.
+Cancel the build jobs it submitted as well (=squeue --me= lists them), then clear the lock and submit again:
+
+#+begin_src bash
+WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" bash coordinator.sbatch --unlock
+#+end_src
+
+=--unlock= only removes the lock; run it when no other coordinator works in the same checkout.
+A build that was interrupted is started again in the same prefix, and EasyBuild skips the dependencies that finished.
+
+** 5. Add the variant
+
+#+begin_src bash
+examples/eon/plan.sh metatomic
+WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml" \
+    sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
+#+end_src
+
+=packages/eon-metatomic.toml= keeps the metatomic dependencies that =eon-core.toml= leaves out, turns the Meson option on, and sets the =-metatomic= versionsuffix.
+The plan adds recipes for metatensor, metatensor-torch and metatomic-torch.
+PyTorch comes from =examples/eon/companions/=: the upstream wheel recipe moved to =foss/2026.1= with =eb-stack package bump=, with the wheel checksums for the new Python filled in by hand.
+The two variants get two prefixes, because every recipe under =robot_paths= is part of the prefix identity.
+
+/By hand:/ copy the eOn easyconfig, add the versionsuffix, the options and four dependencies, and write the four dependency easyconfigs.
+From then on the two eOn easyconfigs share their sources and checksums by duplication.
+
+** 6. Export, record and prove
+
+#+begin_src bash
+WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" \
+    sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
+#+end_src
+
+With a =ledger:= mapping in =config.local.yaml=, the =ledger= rule exports the verified build as a relocatable closure, appends a record of it to an append-only signed log, writes the inclusion proof beside the archive, and verifies the archive against the proof.
+
+/By hand:/
+
+#+begin_src bash
+eb-local closure export eOn/3.7.1-foss-2026.1 -o eon.tar.zst --json > eon.tar.zst.json
+# write record.json with the closure id and archive digest from that line
+eb-stack ledger append record.json --log ledger.jsonl --key ledger.pem --head-out head.json
+eb-stack ledger prove --log ledger.jsonl --record N --head head.json --public-key ledger.pub \
+    --out eon.tar.zst.ledger-proof.json
+eb-local closure verify eon.tar.zst --ledger-proof eon.tar.zst.ledger-proof.json --ledger-pubkey ledger.pub
+#+end_src
+
+Without any of these tools the equivalent is =tar= of the prefix and a checksum file, which relocates nothing and proves nothing about when or by whom the archive was made.
+
+** See also
+
+- [[file:../reference/configuration.org][Configuration]] for =robot_paths=, =slurm=, =ledger= and the layered config files.
+- [[https://supersurf.rgoswami.me/][supersurf.rgoswami.me]] for the walkthrough of this example as a lesson.

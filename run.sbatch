@@ -12,14 +12,18 @@ if [[ ! -x $runner ]]; then
     printf 'Snakemake runner not found or not executable: %s (run pixi install --locked first)\n' "$runner" >&2
     exit 2
 fi
-if [[ ! -f $settings ]]; then
-    printf 'Workflow config not found: %s (copy config.yaml to config.local.yaml first)\n' "$settings" >&2
-    exit 2
-fi
+# Several files layer left to right: site settings first, then a variant.
+read -r -a setting_files <<< "$settings"
+for file in "${setting_files[@]}"; do
+    if [[ ! -f $file ]]; then
+        printf 'Workflow config not found: %s (copy config.yaml to config.local.yaml first)\n' "$file" >&2
+        exit 2
+    fi
+done
 
 exec "$runner" \
     --cores "${SLURM_CPUS_PER_TASK:-1}" \
-    --configfile "$settings" \
+    --configfile "${setting_files[@]}" \
     --latency-wait "$latency_wait" \
     --rerun-incomplete \
     "$@"

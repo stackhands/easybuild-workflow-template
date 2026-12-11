@@ -12,4 +12,5 @@ Exact specifications for configuration keys, Snakemake rules, worker script phas
 
    configuration
    workflow-rules
+   stack
 #+end_export

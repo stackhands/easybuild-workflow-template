@@ -3,7 +3,7 @@
 modules: []
 # Set to EESSI_SOFTWARE_SUBDIR on the compute nodes that will run the job.
 target: ""
-eb_local_version: "3.6.0"
+eb_local_version: "3.10.0"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 
@@ -12,10 +12,44 @@ source_dir: sources
 sources:
   - sources/workflow-hello-1.0.tar.gz
 # For a recipe that fetches its own checksummed sources, use sources: [].
+# Directories of further recipes (dependencies EESSI lacks). Each .eb and
+# .patch below them is hashed into the prefix and passed to EasyBuild's robot.
+robot_paths: []
+# Extra EasyBuild options appended to the build command.
+eb_options: []
 module: workflow-hello/1.0
 smoke_command: [workflow-hello]
 expected_output: Hello from the owned prefix
 
+# Build on a machine without Slurm (eb-local --workstation).
+workstation: false
+# Used with `--profile profiles/submit`, where Snakemake calls sbatch itself.
+# slurm:
+#   partition: ""       # required by most sites
+#   account: ""
+#   runtime: 120        # minutes
+#   cpus_per_task: 0    # defaults to `threads`
+#   mem_mb: 0           # memory per job; or mem_mb_per_cpu, not both
+#   mem_mb_per_cpu: 0   # sites that allocate memory per core
+#   constraint: ""      # e.g. the feature that marks nodes with a local disk
+#   extra: ""           # further sbatch options
+
 # Optional settings for `snakemake export_closure` (excluded from prefix identity hash):
 # closure_output: ""    # defaults to .work/<identity>/closure.tar.zst
 # closure_sign_key: ""  # optional OpenSSH private key passed to `eb-local closure export --sign`
+
+# Optional settings for `snakemake ledger`: record the exported closure in an
+# append-only signed log (RFC 9162) and write an inclusion proof beside it.
+# ledger:
+#   log: ""         # JSON Lines log, e.g. /project/stack/ledger/2026.06.jsonl
+#   key: ""         # Ed25519 PKCS#8 PEM signing key, kept outside the log's directory
+#   public_key: ""  # the matching public key, given to receivers
+#   actor: ""       # who publishes, e.g. a team or site name
+
+# Optional settings for `snakemake publish`: put the verified build into a
+# shared project tree. The first publication copies it there with
+# `eb-local closure promote`; a later one rebuilds beside the live tree with
+# eb-staged-rebuild and exchanges the directories atomically.
+# publish:
+#   project: ""        # EESSI_PROJECT_INSTALL of the shared tree
+#   ledger_config: ""  # optional eb-staged-rebuild --ledger-config JSON

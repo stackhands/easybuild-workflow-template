@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
 
       - name: Lint shell scripts
-        run: shellcheck scripts/owned.sh run.sbatch examples/make-source.sh examples/payload/bin/workflow-hello
+        run: shellcheck scripts/owned.sh scripts/batteries.sh run.sbatch coordinator.sbatch examples/eon/plan.sh examples/make-source.sh examples/hello-stack/make-sources.sh examples/payload/bin/workflow-hello
 
       - name: Verify source tarball checksum and reproducible make-source.sh
         run: |
@@ -52,7 +52,7 @@ jobs:
           #!/bin/bash
           set -euo pipefail
           if [[ ${1:-} == --version ]]; then
-            echo "eb-local 3.6.0 (x86_64-linux-musl)"
+            echo "eb-local 3.10.0 (x86_64-linux-musl)"
             exit 0
           fi
           if [[ ${1:-} == env ]]; then
@@ -82,20 +82,20 @@ jobs:
           export PATH="$tmp/bin:$PATH"
           export EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2
 
-          bash scripts/owned.sh install "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
-            "$tmp/prefix/.workflow-installed" recipes/workflow-hello-1.0.eb sources 2
+          bash scripts/owned.sh install "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
+            "$tmp/prefix/.workflow-installed" recipes/workflow-hello-1.0.eb sources 2 ""
           test -f "$tmp/prefix/.workflow-installed"
 
-          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
             "$tmp/verified.txt" workflow-hello/1.0 "Hello from the owned prefix" -- workflow-hello
           grep -Fx "Hello from the owned prefix" "$tmp/verified.txt"
 
-          bash scripts/owned.sh export "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+          bash scripts/owned.sh export "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
             "$tmp/closure.tar.zst" workflow-hello/1.0 --no-sign
           test -s "$tmp/closure.tar.zst"
 
           # Verify an executable outside the prefix is rejected.
-          if bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+          if bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
             "$tmp/bad.txt" workflow-hello/1.0 "ignored" -- env 2>"$tmp/err.txt"; then
             echo "expected outside-prefix command to fail" >&2
             exit 1
@@ -104,7 +104,7 @@ jobs:
 
           # Verify missing `--` separator is rejected with exit 2.
           rc=0
-          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.6.0 \
+          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
             "$tmp/bad2.txt" workflow-hello/1.0 "ignored" workflow-hello 2>"$tmp/err2.txt" || rc=$?
           test "$rc" -eq 2
 
@@ -117,6 +117,11 @@ jobs:
         run: |
           set -euo pipefail
           pixi run snakemake --profile profiles/slurm --config target=x86_64/amd/zen2 --dry-run
+          # Targets after the layered config files must stay targets.
+          printf 'modules: []\ntarget: x86_64/amd/zen2\n' > "$RUNNER_TEMP/site.yaml"
+          SNAKEMAKE_BIN=.pixi/envs/default/bin/snakemake \
+            WORKFLOW_CONFIG="$RUNNER_TEMP/site.yaml examples/eon/core.yaml" \
+            bash coordinator.sbatch all --dry-run
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp" .work' EXIT
           mkdir -p "$tmp/bin" "$tmp/installs"
@@ -124,7 +129,7 @@ jobs:
           #!/bin/bash
           set -euo pipefail
           if [[ ${1:-} == --version ]]; then
-            echo "eb-local 3.6.0 (x86_64-linux-musl)"
+            echo "eb-local 3.10.0 (x86_64-linux-musl)"
             exit 0
           fi
           if [[ ${1:-} == env ]]; then
@@ -154,3 +159,75 @@ jobs:
             --config target=x86_64/amd/zen2 install_root="$tmp/installs"
           grep -Fx "Hello from the owned prefix" .work/*/verified.txt
           test -s .work/*/closure.tar.zst
+
+      - name: Stack mode end-to-end with stub eb-local
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp" .work' EXIT
+          mkdir -p "$tmp/bin" "$tmp/ec"
+          cp recipes/workflow-hello-1.0.eb examples/hello-stack/easyconfigs/workflow-hello-1.1.eb \
+            examples/hello-stack/easyconfigs/workflow-hello-1.2.eb "$tmp/ec/"
+          cat > "$tmp/bin/eb-local" <<'STUB'
+          #!/bin/bash
+          set -euo pipefail
+          if [[ ${1:-} == --version ]]; then echo "eb-local 3.10.0 (x86_64-linux-musl)"; exit 0; fi
+          if [[ ${1:-} == env ]]; then
+            printf 'export PATH="%s/bin:$PATH"\n' "$EB_LOCAL_PREFIX"
+            printf 'module() { :; }\n'
+            exit 0
+          fi
+          basename "$1" >> "$STUB_LOG"
+          mkdir -p "$EB_LOCAL_PREFIX/bin"
+          cp examples/payload/bin/workflow-hello "$EB_LOCAL_PREFIX/bin/workflow-hello"
+          chmod +x "$EB_LOCAL_PREFIX/bin/workflow-hello"
+          STUB
+          chmod +x "$tmp/bin/eb-local"
+          cat > "$tmp/stack.yaml" <<EOF
+          target: x86_64/amd/zen2
+          stack:
+            prefix: $tmp/prefix
+            robot_paths: [$tmp/ec]
+            matrix:
+              - name: workflow-hello
+                versions: ["1.0", "1.1"]
+                toolchain: SYSTEM
+                sources: ["sources/{name}-{version}.tar.gz"]
+                smoke: {command: [workflow-hello], expect: Hello from the owned prefix}
+            entries:
+              - id: hello-latest
+                recipe: workflow-hello-1.2.eb
+                module: workflow-hello/1.2
+                sources: [sources/workflow-hello-1.2.tar.gz]
+                smoke: {command: [workflow-hello], expect_regex: "^Hello from"}
+          EOF
+          export PATH="$tmp/bin:$PATH" EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2 STUB_LOG="$tmp/builds.log"
+          stack() { pixi run snakemake "$@" --profile profiles/slurm --cores 2 --configfile "$tmp/stack.yaml" 2>&1; }
+          : > "$STUB_LOG"
+
+          stack --dry-run | grep -E '^stack_install +3$'
+          stack stack_plan | grep -F 'build  hello-latest'
+          test ! -s "$STUB_LOG"
+
+          stack stack
+          test "$(wc -l < "$STUB_LOG")" -eq 3
+          sort "$STUB_LOG" | tr '\n' ' '
+          echo
+
+          stack stack | grep -F 'Nothing to be done'
+          test "$(wc -l < "$STUB_LOG")" -eq 3
+
+          echo '# edited' >> "$tmp/ec/workflow-hello-1.1.eb"
+          stack stack_status | grep -E '^workflow-hello-1.1 .* installed +not run +yes'
+          stack stack
+          test "$(wc -l < "$STUB_LOG")" -eq 4
+          test "$(tail -n 1 "$STUB_LOG")" = workflow-hello-1.1.eb
+
+          stack stack_status --quiet | tee "$tmp/status.txt"
+          test "$(grep -c -E ' installed +ok +no *$' "$tmp/status.txt")" -eq 3
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert len(r["entries"])==3, r' .work/stack-*/status.json
+
+          # An entry dropped from the manifest is reported, not removed.
+          sed -i 's/\["1.0", "1.1"\]/["1.0"]/' "$tmp/stack.yaml"
+          stack stack_status --quiet | grep -E '^workflow-hello-1.1 .*not in manifest'
+          ls "$tmp"/prefix/.stack/installed/workflow-hello-1.1.* > /dev/null

@@ -1,0 +1,21 @@
+easyblock = 'CMakeNinja'
+
+name = 'metatensor-torch'
+version = '0.10.9'
+
+homepage = 'https://github.com/metatensor/metatensor'
+description = "TorchScript/C++ bindings to metatensor"
+
+toolchain = {'name': 'foss', 'version': '2026.1'}
+
+sources = [
+    ('https://github.com/lab-cosmo/metatensor/releases/download/metatensor-torch-v0.10.9/'
+     + 'metatensor-torch-cxx-0.10.9.tar.gz'),
+]
+checksums = ['0f021c7d343bde42ca25dbe5599cb5609cfe8716a95bebc1feabdb54a83f1e6a']
+
+configopts = '-DBUILD_SHARED_LIBS=ON'
+builddependencies = [('CMake', '4.2.1'), ('Ninja', '1.13.2')]
+dependencies = [('PyTorch', '2.9.1', '-whl'), ('metatensor', '0.2.7')]
+
+moduleclass = 'lib'

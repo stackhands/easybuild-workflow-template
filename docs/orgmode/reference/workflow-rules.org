@@ -4,7 +4,7 @@
 
 * Workflow rules and exit statuses
 
-=Snakefile= defines three rules backed by =scripts/owned.sh=.
+=Snakefile= defines the rules below, backed by =scripts/owned.sh=. Stack mode adds its own rules; see [[file:stack.org][Stack mode]].
 
 ** Snakemake rules
 

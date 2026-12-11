@@ -1,0 +1,6 @@
+# metatensor-torch and metatomic-torch are C++ libraries against libtorch.
+schema_version = 1
+
+[[profiles]]
+name = "default"
+config_options = ["-DBUILD_SHARED_LIBS=ON"]

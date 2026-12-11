@@ -1,0 +1,1221 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/eOn@3.7.1",
+      "description": "eOn models the evolution of atomic-scale systems over long time scales.",
+      "externalReferences": [
+        {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "69dc95c91631fb933c03cb1ff932d665ebb6a184592cc07770e18bbc0efd54b0"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/TheochemUI/eOn/archive/refs/tags/v3.7.1.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/rgpot",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "12bf508c774cd4ac6a0560b3c07e22398602eb958bd973004ea6d5425356b580"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/OmniPotentRPC/rgpot/archive/672aef430855036125c902ace024756d682e180a.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/readcon-core",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "6380f41ad4835f6c4ae76c791236804e8d71195ddbfe768d657bb4bdd126df1c"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/lode-org/readcon-core/archive/refs/tags/v0.20.0.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/minimage",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8cee6dc9c6a1fc0c37abed305623b82c32a9404a544446f18b00ff8b5efa8b9d"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/lode-org/minimage/archive/refs/tags/v0.1.4.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/linkcell",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "571208a328bff920ff3f1f297357d0843f1aac9461bb58e238ddaa895dacdfba"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/d-SEAMS/linkcell/archive/2e26b83c0c9bbc07d09eb056011dd8e2cec6f4a5.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/readcon-db",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "51e5eb59bfa31c80838bf2876afeef3e0151c9c178cb9c2dbed45e6f8c798697"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/lode-org/readcon-db/archive/refs/tags/v0.1.6.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/rginstanton",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "86870d0a8b28ec7fd3ec1228a1eb551cc5a9e744a6cec6d4d499ffa7701e1787"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/lode-org/rginstanton/archive/refs/tags/v0.1.0.tar.gz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "69dc95c91631fb933c03cb1ff932d665ebb6a184592cc07770e18bbc0efd54b0"
+        }
+      ],
+      "name": "eOn",
+      "properties": [
+        {
+          "name": "eb-stack:origin",
+          "value": "conda-forge"
+        },
+        {
+          "name": "eb-stack:lifecycle",
+          "value": "pre-build-plan"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_expand-subprojects.patch sha256:889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_tarball-version-test.patch sha256:ae4bc24d83cf1a92ef433df6ec68f2fb942d8cce467629c3bd6c84b38f6f05fa"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_install-rpath.patch sha256:2f34a7cf6d8b0b47483d81c77aed7e98ae8686b12461eaa856732f194ba4db55"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_color-on-tty.patch sha256:d51d6a2e1054a356ed2c31796d92fcdc10e88d1ccd1b2556c4427e6ca93f0212"
+        },
+        {
+          "name": "eb_stack:buildDependsOn",
+          "value": "pkg:generic/flang@>=21,<23,pkg:generic/cargo-bundle-licenses@unresolved,pkg:generic/CMake@unresolved,pkg:generic/Ninja@unresolved,pkg:generic/Meson@unresolved,pkg:generic/pkgconf@unresolved,pkg:generic/patch@unresolved,pkg:generic/m2-patch@unresolved,pkg:generic/Python@unresolved,pkg:generic/CapnProto@unresolved,pkg:generic/llvm-openmp@unresolved,pkg:generic/SciPy-bundle@unresolved,pkg:generic/PyYAML@unresolved,pkg:generic/PyTorch@unresolved,pkg:generic/metatomic-torch@>=0.1.15,<0.2,pkg:generic/metatensor@unresolved,pkg:generic/metatensor-torch@>=0.10,<0.11,pkg:generic/xtb@unresolved,pkg:generic/Eigen@>=3.4,<3.5,pkg:generic/libblas@unresolved,pkg:generic/libcblas@unresolved,pkg:generic/liblapack@unresolved,pkg:generic/liblapacke@unresolved,pkg:generic/quill@>=11.1.0,<12,pkg:generic/chemfiles-lib@>=0.10.4,<0.11,pkg:generic/Rust@unresolved,pkg:generic/cargo-c@unresolved"
+        }
+      ],
+      "purl": "pkg:generic/eOn@3.7.1",
+      "type": "application",
+      "version": "3.7.1"
+    },
+    {
+      "bom-ref": "pkg:generic/flang@>=21,<23",
+      "name": "flang",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "flang"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"win\"}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": ">=21,<23"
+    },
+    {
+      "bom-ref": "pkg:generic/cargo-bundle-licenses@unresolved",
+      "name": "cargo-bundle-licenses",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "cargo-bundle-licenses"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "true"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/CMake@unresolved",
+      "name": "CMake",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "cmake"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/Ninja@unresolved",
+      "name": "Ninja",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "ninja"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/Meson@unresolved",
+      "name": "Meson",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "meson"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/pkgconf@unresolved",
+      "name": "pkgconf",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "pkg-config"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/patch@unresolved",
+      "name": "patch",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "patch"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"not\",\"args\":{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"win\"}}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "true"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/m2-patch@unresolved",
+      "name": "m2-patch",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "m2-patch"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"win\"}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/Python@unresolved",
+      "name": "Python",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "python"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/CapnProto@unresolved",
+      "name": "CapnProto",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "capnproto"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/llvm-openmp@unresolved",
+      "name": "llvm-openmp",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "llvm-openmp"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"osx\"}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/SciPy-bundle@unresolved",
+      "name": "SciPy-bundle",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "numpy"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/PyYAML@unresolved",
+      "name": "PyYAML",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "pyyaml"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/PyTorch@unresolved",
+      "name": "PyTorch",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "libtorch"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "true"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/metatomic-torch@>=0.1.15,<0.2",
+      "name": "metatomic-torch",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "libmetatomic-torch"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "true"
+        }
+      ],
+      "type": "library",
+      "version": ">=0.1.15,<0.2"
+    },
+    {
+      "bom-ref": "pkg:generic/metatensor@unresolved",
+      "name": "metatensor",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "libmetatensor"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "true"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/metatensor-torch@>=0.10,<0.11",
+      "name": "metatensor-torch",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "libmetatensor-torch"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "true"
+        }
+      ],
+      "type": "library",
+      "version": ">=0.10,<0.11"
+    },
+    {
+      "bom-ref": "pkg:generic/xtb@unresolved",
+      "name": "xtb",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "xtb"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "true"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/Eigen@>=3.4,<3.5",
+      "name": "Eigen",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "eigen"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": ">=3.4,<3.5"
+    },
+    {
+      "bom-ref": "pkg:generic/libblas@unresolved",
+      "name": "libblas",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "libblas"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"win\"}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/libcblas@unresolved",
+      "name": "libcblas",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "libcblas"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"win\"}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/liblapack@unresolved",
+      "name": "liblapack",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "liblapack"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"win\"}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/liblapacke@unresolved",
+      "name": "liblapacke",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "liblapacke"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"win\"}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/quill@>=11.1.0,<12",
+      "name": "quill",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "quill"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": ">=11.1.0,<12"
+    },
+    {
+      "bom-ref": "pkg:generic/chemfiles-lib@>=0.10.4,<0.11",
+      "name": "chemfiles-lib",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "chemfiles-lib"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "host"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"osx\"}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": ">=0.10.4,<0.11"
+    },
+    {
+      "bom-ref": "pkg:generic/Highway@unresolved",
+      "name": "Highway",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "Highway"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "run"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/inih@unresolved",
+      "name": "inih",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "inih"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "run"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/nlohmann_json@unresolved",
+      "name": "nlohmann_json",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "nlohmann_json"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "run"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/Rust@unresolved",
+      "name": "Rust",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "Rust"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/cargo-c@unresolved",
+      "name": "cargo-c",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "cargo-c"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    },
+    {
+      "bom-ref": "pkg:generic/CapnProto@1.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fa02378ad522b318916b9ad928d1372fc9abd43dd1f4f0392e50450f5c87828f"
+        }
+      ],
+      "name": "CapnProto",
+      "properties": [
+        {
+          "name": "eb-stack:origin",
+          "value": "easybuild"
+        },
+        {
+          "name": "eb-stack:lifecycle",
+          "value": "pre-build-plan"
+        },
+        {
+          "name": "eb_stack:buildDependsOn",
+          "value": "pkg:generic/binutils@2.45"
+        }
+      ],
+      "purl": "pkg:generic/CapnProto@1.4.0",
+      "type": "application",
+      "version": "1.4.0"
+    },
+    {
+      "bom-ref": "pkg:generic/binutils@2.45",
+      "name": "binutils",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "binutils"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"always\"}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "2.45"
+    },
+    {
+      "bom-ref": "pkg:generic/quill@11.1.0",
+      "description": "Quill is a high-performance, cross-platform asynchronous logging library  designed for C++17 and onwards ",
+      "externalReferences": [
+        {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a4c41068ec51979e1c6d95ae9ab6efc09e654b9815dcb7a1b58b7a430a5cbd13"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/odygrd/quill/archive/refs/tags/v11.1.0.tar.gz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a4c41068ec51979e1c6d95ae9ab6efc09e654b9815dcb7a1b58b7a430a5cbd13"
+        }
+      ],
+      "name": "quill",
+      "properties": [
+        {
+          "name": "eb-stack:origin",
+          "value": "conda-forge"
+        },
+        {
+          "name": "eb-stack:lifecycle",
+          "value": "pre-build-plan"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "fix.patch sha256:0890d24573ade5cd0b1e86ee186022253e4596c16c588daf8bd68dc253544c72"
+        },
+        {
+          "name": "eb_stack:buildDependsOn",
+          "value": "pkg:generic/CMake@unresolved,pkg:generic/make@unresolved"
+        }
+      ],
+      "purl": "pkg:generic/quill@11.1.0",
+      "type": "application",
+      "version": "11.1.0"
+    },
+    {
+      "bom-ref": "pkg:generic/make@unresolved",
+      "name": "make",
+      "properties": [
+        {
+          "name": "eb-stack:upstream-name",
+          "value": "make"
+        },
+        {
+          "name": "eb-stack:roles",
+          "value": "build"
+        },
+        {
+          "name": "eb-stack:condition",
+          "value": "{\"op\":\"not\",\"args\":{\"op\":\"predicate\",\"args\":{\"kind\":\"platform\",\"name\":\"win\"}}}"
+        },
+        {
+          "name": "eb-stack:solver-excluded",
+          "value": "false"
+        }
+      ],
+      "type": "library",
+      "version": "unresolved"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:generic/Python@unresolved",
+        "pkg:generic/PyYAML@unresolved",
+        "pkg:generic/SciPy-bundle@unresolved",
+        "pkg:generic/xtb@unresolved",
+        "pkg:generic/quill@>=11.1.0,<12",
+        "pkg:generic/CapnProto@unresolved",
+        "pkg:generic/metatomic-torch@>=0.1.15,<0.2",
+        "pkg:generic/metatensor-torch@>=0.10,<0.11",
+        "pkg:generic/llvm-openmp@unresolved",
+        "pkg:generic/chemfiles-lib@>=0.10.4,<0.11",
+        "pkg:generic/Highway@unresolved",
+        "pkg:generic/inih@unresolved",
+        "pkg:generic/nlohmann_json@unresolved"
+      ],
+      "ref": "pkg:generic/eOn@3.7.1"
+    },
+    {
+      "ref": "pkg:generic/flang@>=21,<23"
+    },
+    {
+      "ref": "pkg:generic/cargo-bundle-licenses@unresolved"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/CMake@unresolved"
+    },
+    {
+      "ref": "pkg:generic/Ninja@unresolved"
+    },
+    {
+      "ref": "pkg:generic/Meson@unresolved"
+    },
+    {
+      "ref": "pkg:generic/pkgconf@unresolved"
+    },
+    {
+      "ref": "pkg:generic/patch@unresolved"
+    },
+    {
+      "ref": "pkg:generic/m2-patch@unresolved"
+    },
+    {
+      "ref": "pkg:generic/Python@unresolved"
+    },
+    {
+      "ref": "pkg:generic/CapnProto@unresolved"
+    },
+    {
+      "ref": "pkg:generic/llvm-openmp@unresolved"
+    },
+    {
+      "ref": "pkg:generic/SciPy-bundle@unresolved"
+    },
+    {
+      "ref": "pkg:generic/PyYAML@unresolved"
+    },
+    {
+      "ref": "pkg:generic/PyTorch@unresolved"
+    },
+    {
+      "ref": "pkg:generic/metatomic-torch@>=0.1.15,<0.2"
+    },
+    {
+      "ref": "pkg:generic/metatensor@unresolved"
+    },
+    {
+      "ref": "pkg:generic/metatensor-torch@>=0.10,<0.11"
+    },
+    {
+      "ref": "pkg:generic/xtb@unresolved"
+    },
+    {
+      "ref": "pkg:generic/Eigen@>=3.4,<3.5"
+    },
+    {
+      "ref": "pkg:generic/libblas@unresolved"
+    },
+    {
+      "ref": "pkg:generic/libcblas@unresolved"
+    },
+    {
+      "ref": "pkg:generic/liblapack@unresolved"
+    },
+    {
+      "ref": "pkg:generic/liblapacke@unresolved"
+    },
+    {
+      "ref": "pkg:generic/quill@>=11.1.0,<12"
+    },
+    {
+      "ref": "pkg:generic/chemfiles-lib@>=0.10.4,<0.11"
+    },
+    {
+      "ref": "pkg:generic/Highway@unresolved"
+    },
+    {
+      "ref": "pkg:generic/inih@unresolved"
+    },
+    {
+      "ref": "pkg:generic/nlohmann_json@unresolved"
+    },
+    {
+      "ref": "pkg:generic/Rust@unresolved"
+    },
+    {
+      "ref": "pkg:generic/cargo-c@unresolved"
+    },
+    {
+      "ref": "pkg:generic/CapnProto@1.4.0"
+    },
+    {
+      "ref": "pkg:generic/binutils@2.45"
+    },
+    {
+      "ref": "pkg:generic/quill@11.1.0"
+    },
+    {
+      "ref": "pkg:generic/make@unresolved"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "pkg:generic/eOn@3.7.1",
+      "description": "eOn models the evolution of atomic-scale systems over long time scales.",
+      "externalReferences": [
+        {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "69dc95c91631fb933c03cb1ff932d665ebb6a184592cc07770e18bbc0efd54b0"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/TheochemUI/eOn/archive/refs/tags/v3.7.1.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/rgpot",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "12bf508c774cd4ac6a0560b3c07e22398602eb958bd973004ea6d5425356b580"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/OmniPotentRPC/rgpot/archive/672aef430855036125c902ace024756d682e180a.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/readcon-core",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "6380f41ad4835f6c4ae76c791236804e8d71195ddbfe768d657bb4bdd126df1c"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/lode-org/readcon-core/archive/refs/tags/v0.20.0.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/minimage",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8cee6dc9c6a1fc0c37abed305623b82c32a9404a544446f18b00ff8b5efa8b9d"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/lode-org/minimage/archive/refs/tags/v0.1.4.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/linkcell",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "571208a328bff920ff3f1f297357d0843f1aac9461bb58e238ddaa895dacdfba"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/d-SEAMS/linkcell/archive/2e26b83c0c9bbc07d09eb056011dd8e2cec6f4a5.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/readcon-db",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "51e5eb59bfa31c80838bf2876afeef3e0151c9c178cb9c2dbed45e6f8c798697"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/lode-org/readcon-db/archive/refs/tags/v0.1.6.tar.gz"
+        },
+        {
+          "comment": "staged in package source directory subprojects/rginstanton",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "86870d0a8b28ec7fd3ec1228a1eb551cc5a9e744a6cec6d4d499ffa7701e1787"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://github.com/lode-org/rginstanton/archive/refs/tags/v0.1.0.tar.gz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "69dc95c91631fb933c03cb1ff932d665ebb6a184592cc07770e18bbc0efd54b0"
+        }
+      ],
+      "name": "eOn",
+      "properties": [
+        {
+          "name": "eb-stack:origin",
+          "value": "conda-forge"
+        },
+        {
+          "name": "eb-stack:lifecycle",
+          "value": "pre-build-plan"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_expand-subprojects.patch sha256:889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_tarball-version-test.patch sha256:ae4bc24d83cf1a92ef433df6ec68f2fb942d8cce467629c3bd6c84b38f6f05fa"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_install-rpath.patch sha256:2f34a7cf6d8b0b47483d81c77aed7e98ae8686b12461eaa856732f194ba4db55"
+        },
+        {
+          "name": "eb-stack:patch",
+          "value": "eOn-3.7.1_color-on-tty.patch sha256:d51d6a2e1054a356ed2c31796d92fcdc10e88d1ccd1b2556c4427e6ca93f0212"
+        },
+        {
+          "name": "eb_stack:buildDependsOn",
+          "value": "pkg:generic/flang@>=21,<23,pkg:generic/cargo-bundle-licenses@unresolved,pkg:generic/CMake@unresolved,pkg:generic/Ninja@unresolved,pkg:generic/Meson@unresolved,pkg:generic/pkgconf@unresolved,pkg:generic/patch@unresolved,pkg:generic/m2-patch@unresolved,pkg:generic/Python@unresolved,pkg:generic/CapnProto@unresolved,pkg:generic/llvm-openmp@unresolved,pkg:generic/SciPy-bundle@unresolved,pkg:generic/PyYAML@unresolved,pkg:generic/PyTorch@unresolved,pkg:generic/metatomic-torch@>=0.1.15,<0.2,pkg:generic/metatensor@unresolved,pkg:generic/metatensor-torch@>=0.10,<0.11,pkg:generic/xtb@unresolved,pkg:generic/Eigen@>=3.4,<3.5,pkg:generic/libblas@unresolved,pkg:generic/libcblas@unresolved,pkg:generic/liblapack@unresolved,pkg:generic/liblapacke@unresolved,pkg:generic/quill@>=11.1.0,<12,pkg:generic/chemfiles-lib@>=0.10.4,<0.11,pkg:generic/Rust@unresolved,pkg:generic/cargo-c@unresolved"
+        }
+      ],
+      "purl": "pkg:generic/eOn@3.7.1",
+      "type": "application",
+      "version": "3.7.1"
+    },
+    "properties": [
+      {
+        "name": "eb-stack:document-kind",
+        "value": "package-closure"
+      }
+    ]
+  },
+  "specVersion": "1.5",
+  "version": 1
+}

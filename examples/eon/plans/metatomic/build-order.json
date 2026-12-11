@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "recipes": [
+    "easyconfigs/c/CapnProto/CapnProto-1.4.0-GCCcore-15.2.0.eb",
+    "easyconfigs/m/metatensor/metatensor-0.2.7-foss-2026.1.eb",
+    "easyconfigs/m/metatensor-torch/metatensor-torch-0.10.9-foss-2026.1.eb",
+    "easyconfigs/m/metatomic-torch/metatomic-torch-0.1.20-foss-2026.1.eb",
+    "easyconfigs/q/quill/quill-11.1.0-foss-2026.1.eb",
+    "easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1-metatomic.eb"
+  ]
+}
