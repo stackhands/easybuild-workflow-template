@@ -17,20 +17,20 @@ Running `eb-local RECIPE.eb` directly is enough for an exploratory build. When a
 
 | Failure mode | Ad-hoc `sbatch` + `eb` script | `easybuild-workflow-template` |
 |---|---|---|
-| Overwriting a working environment | Rebuilds mutate the same prefix in place | Hashes recipe, local sources, `scripts/owned.sh`, `target`, and `eb_local_version` into `<install_root>/<sha256[:20]>` |
-| Wrong compute architecture | Builds quietly for whichever node Slurm picked | Exits `2` unless `EESSI_SOFTWARE_SUBDIR == target` and `eb-local --version == eb_local_version` |
-| False-positive smoke checks | Command resolves to a system or base EESSI binary | Resolves `realpath -e` and exits `1` if the executable lies outside the owned prefix |
-| Repeatability and receipts | Logs overwritten; no verified marker | Keeps `install.log`, `verify.log`, and `verified.txt` under `.work/<identity>/` |
+| Overwriting a working environment | Rebuilds mutate the same prefix in place | Hashes the recipe, local sources, robot recipes and patches, `target`, `eb_local_version` and the build procedure into `<install_root>/<sha256[:20]>` |
+| Wrong compute architecture | Builds quietly for whichever node Slurm picked | `eb-local --cpu-target <target>` builds natively on a node of the target and behind a CPU mask elsewhere; the workflow refuses an `eb-local` whose `--version` is not `eb_local_version` |
+| False-positive smoke checks | Command resolves to a system or base EESSI binary | Takes the module's environment from `eb-local dev --json`, resolves the command's real path and fails if it lies outside the owned prefix |
+| Repeatability and receipts | Logs overwritten; no verified marker | Keeps `install.log`, `verify.log`, `verified.txt` and the build output (`logs/<recipe>.stdout.log`, plus the EasyBuild logs of a failed build) under `.work/<identity>/` |
 
 ## Set up a workspace
 
 Create a repository from this template. Check it out on a filesystem accessible from your compute nodes. Set `install_root` to durable storage approved by your site.
 
-You need Bash, environment modules, an EESSI environment supported by your site, `eb-local`, and [Pixi](https://pixi.sh/). The committed Pixi lockfile supplies Python and Snakemake for the coordinator.
+You need an EESSI environment supported by your site and [Pixi](https://pixi.sh/). The committed Pixi lockfile supplies Python and Snakemake. `pixi run tools` downloads the stackhands tools pinned in `tools.yaml` (`eb-local`, `eb-stack`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-rebuild`) into `.tools/bin` (or `WORKFLOW_TOOLS`) and checks each against its SHA-256. It needs the network, so run it on a login node; jobs only read the tools. Every rule puts that directory first on `PATH`.
 
 ```bash
 pixi install --locked
-bash scripts/batteries.sh   # pinned eb-local, eb-stack and the other stackhands tools into .tools/bin
+pixi run tools
 cp config.yaml config.local.yaml
 ```
 
@@ -38,42 +38,39 @@ Edit `config.local.yaml`. It is ignored by Git so your site settings stay in you
 
 | Setting | How to choose it |
 | --- | --- |
-| `modules` | Full module names for the site's EESSI environment and `eb-local`, in load order. An empty list uses the job's existing environment. |
-| `target` | The value of `EESSI_SOFTWARE_SUBDIR` on your intended compute node after loading the environment. The workflow compares it with the actual allocation. |
-| `eb_local_version` | The version printed by `eb-local --version` in that environment. |
+| `target` | The EESSI CPU target to build for, such as `x86_64/amd/zen2` (the `EESSI_SOFTWARE_SUBDIR` of the nodes that will run the software). `eb-local` loads EESSI for it; the workflow loads no modules. |
+| `eb_local_version` | The `eb-local` version the workflow accepts; `tools.yaml` pins the same version. |
 | `install_root` | An owned directory under which the workflow creates distinct installation prefixes. |
-| `threads` | The maximum build parallelism. The Slurm allocation may cap this value. |
+| `threads` | The build parallelism, passed to `eb-local --max-parallel`. |
 
 ## Plan and run
 
 ```bash
-pixi run snakemake --profile profiles/slurm --configfile config.local.yaml --dry-run
-sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch
+pixi run build --dry-run
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 --wrap "pixi run build"
 # Also export a relocatable closure archive after smoke verification passes:
-sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch export_closure
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 --wrap "pixi run build all export_closure"
 ```
 
-Replace `YOUR_PARTITION` and add any account, memory, or node-local scratch options required by your site. Each run keeps `install.log`, `verify.log`, and `verified.txt` under `.work/<identity>/`. For the bundled example, `verified.txt` contains `Hello from the owned prefix`.
+`pixi run build` is `snakemake --configfile config.local.yaml --profile profiles/slurm` and runs every rule in the current process, on the cores it may use. Further Snakemake arguments and targets go after the task name. Replace `YOUR_PARTITION` and add any account, memory, or node-local scratch options required by your site. Each run keeps `install.log`, `verify.log`, and `verified.txt` under `.work/<identity>/`. For the bundled example, `verified.txt` contains `Hello from the owned prefix`.
 
-To keep nothing long-lived on a login node and give each build its own job, add a `slurm:` mapping (partition, runtime, constraint) to `config.local.yaml` and submit the one-core coordinator instead; Snakemake then calls `sbatch` for the build and the check:
+To keep nothing long-lived on a login node and give each build its own job, add a `slurm:` mapping (partition, runtime, constraint) to `config.local.yaml` and submit the one-core coordinator instead; with `profiles/submit`, Snakemake calls `sbatch` for the build and the check:
 
 ```bash
-sbatch --partition=YOUR_SERVICE_PARTITION --time=04:00:00 coordinator.sbatch
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=04:00:00 --wrap "pixi run submit"
 ```
 
-On a machine without Slurm, set `workstation: true` and run `pixi run snakemake --profile profiles/slurm --configfile config.local.yaml`.
-
-Inside an allocation on another scheduler, initialize the site's modules and run `./.pixi/envs/default/bin/snakemake --cores 2 --configfile config.local.yaml --rerun-incomplete`.
+On a machine without Slurm, set `workstation: true` and run `pixi run build`.
 
 ## Use your own recipe
 
 1. Set `recipe` to a checksummed EasyBuild recipe and `sources` to the local source and patch files under `source_dir` (or `[]` when EasyBuild fetches checksummed sources itself).
 2. Set `module` to the installed module name, `smoke_command` to the command and arguments, and `expected_output` to its exact standard output.
-3. Dry-run again, then submit. Append `--forcerun smoke` to re-run only the fresh-shell smoke check.
+3. Dry-run again, then submit. `pixi run build --forcerun smoke` re-runs only the smoke check.
 
-A recipe with dependencies EESSI lacks lists their directories under `robot_paths`; every recipe and patch below them is hashed into the prefix identity and handed to EasyBuild's robot. A variant is a second, small config file layered after the site settings: `WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml"`. `examples/eon/` is a complete case: eOn 3.7.1 and its dependencies ported from conda-forge with `eb-stack`, in two variants.
+A recipe with dependencies EESSI lacks lists their directories under `robot_paths`; every recipe and patch below them is hashed into the prefix identity and handed to EasyBuild's robot. A variant is a second, small config file layered after the site settings: `pixi run submit --configfile config.local.yaml examples/eon/metatomic.yaml`. `examples/eon/` is a complete case: eOn 3.7.1 and its dependencies ported from conda-forge with `eb-stack`, in two variants; `pixi run maintain eon_plan --config variant=core` regenerates its recipes.
 
-The committed example archive can be regenerated with `bash examples/make-source.sh` using GNU tar and gzip. If you change its contents, update the checksum in `recipes/workflow-hello-1.0.eb`.
+`pixi run maintain example_source` regenerates the committed example archive from `examples/payload/`, byte for byte the same whatever the umask, owner or clock. If you change its contents, update the checksum in `recipes/workflow-hello-1.0.eb`.
 
 ## Keep a stack of versions and variants
 
@@ -95,10 +92,11 @@ stack:
 ```
 
 ```bash
-export WORKFLOW_CONFIG="config.local.yaml stacks/mystack.yaml"
-pixi run snakemake stack_plan --profile profiles/slurm --configfile $WORKFLOW_CONFIG   # what would build, in order
-sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 run.sbatch stack   # build what is missing, check each module
-pixi run snakemake stack_status --quiet --profile profiles/slurm --configfile $WORKFLOW_CONFIG
+files="config.local.yaml stacks/mystack.yaml"
+pixi run build stack_plan --configfile $files   # what would build, in order
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 \
+    --wrap "pixi run build stack --configfile $files"   # build what is missing, check each module
+pixi run build stack_status --quiet --configfile $files
 ```
 
 `stack_status` prints:

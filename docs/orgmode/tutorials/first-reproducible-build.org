@@ -8,59 +8,69 @@ This tutorial walks from cloning the template to producing a verified receipt fo
 
 ** Prerequisites
 
-- Bash, environment modules, an EESSI environment, and [[site:eb-local:index][eb-local]] on your cluster or workstation.
+- An EESSI environment on your cluster or workstation.
 - [[https://pixi.sh/][Pixi]] to install the locked Python and Snakemake environment.
+- Network access from the machine where you set up the checkout, such as a login node, to download the pinned tools.
 - Write access to an owned install directory visible from compute nodes.
 
-** 1. Install the locked coordinator environment
+** 1. Install the locked environment and the pinned tools
 
-Clone your repository created from the template onto a filesystem visible to compute nodes, then install the locked Pixi environment and copy the example configuration:
+Clone your repository created from the template onto a filesystem visible to compute nodes, then install the locked Pixi environment, download the pinned tools, and copy the example configuration:
 
 #+begin_src bash
 pixi install --locked
+pixi run tools
 cp config.yaml config.local.yaml
 #+end_src
 
-=config.local.yaml= is listed in =.gitignore= so site-specific module names and paths stay out of Git history.
+=pixi run tools= downloads [[site:eb-local:index][eb-local]] and the other stackhands tools pinned in =tools.yaml= into =.tools/bin=, checking each against its SHA-256.
+Every rule of the workflow puts that directory first on =PATH=.
+=config.local.yaml= is listed in =.gitignore= so site-specific paths stay out of Git history.
 
-** 2. Record your target and site modules
+** 2. Record your target
 
-Check =EESSI_SOFTWARE_SUBDIR= and =eb-local --version= on the compute architecture you plan to use, then edit =config.local.yaml=:
+Find =EESSI_SOFTWARE_SUBDIR= on the compute architecture you plan to use, then edit =config.local.yaml=:
 
 #+begin_src yaml
-modules: [EESSI/2026.06, eb-local/3.6.0]
 target: "x86_64/amd/zen2"
 eb_local_version: "3.10.0"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 #+end_src
 
+=eb-local= loads EESSI for =target= itself, so the file names no modules.
+=eb_local_version= is the version =tools.yaml= pins; the workflow refuses any other =eb-local=.
+
 Keep the bundled =recipe=, =sources=, =module=, =smoke_command=, and =expected_output= fields unchanged for the first run.
 
 ** 3. Dry-run the Snakemake DAG
 
-Preview both rules (=install= and =smoke=) and confirm the computed prefix hash without submitting a job:
+Preview the rules (=install=, =smoke= and =all=) and confirm the computed prefix hash without submitting a job:
 
 #+begin_src bash
-pixi run snakemake --cores 2 --configfile config.local.yaml --dry-run
+pixi run build --dry-run
 #+end_src
 
-Snakemake prints the two planned rules and the exact =.work/<identity>/verified.txt= target path.
+Snakemake prints the planned rules and the exact =.work/<identity>/verified.txt= target path.
 
 ** 4. Run inside a Slurm allocation
 
-Submit =run.sbatch= on the matching partition:
+Submit the build on a partition:
 
 #+begin_src bash
-sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 --wrap "pixi run build"
 #+end_src
+
+=eb-local= builds natively on a node of =target= and behind a CPU mask on any other.
+On a workstation without Slurm, set =workstation: true= and run =pixi run build= instead.
 
 ** 5. Inspect the receipts
 
 When the job finishes, inspect the work directory under =.work/<identity>/=:
 
-- =install.log= holds the full =eb-local= installation output.
-- =verify.log= holds the fresh-shell module load and smoke command log.
+- =install.log= holds the output of the =eb-keep-logs= and =eb-local= installation command.
+- =logs/workflow-hello-1.0.stdout.log= holds the build output that =eb-keep-logs= kept; after a failed build the EasyBuild logs are kept beside it.
+- =verify.log= holds the =eb-local dev= and smoke command output.
 - =verified.txt= contains =Hello from the owned prefix=.
 
 Re-running Snakemake with the same inputs does nothing because =verified.txt= already exists.

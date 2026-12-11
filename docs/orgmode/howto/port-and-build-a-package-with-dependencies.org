@@ -12,20 +12,23 @@ Use the manual form to check what the tool does, or when you only need one step.
 
 #+begin_src bash
 pixi install --locked
-bash scripts/batteries.sh
+pixi run tools
 #+end_src
 
-/By hand:/ download each release binary of =eb-local=, =eb-stack=, =eessi-arch-guard=, =eb-keep-logs=, =eb-staged-rebuild= and =eb-pipeline=, compare it with the project's published checksum, and put it on =PATH=.
-The script does the same and keeps the versions and digests in the repository, where the next person finds them.
+/By hand:/ download each release binary of =eb-local=, =eb-stack=, =eessi-arch-guard=, =eb-keep-logs= and =eb-staged-rebuild=, compare it with the project's published checksum, and put it on =PATH=.
+=pixi run tools= does the same into =.tools/bin= and keeps the versions and digests in =tools.yaml=, where the next person finds them.
+It needs the network, so run it on a login node; every rule of the workflow puts that directory first on =PATH=.
 
 ** 2. Port the recipes
 
 #+begin_src bash
-examples/eon/plan.sh core
+pixi run maintain eon_plan --config variant=core
 #+end_src
 
-The script fetches the conda-forge recipes at pinned commits and the EasyBuild easyconfig tree at the release EESSI-extend uses, then runs =eb-stack package plan= with the files under =examples/eon/packages/= and =examples/eon/stacks/=.
-It writes =examples/eon/easyconfigs/= (the eOn recipe and the two dependencies EasyBuild has no recipe for) and =examples/eon/plans/core/= (build order, lock, planned SBOM).
+The rule fetches the conda-forge feedstocks at the commits pinned in =examples/eon/plan.yaml= and the EasyBuild easyconfig tree at the release pinned there, into =$EON_PLAN_CACHE= (default =~/.cache/eon-plan=, under =XDG_CACHE_HOME= when that is set).
+It then runs =eb-stack package plan= with the files under =examples/eon/packages/= and =examples/eon/stacks/=, and =eb-stack recipe check= on the eOn recipe it produced.
+It writes =examples/eon/easyconfigs/= (the eOn recipe and the two dependencies EasyBuild has no recipe for) and =examples/eon/plans/core/= (build order, locks, planned SBOM).
+The rule is not part of the build DAG, so regenerating the recipes never starts a build by itself.
 
 /By hand:/ translate =recipe.yaml= into an easyconfig yourself: seven sources with an =extract_cmd= each, seven checksums, about forty requirement lines mapped to EasyBuild names and to the versions that exist at this toolchain, and then two more easyconfigs for quill and CapnProto.
 
@@ -50,10 +53,10 @@ It writes no order file and no input hashes.
 ** 4. Build and check
 
 Site settings go in =config.local.yaml=; the package settings are =examples/eon/core.yaml=, layered after it.
+=eb-local= loads EESSI for =target= itself, so the file names no modules.
 
 #+begin_src yaml
 # config.local.yaml
-modules: [EESSI/2026.06]
 target: x86_64/amd/zen2
 install_root: /project/you/eessi-workflow-installs
 slurm:
@@ -63,12 +66,12 @@ slurm:
 #+end_src
 
 #+begin_src bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=05:00:00 \
+    --wrap "pixi run submit --configfile config.local.yaml examples/eon/core.yaml"
 #+end_src
 
 The coordinator is one core. Snakemake submits the build as its own job, then the check as another.
-The check loads the module in a fresh shell, requires =eonclient= to resolve inside the new prefix, and compares its output with =expected_output=.
+The check takes the module's environment from =eb-local dev --json=, requires =eonclient= to resolve inside the new prefix, and compares its output with =expected_output=.
 
 /By hand:/ a job script that creates =EESSI_USER_INSTALL=, loads EESSI-extend, and runs =eb RECIPE --robot=examples/eon/easyconfigs=.
 That builds the same software into one fixed prefix.
@@ -80,7 +83,7 @@ A rebuild after an edit overwrites it, nothing compares the node's CPU with the 
 Cancel the build jobs it submitted as well (=squeue --me= lists them), then clear the lock and submit again:
 
 #+begin_src bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" bash coordinator.sbatch --unlock
+pixi run submit --unlock --configfile config.local.yaml examples/eon/core.yaml
 #+end_src
 
 =--unlock= only removes the lock; run it when no other coordinator works in the same checkout.
@@ -89,9 +92,9 @@ A build that was interrupted is started again in the same prefix, and EasyBuild 
 ** 5. Add the variant
 
 #+begin_src bash
-examples/eon/plan.sh metatomic
-WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
+pixi run maintain eon_plan --config variant=metatomic
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=05:00:00 \
+    --wrap "pixi run submit --configfile config.local.yaml examples/eon/metatomic.yaml"
 #+end_src
 
 =packages/eon-metatomic.toml= keeps the metatomic dependencies that =eon-core.toml= leaves out, turns the Meson option on, and sets the =-metatomic= versionsuffix.
@@ -105,26 +108,28 @@ From then on the two eOn easyconfigs share their sources and checksums by duplic
 ** 6. Export, record and prove
 
 #+begin_src bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=01:00:00 \
+    --wrap "pixi run submit ledger --configfile config.local.yaml examples/eon/core.yaml"
 #+end_src
 
-With a =ledger:= mapping in =config.local.yaml=, the =ledger= rule exports the verified build as a relocatable closure, appends a record of it to an append-only signed log, writes the inclusion proof beside the archive, and verifies the archive against the proof.
+With a =ledger:= mapping in =config.local.yaml=, rule =export_closure= exports the verified build as a relocatable closure with a JSON receipt, and rule =ledger= records the archive in an append-only signed log, writes the inclusion proof beside the archive, and verifies the archive against the proof.
 
 /By hand:/
 
 #+begin_src bash
 eb-local closure export eOn/3.7.1-foss-2026.1 -o eon.tar.zst --json > eon.tar.zst.json
-# write record.json with the closure id and archive digest from that line
-eb-stack ledger append record.json --log ledger.jsonl --key ledger.pem --head-out head.json
-eb-stack ledger prove --log ledger.jsonl --record N --head head.json --public-key ledger.pub \
-    --out eon.tar.zst.ledger-proof.json
+eb-stack ledger ingest-closure --log ledger.jsonl --export eon.tar.zst.json \
+    --module eOn/3.7.1-foss-2026.1 --stack 2026.06 --target x86_64/amd/zen2 \
+    --actor YOUR_TEAM --location PREFIX --key ledger.pem --head-out ledger.jsonl.head.json \
+    --public-key ledger.pub --proof-out eon.tar.zst.ledger-proof.json
 eb-local closure verify eon.tar.zst --ledger-proof eon.tar.zst.ledger-proof.json --ledger-pubkey ledger.pub
 #+end_src
+
+Run the export with =EB_LOCAL_PREFIX= set to the build's prefix, as the rule does, and pass that prefix as =--location=.
 
 Without any of these tools the equivalent is =tar= of the prefix and a checksum file, which relocates nothing and proves nothing about when or by whom the archive was made.
 
 ** See also
 
-- [[file:../reference/configuration.org][Configuration]] for =robot_paths=, =slurm=, =ledger= and the layered config files.
+- [[file:../reference/configuration.org][Configuration]] for =robot_paths=, =slurm=, =ledger=, =publish= and the layered config files.
 - [[https://supersurf.rgoswami.me/][supersurf.rgoswami.me]] for the walkthrough of this example as a lesson.

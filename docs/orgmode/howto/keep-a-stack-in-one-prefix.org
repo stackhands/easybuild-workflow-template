@@ -63,16 +63,17 @@ stack:
 5. Show what a run would do, then run it:
 
 #+begin_src bash
-pixi run snakemake stack_plan --profile profiles/slurm --configfile config.local.yaml stacks/mystack.yaml
-sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 run.sbatch stack
+pixi run build stack_plan --configfile config.local.yaml stacks/mystack.yaml
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 \
+    --wrap "pixi run build stack --configfile config.local.yaml stacks/mystack.yaml"
 #+end_src
 
-   Set =WORKFLOW_CONFIG="config.local.yaml stacks/mystack.yaml"= for =run.sbatch=. =coordinator.sbatch stack= reads the same variable and submits each install and check as its own job.
+   The target comes before =--configfile=, which takes every word after it as a config file. =pixi run submit stack ...= under =sbatch --cpus-per-task=1= instead submits each install and check as its own job.
 
 6. Show what the stack holds:
 
 #+begin_src bash
-pixi run snakemake stack_status --quiet --profile profiles/slurm --configfile config.local.yaml stacks/mystack.yaml
+pixi run build stack_status --quiet --configfile config.local.yaml stacks/mystack.yaml
 #+end_src
 
 ** Add, change and drop entries

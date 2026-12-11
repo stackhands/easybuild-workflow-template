@@ -6,12 +6,13 @@
 
 ** Validation checks
 
-CI runs four checks on every push and pull request:
+CI runs these checks on every push to =main= and every pull request:
 
-1. =shellcheck scripts/owned.sh run.sbatch examples/make-source.sh examples/payload/bin/workflow-hello=.
-2. Source tarball SHA-256 verification and reproducibility across =umask 0022= and =umask 0077=.
-3. Stubbed =scripts/owned.sh install= and =smoke= execution, including verification that an executable outside the owned prefix is rejected.
-4. Locked Snakemake DAG dry-run (=pixi run snakemake --cores 2 --config target=x86_64/amd/zen2 --dry-run=).
+1. =shellcheck examples/payload/bin/workflow-hello=, the payload script.
+2. The example tarball matches the checksum in =recipes/workflow-hello-1.0.eb=, and =pixi run maintain --forcerun example_source example_source= reproduces it byte for byte under =umask 0022= and =umask 0077=.
+3. Dry-runs of =pixi run build= and of =pixi run submit= with a layered config file and an explicit target (=--configfile config.local.yaml examples/eon/core.yaml all=), with =target: x86_64/amd/zen2=.
+4. An end-to-end =pixi run build all export_closure= with the real pinned tools from =pixi run tools= and a stub =eb-local= that installs the payload instead of building it: it checks =verified.txt=, the closure archive and its receipt, and the build output that =eb-keep-logs= kept.
+5. A =smoke_command= that resolves outside the owned prefix (=[env]=) fails the run.
 
 ** Building the documentation
 

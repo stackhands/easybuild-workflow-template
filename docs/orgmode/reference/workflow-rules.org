@@ -1,24 +1,51 @@
-#+TITLE: Workflow rules and exit statuses
+#+TITLE: Workflow rules and failures
 #+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
 #+STARTUP: content
 
-* Workflow rules and exit statuses
+* Workflow rules and failures
 
-=Snakefile= defines the rules below, backed by =scripts/owned.sh=. Stack mode adds its own rules; see [[file:stack.org][Stack mode]].
+=Snakefile= defines the build rules and includes =tools.smk=, which installs the pinned tools they run.
+=maintain.smk= holds two maintenance rules that are not part of the build DAG.
+
+Every shell command of every rule starts with the tools directory (=.tools/bin=, or =WORKFLOW_TOOLS=) first on =PATH= and =set -o pipefail=.
+Every rule that runs a tool takes the tools stamp =<tools>/.pinned= as an input, so the tools are installed before any of them runs.
+=stack.smk= adds the stack-mode rules; see [[file:stack.org][Stack mode]].
 
 ** Snakemake rules
 
 | Rule | Inputs | Outputs | Log | Behavior |
 |------+--------+---------+-----+----------|
-| =all= | =.work/<identity>/verified.txt= | none | none | Default target requiring installation and smoke verification. |
-| =install= | =recipe=, =sources=, =scripts/owned.sh= | =<install_root>/<identity>/.workflow-installed= | =.work/<identity>/install.log= | Validates environment and runs =eb-local <recipe> --sourcepath=<source_dir> --max-parallel=<threads>= with =EB_LOCAL_PREFIX=<prefix>=. |
-| =smoke= | =<install_root>/<identity>/.workflow-installed=, =scripts/owned.sh= | =.work/<identity>/verified.txt= | =.work/<identity>/verify.log= | Evaluates =eb-local env=, loads =module=, verifies =realpath -e= of =smoke_command[0]= lies under =<prefix>/=, and compares stdout against =expected_output=. |
-| =export_closure= | =.work/<identity>/verified.txt=, =scripts/owned.sh= | =closure_output= (default =.work/<identity>/closure.tar.zst=) | =.work/<identity>/closure-export.log= | Runs =eb-local closure export <module> -o <output>= (plus =--sign <closure_sign_key>= when configured) after smoke verification passes. |
+| =all= | =.work/<identity>/verified.txt= | none | none | Default target requiring installation and smoke verification. Runs locally. |
+| =tools= | =tools.yaml= | =<tools>/.pinned= | none | Downloads each asset of =tools.yaml= for the machine's architecture from =base=, checks its SHA-256, and installs its executables into =<tools>=. Runs locally, because it needs the network; =pixi run tools= runs it alone. |
+| =install= | =recipe=, =sources=, every =.eb= and =.patch= below =robot_paths=, tools stamp | =<install_root>/<identity>/.workflow-installed= | =.work/<identity>/install.log= | Refuses an =eb-local= whose =--version= is not =eb_local_version=, then runs =eb-keep-logs run --name <recipe stem> --log-dir .work/<identity>/logs --tmp-logdir <prefix>/.eb-local/logs -- eb-local [--workstation] --cpu-target <target> <recipe> --sourcepath=<source_dir> --max-parallel=<threads> [--robot=<robot_paths>] [eb_options]= with =EB_LOCAL_PREFIX=<prefix>=. |
+| =smoke= | =<install_root>/<identity>/.workflow-installed=, tools stamp | =.work/<identity>/verified.txt= | =.work/<identity>/verify.log= | Takes the module's environment from =eb-local dev --json <module>=, looks up =smoke_command[0]= on that =PATH=, requires its real path to lie under =<prefix>/=, runs it with the remaining arguments, and compares stdout against =expected_output=. |
+| =export_closure= | =.work/<identity>/verified.txt=, tools stamp | =closure_output= (default =.work/<identity>/closure.tar.zst=) and =<closure_output>.json= | =.work/<identity>/closure-export.log= | Runs =eb-local closure export <module> -o <closure_output> [--sign <closure_sign_key>] --json= with =EB_LOCAL_PREFIX=<prefix>=; the JSON receipt names the closure id and archive digest. |
+| =ledger= | =closure_output=, =<closure_output>.json=, tools stamp | =<closure_output>.ledger-proof.json= | =.work/<identity>/ledger.log= | Runs =eb-stack ledger ingest-closure --log <log> --export <receipt> --module <module> --stack <stack> --target <target> --actor <actor> --location <prefix> --key <key> --head-out <log>.head.json --public-key <public_key> --proof-out <proof>=, then =eb-local closure verify <archive> --ledger-proof <proof> --ledger-pubkey <public_key>=. Requires =ledger.log=, =ledger.key=, =ledger.public_key= and =ledger.actor=. |
+| =publish= | =.work/<identity>/verified.txt=, =recipe=, robot recipes and patches, tools stamp | =.work/<identity>/published.json= | =.work/<identity>/publish.log= | Refuses a mismatched =eb-local=, then runs =eb-keep-logs run --name <recipe stem>.publish ... -- eb-local closure publish <module> --to <project> --target <target> --json --staged --verify --staged --build-dir <dir> [--staged --ledger-config <file>] -- <recipe> --parallel=<threads> [--robot=...] [eb_options]= with =EASYBUILD_TMPDIR=.work/<identity>/logs/publish-eb-tmp=. The build directory is =TMPDIR=, or =<project>/.build= when =TMPDIR= is unset. The first publication promotes the verified build; a later one rebuilds beside the live tree with =eb-staged-rebuild=. The output is the JSON report =eb-local= prints last. Requires =publish.project=. |
 
-** =scripts/owned.sh= exit statuses
+=eb-local= loads EESSI for =target= itself and consults =eessi-arch-guard=; the workflow loads no modules.
+It builds natively on a node of =target= and behind a CPU mask elsewhere, and audits the binaries it installed.
+=eb-keep-logs= writes the build output to =.work/<identity>/logs/<name>.stdout.log= and, when the build fails, keeps the EasyBuild logs there as well.
 
-| Exit status | Meaning |
-|-------------+---------|
-| =0= | Phase completed and wrote its receipt file. |
-| =1= | Smoke verification failed: executable not on =PATH=, resolved executable lies outside =<prefix>/=, or stdout did not equal =expected_output=. |
-| =2= | Environment guard failed: environment modules uninitialized, =EESSI_SOFTWARE_SUBDIR != target=, =eb-local --version != eb_local_version=, or unknown phase name. |
+** Maintenance rules
+
+=pixi run maintain <rule>= runs =maintain.smk=.
+
+| Rule | Inputs | Outputs | Behavior |
+|------+--------+---------+----------|
+| =example_source= | every file under =examples/payload/= | =sources/workflow-hello-1.0.tar.gz= | Writes the archive with Python's =tarfile=: names sorted, modification times =0=, owner =0=, modes =0755= for directories and executables and =0644= otherwise, gzip without a file name or time stamp. Prints its SHA-256. |
+| =eon_plan= | =examples/eon/plan.yaml=, =examples/eon/stacks/foss-2026.1.toml=, =examples/eon/packages/eon-<variant>.toml= | =examples/eon/plans/<variant>/= | Fetches the pinned feedstocks and EasyBuild easyconfigs into =$EON_PLAN_CACHE=, runs =eb-stack package plan= and =eb-stack recipe check=, and copies the easyconfigs to =examples/eon/easyconfigs/=. =--config variant=core= (the default) or =variant=metatomic=. |
+
+** Failures
+
+A failed check raises an error that names the cause, and Snakemake stops the run. The message and the rule's log say what failed.
+
+| Check | Rule | Failure |
+|-------+------+---------|
+| Configuration | any, when the =Snakefile= loads | =target= empty, containing whitespace or =..=, or absolute; =smoke_command= not a non-empty list of strings; =threads= below 1; a =sources= entry outside =source_dir=; a =robot_paths= entry that is not a directory or contains =:=; an unknown =slurm= key; =eb_options= not a list of strings; unknown keys in =publish= or =ledger=. |
+| Tool download | =tools= | An asset whose SHA-256 differs from =tools.yaml=, or no tool pinned for the machine's architecture. |
+| =eb-local= version | =install=, =publish= | =eb-local= not on =PATH=, or =eb-local --version= not =eb_local_version=. |
+| Smoke check | =smoke= | =eb-local dev= fails, =smoke_command[0]= is not on =PATH= after the module's environment is applied, its real path lies outside =<prefix>/=, it exits non-zero, or its stdout differs from =expected_output=. |
+| Missing settings | =ledger=, =publish= | =ledger.log=, =ledger.key=, =ledger.public_key= or =ledger.actor= unset; =publish.project= unset. |
+
+When =--cores= is below =threads= under an executor that submits jobs, the workflow prints a warning, because every build job then runs with that many threads.

@@ -23,168 +23,117 @@ jobs:
           persist-credentials: false
 
       - name: Lint shell scripts
-        run: shellcheck scripts/owned.sh scripts/batteries.sh run.sbatch coordinator.sbatch examples/eon/plan.sh examples/make-source.sh examples/hello-stack/make-sources.sh examples/payload/bin/workflow-hello
-
-      - name: Verify source tarball checksum and reproducible make-source.sh
-        run: |
-          set -euo pipefail
-          expected=$(sed -n "s/^checksums = \['\([0-9a-f]*\)'\]$/\1/p" recipes/workflow-hello-1.0.eb)
-          test -n "$expected"
-          printf '%s  %s\n' "$expected" sources/workflow-hello-1.0.tar.gz | sha256sum --check -
-          tmp1=$(mktemp -d)
-          tmp2=$(mktemp -d)
-          trap 'rm -rf "$tmp1" "$tmp2"' EXIT
-          cp -r examples sources "$tmp1/"
-          cp -r examples sources "$tmp2/"
-          (umask 0022 && bash "$tmp1/examples/make-source.sh")
-          (umask 0077 && bash "$tmp2/examples/make-source.sh")
-          cmp "$tmp1/sources/workflow-hello-1.0.tar.gz" "$tmp2/sources/workflow-hello-1.0.tar.gz"
-          tar -xzf "$tmp1/sources/workflow-hello-1.0.tar.gz" -C "$tmp1"
-          diff -ru examples/payload "$tmp1/workflow-hello-1.0"
-
-      - name: Smoke-test scripts/owned.sh with stubs
-        run: |
-          set -euo pipefail
-          tmp=$(mktemp -d)
-          trap 'rm -rf "$tmp"' EXIT
-          mkdir -p "$tmp/bin" "$tmp/prefix/bin"
-          cat > "$tmp/bin/eb-local" <<'STUB'
-          #!/bin/bash
-          set -euo pipefail
-          if [[ ${1:-} == --version ]]; then
-            echo "eb-local 3.10.0 (x86_64-linux-musl)"
-            exit 0
-          fi
-          if [[ ${1:-} == env ]]; then
-            printf 'export PATH="%s/bin:$PATH"\n' "$EB_LOCAL_PREFIX"
-            printf 'module() { :; }\n'
-            exit 0
-          fi
-          if [[ ${1:-} == closure && ${2:-} == export ]]; then
-            out=""
-            shift 2
-            while (( $# )); do
-              if [[ $1 == -o ]]; then
-                out=$2
-                shift 2
-              else
-                shift
-              fi
-            done
-            printf 'stub-closure:%s\n' "$EB_LOCAL_PREFIX" > "$out"
-            exit 0
-          fi
-          mkdir -p "$EB_LOCAL_PREFIX/bin"
-          cp examples/payload/bin/workflow-hello "$EB_LOCAL_PREFIX/bin/workflow-hello"
-          chmod +x "$EB_LOCAL_PREFIX/bin/workflow-hello"
-          STUB
-          chmod +x "$tmp/bin/eb-local"
-          export PATH="$tmp/bin:$PATH"
-          export EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2
-
-          bash scripts/owned.sh install "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
-            "$tmp/prefix/.workflow-installed" recipes/workflow-hello-1.0.eb sources 2 ""
-          test -f "$tmp/prefix/.workflow-installed"
-
-          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
-            "$tmp/verified.txt" workflow-hello/1.0 "Hello from the owned prefix" -- workflow-hello
-          grep -Fx "Hello from the owned prefix" "$tmp/verified.txt"
-
-          bash scripts/owned.sh export "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
-            "$tmp/closure.tar.zst" workflow-hello/1.0 --no-sign
-          test -s "$tmp/closure.tar.zst"
-
-          # Verify an executable outside the prefix is rejected.
-          if bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
-            "$tmp/bad.txt" workflow-hello/1.0 "ignored" -- env 2>"$tmp/err.txt"; then
-            echo "expected outside-prefix command to fail" >&2
-            exit 1
-          fi
-          grep -Fq "Executable is outside the owned prefix" "$tmp/err.txt"
-
-          # Verify missing `--` separator is rejected with exit 2.
-          rc=0
-          bash scripts/owned.sh smoke "$tmp/prefix" x86_64/amd/zen2 3.10.0 \
-            "$tmp/bad2.txt" workflow-hello/1.0 "ignored" workflow-hello 2>"$tmp/err2.txt" || rc=$?
-          test "$rc" -eq 2
+        run: shellcheck examples/payload/bin/workflow-hello
 
       - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
           cache: true
           locked: true
 
+      - name: Example tarballs are reproducible and match their recipes
+        run: |
+          set -euo pipefail
+          check() {
+            for v in 1.0 1.1 1.2; do
+              ec=recipes/workflow-hello-$v.eb
+              [[ -f $ec ]] || ec=examples/hello-stack/easyconfigs/workflow-hello-$v.eb
+              sum=$(sed -n "s/^checksums = \['\([0-9a-f]*\)'\]$/\1/p" "$ec")
+              test -n "$sum"
+              printf '%s  %s\n' "$sum" "sources/workflow-hello-$v.tar.gz" | sha256sum --check -
+            done
+          }
+          check
+          # Regenerating them gives the committed bytes whatever the umask.
+          for mask in 0022 0077; do
+            (umask "$mask" && pixi run maintain --forceall example_sources)
+            check
+          done
+
       - name: Dry-run and end-to-end Snakemake execution with stub eb-local
         run: |
           set -euo pipefail
-          pixi run snakemake --profile profiles/slurm --config target=x86_64/amd/zen2 --dry-run
+          printf 'target: x86_64/amd/zen2\n' > config.local.yaml
+          pixi run build --dry-run
           # Targets after the layered config files must stay targets.
-          printf 'modules: []\ntarget: x86_64/amd/zen2\n' > "$RUNNER_TEMP/site.yaml"
-          SNAKEMAKE_BIN=.pixi/envs/default/bin/snakemake \
-            WORKFLOW_CONFIG="$RUNNER_TEMP/site.yaml examples/eon/core.yaml" \
-            bash coordinator.sbatch all --dry-run
+          pixi run submit all --dry-run --configfile config.local.yaml examples/eon/core.yaml
           tmp=$(mktemp -d)
-          trap 'rm -rf "$tmp" .work' EXIT
-          mkdir -p "$tmp/bin" "$tmp/installs"
+          trap 'rm -rf "$tmp" .work config.local.yaml' EXIT
+          mkdir -p "$tmp/installs"
+          # The pinned tools, with eb-local replaced by a stub that installs
+          # the payload instead of building it on EESSI.
+          WORKFLOW_TOOLS="$tmp/bin" pixi run tools
           cat > "$tmp/bin/eb-local" <<'STUB'
           #!/bin/bash
           set -euo pipefail
-          if [[ ${1:-} == --version ]]; then
-            echo "eb-local 3.10.0 (x86_64-linux-musl)"
-            exit 0
-          fi
-          if [[ ${1:-} == env ]]; then
-            printf 'export PATH="%s/bin:$PATH"\n' "$EB_LOCAL_PREFIX"
-            printf 'module() { :; }\n'
-            exit 0
-          fi
-          if [[ ${1:-} == closure && ${2:-} == export ]]; then
-            out=""
-            shift 2
-            while (( $# )); do
-              if [[ $1 == -o ]]; then out=$2; shift 2; else shift; fi
-            done
-            printf 'stub-closure:%s\n' "$EB_LOCAL_PREFIX" > "$out"
-            exit 0
-          fi
+          version=$(sed -n 's/^eb_local_version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' config.yaml)
+          case ${1:-} in
+            --version) echo "eb-local $version (x86_64-linux-musl)"; exit 0 ;;
+            dev)
+              printf '{"schema_version":1,"kind":"dev","set":[{"name":"PATH","value":"%s/bin:%s"}],"unset":[]}\n' "$EB_LOCAL_PREFIX" "$PATH"
+              exit 0 ;;
+            closure)
+              out=""
+              shift 2
+              while (( $# )); do
+                if [[ $1 == -o ]]; then out=$2; shift 2; else shift; fi
+              done
+              printf 'stub-closure:%s\n' "$EB_LOCAL_PREFIX" > "$out"
+              printf '{"schema_version":1,"kind":"closure-export","closure_id":"%064d","archive_sha256":"%s","output":"%s","sig":null,"format":"tar.zst","module_count":1,"entry_count":1,"archive_bytes":1,"delta_skipped":0}\n' 0 "$(sha256sum "$out" | cut -d' ' -f1)" "$out"
+              exit 0 ;;
+          esac
+          [[ $1 == --cpu-target && $2 == x86_64/amd/zen2 ]] || { echo "expected --cpu-target x86_64/amd/zen2, got $*" >&2; exit 2; }
           mkdir -p "$EB_LOCAL_PREFIX/bin"
           cp examples/payload/bin/workflow-hello "$EB_LOCAL_PREFIX/bin/workflow-hello"
           chmod +x "$EB_LOCAL_PREFIX/bin/workflow-hello"
+          echo "stub build of $3"
           STUB
           chmod +x "$tmp/bin/eb-local"
-          export PATH="$tmp/bin:$PATH"
-          export EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2
+          export WORKFLOW_TOOLS="$tmp/bin"
 
-          pixi run snakemake --profile profiles/slurm \
-            all export_closure \
-            --config target=x86_64/amd/zen2 install_root="$tmp/installs"
+          pixi run build all export_closure --config install_root="$tmp/installs"
           grep -Fx "Hello from the owned prefix" .work/*/verified.txt
           test -s .work/*/closure.tar.zst
+          grep -q '"kind":"closure-export"' .work/*/closure.tar.zst.json
+          # eb-keep-logs kept the build's output under the workflow state.
+          grep -Fx "stub build of recipes/workflow-hello-1.0.eb" .work/*/logs/workflow-hello-1.0.stdout.log
+
+          # A command outside the owned prefix fails the smoke test.
+          rm .work/*/verified.txt
+          if pixi run build all --config install_root="$tmp/installs" 'smoke_command=[env]' 2>"$tmp/err.txt"; then
+            echo "expected a command outside the prefix to fail" >&2
+            exit 1
+          fi
+          grep -Fq "is outside the owned prefix" .work/*/verify.log "$tmp/err.txt"
 
       - name: Stack mode end-to-end with stub eb-local
         run: |
           set -euo pipefail
           tmp=$(mktemp -d)
-          trap 'rm -rf "$tmp" .work' EXIT
-          mkdir -p "$tmp/bin" "$tmp/ec"
+          trap 'rm -rf "$tmp" .work config.local.yaml' EXIT
+          printf 'target: x86_64/amd/zen2\n' > config.local.yaml
+          mkdir -p "$tmp/ec"
           cp recipes/workflow-hello-1.0.eb examples/hello-stack/easyconfigs/workflow-hello-1.1.eb \
             examples/hello-stack/easyconfigs/workflow-hello-1.2.eb "$tmp/ec/"
+          WORKFLOW_TOOLS="$tmp/bin" pixi run tools
           cat > "$tmp/bin/eb-local" <<'STUB'
           #!/bin/bash
           set -euo pipefail
-          if [[ ${1:-} == --version ]]; then echo "eb-local 3.10.0 (x86_64-linux-musl)"; exit 0; fi
-          if [[ ${1:-} == env ]]; then
-            printf 'export PATH="%s/bin:$PATH"\n' "$EB_LOCAL_PREFIX"
-            printf 'module() { :; }\n'
-            exit 0
-          fi
-          basename "$1" >> "$STUB_LOG"
+          version=$(sed -n 's/^eb_local_version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' config.yaml)
+          case ${1:-} in
+            --version) echo "eb-local $version (x86_64-linux-musl)"; exit 0 ;;
+            dev)
+              printf '{"schema_version":1,"kind":"dev","set":[{"name":"PATH","value":"%s/bin:%s"}],"unset":[]}\n' "$EB_LOCAL_PREFIX" "$PATH"
+              exit 0 ;;
+          esac
+          [[ $1 == --cpu-target && $2 == x86_64/amd/zen2 ]] || { echo "expected --cpu-target x86_64/amd/zen2, got $*" >&2; exit 2; }
+          basename "$3" >> "$STUB_LOG"
+          printf '%s\n' "$*" >> "$STUB_LOG.args"
           mkdir -p "$EB_LOCAL_PREFIX/bin"
           cp examples/payload/bin/workflow-hello "$EB_LOCAL_PREFIX/bin/workflow-hello"
           chmod +x "$EB_LOCAL_PREFIX/bin/workflow-hello"
           STUB
           chmod +x "$tmp/bin/eb-local"
           cat > "$tmp/stack.yaml" <<EOF
-          target: x86_64/amd/zen2
           stack:
             prefix: $tmp/prefix
             robot_paths: [$tmp/ec]
@@ -201,8 +150,8 @@ jobs:
                 sources: [sources/workflow-hello-1.2.tar.gz]
                 smoke: {command: [workflow-hello], expect_regex: "^Hello from"}
           EOF
-          export PATH="$tmp/bin:$PATH" EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2 STUB_LOG="$tmp/builds.log"
-          stack() { pixi run snakemake "$@" --profile profiles/slurm --cores 2 --configfile "$tmp/stack.yaml" 2>&1; }
+          export WORKFLOW_TOOLS="$tmp/bin" STUB_LOG="$tmp/builds.log"
+          stack() { pixi run build --cores 2 "$@" --configfile config.local.yaml "$tmp/stack.yaml" 2>&1; }
           : > "$STUB_LOG"
 
           stack --dry-run | grep -E '^stack_install +3$'
@@ -222,10 +171,15 @@ jobs:
           stack stack
           test "$(wc -l < "$STUB_LOG")" -eq 4
           test "$(tail -n 1 "$STUB_LOG")" = workflow-hello-1.1.eb
+          # The edited entry was rebuilt over its old module, and its old
+          # sentinel is gone.
+          tail -n 1 "$STUB_LOG.args" | grep -F -- --rebuild
+          test "$(ls "$tmp"/prefix/.stack/installed/workflow-hello-1.1.* | wc -l)" -eq 1
 
           stack stack_status --quiet | tee "$tmp/status.txt"
           test "$(grep -c -E ' installed +ok +no *$' "$tmp/status.txt")" -eq 3
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert len(r["entries"])==3, r' .work/stack-*/status.json
+          ls .work/stack-*/logs/hello-latest.*.stdout.log > /dev/null
 
           # An entry dropped from the manifest is reported, not removed.
           sed -i 's/\["1.0", "1.1"\]/["1.0"]/' "$tmp/stack.yaml"

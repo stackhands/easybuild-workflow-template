@@ -24,10 +24,10 @@ expected_output: mytool 2.4.0
 4. Preview the new prefix identity and rule graph:
 
 #+begin_src bash
-pixi run snakemake --cores 2 --configfile config.local.yaml --dry-run
+pixi run build --dry-run
 #+end_src
 
-5. Submit the job. The smoke rule loads =module= in a fresh =eb-local env= shell, checks that =mytool= resolves strictly inside the owned prefix, and verifies exact standard output against =expected_output=.
+5. Submit the job. The smoke rule loads the module in the environment =eb-local dev --json= reports, checks that =mytool= resolves strictly inside the owned prefix, and verifies exact standard output against =expected_output=.
 
 ** See also
 

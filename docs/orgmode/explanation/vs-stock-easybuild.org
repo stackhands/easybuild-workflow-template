@@ -5,7 +5,7 @@
 * Why easybuild-workflow-template over manual EasyBuild job scripts
 
 EasyBuild and [[site:eb-local:index][eb-local]] already handle compiling and installing a recipe on top of EESSI.
-What they leave to each research team is turning a build into a repeatable artifact: tying the installed prefix to the exact inputs, checking the runtime target before compilation starts, and proving that the installed executable loads in a fresh shell.
+What they leave to each research team is turning a build into a repeatable artifact: tying the installed prefix to the exact inputs, checking the runtime target before compilation starts, and proving that the installed executable runs from the module environment.
 
 ** When running ~eb-local~ directly is enough
 

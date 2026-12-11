@@ -15,15 +15,15 @@
          <p class="sh-hero-sub">Content-addressed Snakemake template for reproducible EasyBuild user prefixes on EESSI</p>
        </div>
      </div>
-     <p class="sh-hero-tagline">Hash the easyconfig, local sources, target CPU architecture, and <code>eb-local</code> version into a 20-character prefix identity, install with <code>eb-local</code> inside a Slurm job, and verify the installed binary resolves strictly inside that prefix.</p>
+     <p class="sh-hero-tagline">Hash the easyconfig, local sources, target CPU architecture, and <code>eb-local</code> version into a 20-character prefix identity, install with <code>eb-local</code> for that CPU target, and verify the installed binary resolves strictly inside that prefix.</p>
      <div class="sh-hero-pills">
        <span>Snakemake 8.25</span>
        <span>Pixi locked</span>
        <span>SHA-256 prefix identity</span>
        <span>Target &amp; version guard</span>
-       <span>Fresh-shell smoke test</span>
+       <span>Owned-prefix smoke test</span>
      </div>
-     <p class="sh-hero-flow">config.local.yaml + recipe + sources  ->  sha256[:20] prefix  ->  eb-local install  ->  fresh-shell smoke receipt</p>
+     <p class="sh-hero-flow">config.local.yaml + recipe + sources  ->  sha256[:20] prefix  ->  eb-local install  ->  smoke receipt</p>
    </div>
 #+end_export
 
@@ -31,9 +31,10 @@ easybuild-workflow-template wraps [[site:eb-local:index][eb-local]] in a locked 
 
 #+begin_src bash
 pixi install --locked
-cp config.yaml config.local.yaml                      # set target, modules, install_root
-pixi run snakemake --cores 2 --configfile config.local.yaml --dry-run
-sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch
+pixi run tools                                        # pinned stackhands tools into .tools/bin
+cp config.yaml config.local.yaml                      # set target, install_root
+pixi run build --dry-run
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 --wrap "pixi run build"
 #+end_src
 
 ** Why easybuild-workflow-template over manual EasyBuild job scripts
@@ -43,10 +44,10 @@ When a lab needs repeatable builds tied to a paper, pipeline, or CI check, ad-ho
 
 | Failure mode | Ad-hoc =sbatch= + =eb= / unversioned =EESSI_USER_INSTALL= | ~easybuild-workflow-template~ |
 |--------------+-----------------------------------------------------------+-------------------------------|
-| Overwriting a working environment | Rebuilding a tweaked recipe mutates the same prefix in place | Computes a 20-hex SHA-256 identity from recipe, local sources, =scripts/owned.sh=, =target=, and =eb_local_version=, installing into =<install_root>/<identity>= |
-| Silent CPU architecture mismatch | A job queued on the wrong partition builds for the wrong =EESSI_SOFTWARE_SUBDIR= | =scripts/owned.sh= checks =EESSI_SOFTWARE_SUBDIR == target= and =eb-local --version == eb_local_version= before building (exits =2= on mismatch) |
-| Smoke test accidentally running a system binary | =command --version= succeeds against a system or EESSI executable even if the user module failed | Resolves =realpath -e= of =smoke_command= and exits =1= if the binary lies outside the owned prefix |
-| No audit trail of logs and verification | Slurm stdout gets overwritten; unclear whether an install passed runtime checks | Keeps =install.log=, =verify.log=, and =verified.txt= under =.work/<identity>/= and skips already-verified prefixes automatically |
+| Overwriting a working environment | Rebuilding a tweaked recipe mutates the same prefix in place | Computes a 20-hex SHA-256 identity from recipe, local sources, robot recipes and patches, =target=, =eb_local_version= and the build procedure, installing into =<install_root>/<identity>= |
+| Silent CPU architecture mismatch | A job queued on the wrong partition builds for the wrong =EESSI_SOFTWARE_SUBDIR= | =eb-local --cpu-target <target>= builds natively on a node of the target and behind a CPU mask elsewhere; the workflow refuses an =eb-local= whose =--version= is not =eb_local_version= |
+| Smoke test accidentally running a system binary | =command --version= succeeds against a system or EESSI executable even if the user module failed | Takes the module's environment from =eb-local dev --json=, resolves the real path of =smoke_command= and fails if the binary lies outside the owned prefix |
+| No audit trail of logs and verification | Slurm stdout gets overwritten; unclear whether an install passed runtime checks | Keeps =install.log=, =verify.log=, =verified.txt= and the build output under =.work/<identity>/= and skips already-verified prefixes automatically |
 
 Read [[file:explanation/vs-stock-easybuild.org][Why easybuild-workflow-template over manual EasyBuild job scripts]] for the full comparison.
 
@@ -59,11 +60,11 @@ Read [[file:explanation/vs-stock-easybuild.org][Why easybuild-workflow-template 
 | Swap in your own easyconfig, local patches, and smoke check | [[file:howto/add-your-own-recipe.org][Add your own recipe]] |
 | Re-run smoke checks or regenerate the example tarball | [[file:howto/verify-and-rerun.org][Verify and re-run]] |
 | Understand how the 20-character prefix hash works | [[file:explanation/content-addressed-prefixes.org][Content-addressed prefixes]] |
-| Look up every =config.yaml= key, Snakemake rule, and exit code | [[file:reference/configuration.org][Configuration]], [[file:reference/workflow-rules.org][Workflow rules]] |
+| Look up every =config.yaml= key and Snakemake rule | [[file:reference/configuration.org][Configuration]], [[file:reference/workflow-rules.org][Workflow rules]] |
 
 ** Documentation map
 
-These pages follow Diátaxis: tutorials for learning, how-to guides for specific tasks, explanation for design and trade-offs, and reference for exact settings, rules, and exit codes.
+These pages follow Diátaxis: tutorials for learning, how-to guides for specific tasks, explanation for design and trade-offs, and reference for exact settings and rules.
 
 #+begin_export rst
 .. grid:: 1 1 2 2
@@ -81,7 +82,7 @@ These pages follow Diátaxis: tutorials for learning, how-to guides for specific
       :link-type: doc
       :class-card: sd-shadow-sm
 
-      **Solve one task.** Submit on Slurm or another scheduler, switch to your own recipe and patches, and force fresh smoke checks.
+      **Solve one task.** Submit on Slurm or run on a workstation, switch to your own recipe and patches, and force fresh smoke checks.
 
    .. grid-item-card:: Explanation
       :link: explanation/index
@@ -95,14 +96,14 @@ These pages follow Diátaxis: tutorials for learning, how-to guides for specific
       :link-type: doc
       :class-card: sd-shadow-sm
 
-      **Look up exact contracts.** Every ``config.yaml`` key, Snakemake rule, ``scripts/owned.sh`` phase, and exit status.
+      **Look up exact contracts.** Every ``config.yaml`` key, Snakemake rule, and the checks that fail a run.
 #+end_export
 
 ** How easybuild-workflow-template fits in stackhands
 
-- [[site:eb-local:index][eb-local]] performs the node-local EasyBuild install and produces the activation script (=eb-local env=) used by the smoke rule.
+- [[site:eb-local:index][eb-local]] loads EESSI for the target, performs the EasyBuild install, audits the installed binaries, and gives the module's environment (=eb-local dev --json=) to the smoke rule.
 - [[https://eb-stack.rgoswami.me/][eb-stack]] generates checksummed easyconfigs from conda-forge, Spack, PyPI, CRAN, and Cargo that drop straight into =recipes/=.
-- [[site:eessi-arch-guard:index][eessi-arch-guard]] keeps inherited login environments from leaking the wrong =EESSI_SOFTWARE_SUBDIR= into compute jobs.
+- [[site:eessi-arch-guard:index][eessi-arch-guard]], which =eb-local= consults, keeps inherited login environments from leaking the wrong =EESSI_SOFTWARE_SUBDIR= into compute jobs.
 - [[https://supersurf.rgoswami.me/][supersurf.rgoswami.me]] covers the full ~stackhands~ workflow alongside EasyBuild and EESSI.
 
 #+begin_export rst
