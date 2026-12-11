@@ -4,7 +4,7 @@
 
 * Reference
 
-Exact specifications for configuration keys, Snakemake rules, worker script phases, and exit statuses.
+Exact specifications for configuration keys, Snakemake rules, pinned tools, and how a rule fails.
 
 #+begin_export rst
 .. toctree::

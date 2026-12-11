@@ -32,8 +32,7 @@ if stack:
         }
 
     def _eb_options(wildcards):
-        entry = _entry(wildcards, "hash")
-        options = (["--workstation"] if workstation else []) + entry.eb_options
+        options = list(_entry(wildcards, "hash").eb_options)
         if not stack.serial:
             # Where installs may overlap, a second run waits for EasyBuild's
             # lock on a shared dependency instead of failing at once.
@@ -41,9 +40,11 @@ if stack:
         return options
 
     rule stack_install:
+        # The same build as rule install: eb-local --cpu-target under
+        # eb-keep-logs run, into the stack's prefix.
         input:
             unpack(_install_inputs),
-            worker="scripts/owned.sh",
+            tools=tools_stamp,
         output:
             str(stack.prefix / ".stack" / "installed" / "{eid}.{ehash}")
         log:
@@ -53,24 +54,33 @@ if stack:
             eb_prefix=1 if stack.serial else 0,
             **job_resources
         params:
-            modules=modules,
-            target=target,
-            helper=str(config["eb_local_version"]),
             prefix=str(stack.prefix),
-            source_dir=str(source_dir),
             recipe=lambda w: _entry(w, "hash").build_name,
-            robot=lambda w: arg(":".join(_entry(w, "hash").robot)),
+            robot=lambda w: _entry(w, "hash").robot,
             eb_options=_eb_options,
             logdir=str(stack_work.resolve() / "logs"),
-        shell:
-            "WORKFLOW_LOGDIR={params.logdir:q} bash {input.worker:q} install {params.prefix:q} {params.target:q} {params.helper:q} "
-            "{output:q} {params.recipe:q} {params.source_dir:q} {threads} {params.robot} "
-            "{params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
+        run:
+            sentinel = Path(output[0])
+            # An older sentinel of the same entry means its recipe or inputs
+            # changed: EasyBuild would otherwise skip the module it finds.
+            older = [p for p in sentinel.parent.glob(f"{wildcards.eid}.*") if p != sentinel]
+            options = list(params.eb_options)
+            if older and not {"--rebuild", "--force", "-f"} & set(options):
+                options.append("--rebuild")
+            eb_local_build(prefix=params.prefix, recipe=params.recipe,
+                name=f"{wildcards.eid}.{wildcards.ehash}", logdir=params.logdir,
+                robot=params.robot, options=options, log=log[0])
+            sentinel.parent.mkdir(parents=True, exist_ok=True)
+            sentinel.write_text(f"{params.prefix}\n")
+            for p in older:
+                p.unlink(missing_ok=True)
 
     rule stack_smoke:
+        # The same check as rule smoke, with expect_regex for a match
+        # anywhere in the output.
         input:
             installed=lambda w: str(stack.installed_path(_entry(w, "smoke_hash"))),
-            worker="scripts/owned.sh",
+            tools=tools_stamp,
         output:
             str(stack.prefix / ".stack" / "verified" / "{eid}.{ehash}")
         log:
@@ -78,17 +88,17 @@ if stack:
         resources:
             **job_resources
         params:
-            modules=modules,
-            target=target,
-            helper=str(config["eb_local_version"]),
             prefix=str(stack.prefix),
             application=lambda w: _entry(w, "smoke_hash").module,
-            command=lambda w: _entry(w, "smoke_hash").smoke["command"],
-            expected=lambda w: arg(_entry(w, "smoke_hash").smoke.get("expect", _entry(w, "smoke_hash").smoke.get("expect_regex"))),
-            mode=lambda w: "regex" if "expect_regex" in _entry(w, "smoke_hash").smoke else "exact",
-        shell:
-            "WORKFLOW_SMOKE_MODE={params.mode:q} bash {input.worker:q} smoke {params.prefix:q} {params.target:q} {params.helper:q} "
-            "{output:q} {params.application:q} {params.expected} {params.modules:q} -- {params.command:q} > {log:q} 2>&1"
+            smoke=lambda w: _entry(w, "smoke_hash").smoke,
+        run:
+            smoke = params.smoke
+            regex = "expect_regex" in smoke
+            got = smoke_check(prefix=params.prefix, module=params.application,
+                command=smoke["command"], expected=smoke["expect_regex" if regex else "expect"],
+                regex=regex, log=log[0])
+            Path(output[0]).parent.mkdir(parents=True, exist_ok=True)
+            Path(output[0]).write_text(got + "\n")
 
     rule stack:
         input:

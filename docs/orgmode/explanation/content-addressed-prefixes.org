@@ -12,13 +12,16 @@ Every build produced by =Snakefile= lands in its own directory under =install_ro
 
 where =<identity>= is the first 20 hexadecimal characters of the SHA-256 digest of a canonical sorted JSON document containing:
 
-1. Five configuration values from =config.yaml= / =config.local.yaml=: =modules=, =target=, =eb_local_version=, =source_dir= and =module=, and, when set, =robot_paths=, =eb_options= and =workstation=.
-2. The full SHA-256 byte digests of the recipe file (=recipe=), every local source or patch listed in =sources=, every =.eb= and =.patch= file below each =robot_paths= directory, and =scripts/owned.sh=.
+1. Four configuration values from =config.yaml= / =config.local.yaml=: =target=, =eb_local_version=, =source_dir= and =module=, and, when set, =robot_paths=, =eb_options= and =workstation=.
+2. A fixed =procedure= string naming how the build runs (=eb-local --cpu-target=, =eb-keep-logs run=), so a change to the build procedure moves every prefix.
+3. The full SHA-256 byte digests of the recipe file (=recipe=), every local source or patch listed in =sources=, and every =.eb= and =.patch= file below each =robot_paths= directory.
 
 =smoke_command= and =expected_output= are not part of it.
 They decide the check, not what is installed: rule =smoke= takes them as parameters, Snakemake reruns the check when they change, and the prefix stays.
 That is how a first build can run with a placeholder =expected_output= and get the real one after.
 =threads= is not part of it either: the number of cores that build a package does not change what is installed, so moving the builds to a bigger node keeps the prefix.
+Neither are =install_root=, the =slurm=, =ledger= and =publish= mappings, =closure_output= or =closure_sign_key=.
+The retired =modules= key is not read; the workflow prints a warning when it is set, because =eb-local= loads EESSI for the target itself.
 
 Every recipe below =robot_paths= counts, whether or not the root's dependency closure uses it, so a repository that keeps the recipes of several packages in one tree rebuilds all of them when any one changes.
 Keep each package's recipes in their own directory when that matters.
@@ -27,10 +30,10 @@ Keep each package's recipes in their own directory when that matters.
 
 - *No silent overwrite.* Changing a compiler flag in the easyconfig, swapping a patch tarball, bumping =eb_local_version=, or targeting another CPU microarchitecture produces a new =<identity>= and a separate prefix. Previously verified environments stay untouched for jobs still referencing them.
 - *Safe path containment.* Before hashing, =Snakefile= verifies every entry in =sources= resolves inside =source_dir=, preventing accidental references to untracked paths outside the workspace.
-- *Strict smoke-test boundary.* During rule =smoke=, =scripts/owned.sh= resolves =realpath -e= on the first element of =smoke_command= and rejects any path outside =<install_root>/<identity>/= with exit status =1=. A smoke check can never pass by accidentally executing a binary from =/usr/bin= or EESSI's base layer.
-- *Receipts beside logs.* Snakemake stores =install.log=, =verify.log=, and =verified.txt= under =.work/<identity>/=, while =<install_root>/<identity>/.workflow-installed= marks completed installation.
+- *Strict smoke-test boundary.* During rule =smoke=, the workflow takes the module's environment from =eb-local dev --json=, looks up the first element of =smoke_command= on that =PATH=, resolves its real path, and fails the run if it lies outside =<install_root>/<identity>/=. A smoke check can never pass by accidentally executing a binary from =/usr/bin= or EESSI's base layer.
+- *Receipts beside logs.* Snakemake stores =install.log=, =verify.log=, =verified.txt= and the build output kept by =eb-keep-logs= (=logs/=) under =.work/<identity>/=, while =<install_root>/<identity>/.workflow-installed= marks completed installation.
 
 ** See also
 
-- [[file:../reference/workflow-rules.org][Workflow rules]] for the exact shell commands invoked by =install= and =smoke=.
+- [[file:../reference/workflow-rules.org][Workflow rules]] for the exact commands invoked by =install=, =smoke= and the later rules.
 - [[file:../reference/configuration.org][Configuration]] for every hashed key.

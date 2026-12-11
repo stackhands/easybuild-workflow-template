@@ -52,8 +52,8 @@ Naming follows EasyBuild: recipe =NAME-VERSION-TOOLCHAIN[SUFFIX].eb=, module =NA
 
 | Rule | Wildcards | Output | Behavior |
 |------+-----------+--------+----------|
-| =stack_install= | =eid=, =ehash= | =<prefix>/.stack/installed/<id>.<hash>= | Runs =scripts/owned.sh install= for one entry. Inputs: its recipe, sources, the robot files, and the sentinels of its =needs=. Log =.work/stack-<n>/<id>.<hash>.install.log=. |
-| =stack_smoke= | =eid=, =ehash= | =<prefix>/.stack/verified/<id>.<hash>= | Runs =scripts/owned.sh smoke= for one entry after its install sentinel exists. |
+| =stack_install= | =eid=, =ehash= | =<prefix>/.stack/installed/<id>.<hash>= | Builds one entry as rule =install= does: =eb-local --cpu-target= under =eb-keep-logs run --name <id>.<hash>=, with =--rebuild= added when an older sentinel of the same entry exists, whose sentinels it removes after the build. Inputs: its recipe, sources, the robot files, and the sentinels of its =needs=. Log =.work/stack-<n>/<id>.<hash>.install.log=. |
+| =stack_smoke= | =eid=, =ehash= | =<prefix>/.stack/verified/<id>.<hash>= | Checks one entry as rule =smoke= does, after its install sentinel exists: =expect= is the exact output, =expect_regex= a Python regular expression searched for in it. |
 | =stack= | none | none | Installs and checks every entry. The default target in stack mode (=all= requests the same files). |
 | =stack_status= | none | =.work/stack-<n>/status.txt=, =status.json= | Prints the table below and writes both files. Reads the prefix; builds nothing. |
 | =stack_plan= | none | none | Prints the builds and checks a run would start, in order. Executes nothing. |
@@ -62,7 +62,7 @@ Naming follows EasyBuild: recipe =NAME-VERSION-TOOLCHAIN[SUFFIX].eb=, module =NA
 
 ** Entry hash
 
-The hash has 16 hex digits. It covers the module, the recipe file (or its name when the robot supplies it), the patches and recipes under the robot paths, the =sources=, the options, =target=, =eb_local_version=, =modules=, =workstation=, =scripts/owned.sh=, and the hashes of the =needs=.
+The hash has 16 hex digits. It covers the module, the recipe file (or its name when the robot supplies it), the patches and recipes under the robot paths, the =sources=, the options, =target=, =eb_local_version=, =workstation=, the build procedure, and the hashes of the =needs=.
 
 The recipes of other entries in the same directory stay out of it. Editing one recipe rebuilds that entry and its dependents. A patch or a dependency recipe under a shared robot directory rebuilds every entry that sees the directory; give an entry its own =robot_paths= to narrow that.
 
@@ -86,12 +86,12 @@ Sentinels of earlier hashes stay in the prefix. =stack_status= treats an entry a
 
 | Where | Command |
 |-------+---------|
-| One batch job | =sbatch ... run.sbatch stack= with =WORKFLOW_CONFIG= naming the site file and the stack file |
-| Coordinator that submits | =sbatch ... coordinator.sbatch stack=; each install and check becomes a job with the =slurm= resources |
-| No Slurm | =workstation: true= and =pixi run snakemake stack --profile profiles/slurm --configfile ...= |
+| One batch job | =sbatch ... --wrap "pixi run build stack --configfile config.local.yaml STACK.yaml"= |
+| Coordinator that submits | =sbatch --cpus-per-task=1 ... --wrap "pixi run submit stack --configfile config.local.yaml STACK.yaml"=; each install and check becomes a job with the =slurm= resources |
+| No Slurm | =workstation: true= and =pixi run build stack --configfile config.local.yaml STACK.yaml= |
 
 Snakemake prints its own messages on standard error; =--quiet= leaves the status table and the plan.
 
-** Smoke mode in =scripts/owned.sh=
+** Logs
 
-=WORKFLOW_SMOKE_MODE=regex= makes the =smoke= phase match its expected argument as an extended regular expression anywhere in the output. The default is the exact comparison.
+Each build's output is =.work/stack-<n>/logs/<id>.<hash>.stdout.log=; when a build fails, =eb-keep-logs= keeps its EasyBuild logs beside it.

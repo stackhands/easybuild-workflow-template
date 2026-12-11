@@ -1,6 +1,6 @@
 # Variant layer for eOn with the metatomic interface (PyTorch, metatensor,
 # metatensor-torch, metatomic-torch).
-# Use after the site settings: WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml"
+# Use after the site settings: pixi run build --configfile config.local.yaml examples/eon/metatomic.yaml
 recipe: examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1-metatomic.eb
 robot_paths:
   - examples/eon/easyconfigs

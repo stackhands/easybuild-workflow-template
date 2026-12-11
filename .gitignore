@@ -256,3 +256,6 @@ nohup.out
 /docs/build/
 /docs/source/*.rst
 /docs/source/**/*.rst
+
+# Snakemake marks a directory output with this file.
+.snakemake_timestamp

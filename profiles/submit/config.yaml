@@ -1,8 +1,8 @@
 # Snakemake submits each build and check as its own Slurm job.
 # Run it from a login node; partition, time and constraints come from the
 # `slurm:` mapping in config.local.yaml.
-# Usage:
-#   pixi run snakemake --profile profiles/submit --configfile config.local.yaml
+# Usage, as a one-core coordinator job that stays up for the whole run:
+#   sbatch --partition=P --cpus-per-task=1 --time=T --wrap "pixi run submit [targets...]"
 executor: slurm
 jobs: 1
 # Snakemake gives every job --cores equal to this process's CPU count when

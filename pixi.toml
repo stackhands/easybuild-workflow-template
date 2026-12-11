@@ -8,6 +8,17 @@ python = "3.12.*"
 snakemake-minimal = "==8.25.5"
 snakemake-executor-plugin-slurm = "*"
 
+[tasks]
+# The pinned stackhands tools of tools.yaml; run where the network is.
+tools = "snakemake --snakefile tools.smk --cores 1"
+# Inside a Slurm allocation (sbatch --wrap "pixi run build ..."), or on a
+# workstation: every rule runs here, on the cores this process may use.
+build = "snakemake --configfile config.local.yaml --profile profiles/slurm"
+# The coordinator: Snakemake submits each build and check as its own job.
+submit = "snakemake --configfile config.local.yaml --profile profiles/submit"
+# The example tarball and the eOn recipes, which this repository keeps.
+maintain = "snakemake --snakefile maintain.smk --cores 1"
+
 [feature.docs]
 platforms = ["linux-64"]
 

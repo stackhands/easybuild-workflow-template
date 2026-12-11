@@ -1,8 +1,10 @@
 # Snakemake profile for shared HPC filesystems and Slurm allocations.
-# Usage:
-#   pixi run snakemake --profile profiles/slurm --configfile config.local.yaml
+# Usage, inside an allocation or on a workstation:
+#   pixi run build [targets...]
+#   sbatch --partition=P --cpus-per-task=N --time=T --wrap "pixi run build"
 rerun-incomplete: true
 printshellcmds: true
 keep-going: false
 latency-wait: 60
-cores: 2
+# The cores this process may use: the allocation, or the machine.
+cores: all

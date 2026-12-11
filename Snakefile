@@ -1,6 +1,11 @@
 from hashlib import file_digest, sha256
+from snakemake.exceptions import WorkflowError
 import json
+import os
+import re
 import shlex
+import shutil
+import subprocess
 from pathlib import Path
 import sys
 
@@ -12,9 +17,8 @@ if not target:
 if any(ch.isspace() for ch in target) or ".." in Path(target).parts or target.startswith("/"):
     raise ValueError(f"Invalid target value: {target!r}")
 
-modules = config["modules"]
-if not isinstance(modules, list) or not all(isinstance(m, str) and m for m in modules):
-    raise ValueError("modules must be a list of non-empty module names.")
+if config.get("modules"):
+    print("warning: modules is not used: eb-local loads EESSI for the target itself.", file=sys.stderr)
 
 smoke_command = config["smoke_command"]
 if not isinstance(smoke_command, list) or not smoke_command or not all(isinstance(c, str) and c for c in smoke_command):
@@ -84,16 +88,90 @@ def _sha256_file(path_str: str) -> str:
         return file_digest(fh, "sha256").hexdigest()
 
 
-# Snakemake's {x:q} drops an empty string from the command line instead of
-# quoting it, and every positional argument of owned.sh after it moves one
-# place left. Values that may be empty are quoted here and used without :q.
-def arg(value):
-    return shlex.quote(str(value))
+def words(args):
+    """One shell word per argument, empty ones included."""
+    return " ".join(shlex.quote(str(a)) for a in args)
+
+
+# The pinned stackhands tools from tools.smk (pixi run tools) come first on PATH in
+# every job; without them, the tools of the login environment are used.
+include: "tools.smk"
+shell.prefix(f"export PATH={shlex.quote(str(tools_dir))}:\"$PATH\"; set -o pipefail; ")
+
+
+def tool_env():
+    env = dict(os.environ)
+    env["PATH"] = f"{tools_dir}:{env.get('PATH', '')}"
+    return env
+
+
+def check_eb_local():
+    """Refuse an eb-local other than the version config.yaml pins."""
+    want = str(config["eb_local_version"])
+    exe = shutil.which("eb-local", path=tool_env()["PATH"])
+    if exe is None:
+        raise WorkflowError("eb-local is not on PATH; run pixi run tools.")
+    line = subprocess.run([exe, "--version"], capture_output=True, text=True, check=True).stdout.split()
+    if line[:1] != ["eb-local"] or line[1:2] != [want]:
+        raise WorkflowError(f"Expected eb-local {want}; {exe} is {' '.join(line[:2]) or 'unknown'}.")
+
+
+def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log):
+    """Build recipe into prefix for the target under eb-keep-logs run.
+
+    eb-local builds natively on a node of the target and behind a CPU mask
+    elsewhere, and audits what it installed. eb-keep-logs keeps the output in
+    logdir/<name>.stdout.log and, when the build fails, its EasyBuild logs.
+    """
+    check_eb_local()
+    build = (["--workstation"] if workstation else []) + ["--cpu-target", target, recipe,
+        f"--sourcepath={source_dir}", f"--max-parallel={threads}"]
+    if robot:
+        build.append("--robot=" + ":".join(robot))
+    command = words(["eb-keep-logs", "run", "--name", name, "--log-dir", logdir,
+        "--tmp-logdir", f"{prefix}/.eb-local/logs", "--", "eb-local", *build, *options])
+    shell("EB_LOCAL_PREFIX={prefix:q} {command} > {log:q} 2>&1")
+
+
+def smoke_check(*, prefix, module, command, expected, regex=False, log):
+    """Run command in module's environment; return its output.
+
+    eb-local dev --json gives the environment the module loads in. The
+    command must resolve inside prefix, and its output must equal expected,
+    or with regex, contain a match for it.
+    """
+    env = tool_env()
+    env["EB_LOCAL_PREFIX"] = str(prefix)
+    with open(log, "w") as out:
+        change = subprocess.run(["eb-local", "dev", "--json", module], env=env,
+            capture_output=True, text=True)
+        out.write(change.stderr)
+        if change.returncode:
+            raise WorkflowError(f"eb-local dev {module} failed; see {log}")
+        doc = json.loads(change.stdout)
+        for var in doc["set"]:
+            env[var["name"]] = var["value"]
+        for name in doc["unset"]:
+            env.pop(name, None)
+        exe = shutil.which(command[0], path=env.get("PATH", ""))
+        if exe is None:
+            raise WorkflowError(f"{command[0]} is not on PATH after loading {module}")
+        if not Path(exe).resolve().is_relative_to(Path(prefix)):
+            raise WorkflowError(f"{exe} is outside the owned prefix {prefix}")
+        ran = subprocess.run([str(Path(exe).resolve()), *command[1:]], env=env,
+            capture_output=True, text=True)
+        out.write(ran.stdout + ran.stderr)
+    got = ran.stdout.rstrip("\n")
+    ok = re.search(expected, got) is not None if regex else got == expected
+    if ran.returncode or not ok:
+        how = "does not match" if regex else "is not"
+        raise WorkflowError(f"Smoke-test output (status {ran.returncode}) {how} {expected!r}:\n{got}")
+    return got
 
 
 settings = {
     key: config[key]
-    for key in ("modules", "target", "eb_local_version", "source_dir", "module")
+    for key in ("target", "eb_local_version", "source_dir", "module")
 }
 # smoke_command and expected_output decide the check, not what is installed:
 # they are parameters of rule smoke, which Snakemake reruns when they change,
@@ -101,6 +179,9 @@ settings = {
 # same: how many cores build a package does not change what is installed, so
 # moving to a bigger node reuses the prefix.
 settings["target"] = target
+# How a build is run is part of what it installs.
+procedure = "eb-local --cpu-target, eb-keep-logs run"
+settings["procedure"] = procedure
 if robot_paths:
     settings["robot_paths"] = robot_paths
 if eb_options:
@@ -109,7 +190,7 @@ if workstation:
     settings["workstation"] = True
 settings["files"] = {
     Path(name).as_posix(): _sha256_file(name)
-    for name in sorted({recipe, *sources, *robot_files, "scripts/owned.sh"})
+    for name in sorted({recipe, *sources, *robot_files})
 }
 identity = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:20]
 prefix = Path(config["install_root"]).expanduser().resolve() / identity
@@ -121,8 +202,8 @@ publish = config.get("publish") or {}
 if not isinstance(publish, dict) or set(publish) - {"project", "ledger_config"}:
     raise ValueError("publish must be a mapping with project and, optionally, ledger_config.")
 ledger = config.get("ledger") or {}
-if not isinstance(ledger, dict) or set(ledger) - {"log", "key", "public_key", "actor"}:
-    raise ValueError("ledger must be a mapping with log, key, public_key and actor.")
+if not isinstance(ledger, dict) or set(ledger) - {"log", "key", "public_key", "actor", "stack"}:
+    raise ValueError("ledger must be a mapping with log, key, public_key, actor and, optionally, stack.")
 
 
 # Stack mode: a `stack:` mapping builds several recipes into one shared prefix
@@ -136,8 +217,8 @@ if config.get("stack"):
         config["stack"],
         target=target,
         workstation=workstation,
-        site_modules=modules,
         helper=str(config["eb_local_version"]),
+        procedure=procedure,
         source_dir=source_dir,
         base_robot=[str(Path(r).resolve()) for r in robot_paths],
         base_options=eb_options,
@@ -169,7 +250,7 @@ rule install:
         recipe=recipe,
         sources=sources,
         robot=robot_files,
-        worker="scripts/owned.sh",
+        tools=tools_stamp,
     output:
         installed
     log:
@@ -178,24 +259,20 @@ rule install:
     resources:
         **job_resources
     params:
-        modules=modules,
-        target=target,
-        helper=str(config["eb_local_version"]),
         prefix=str(prefix),
-        source_dir=str(source_dir),
-        robot=arg(":".join(str(Path(r).resolve()) for r in robot_paths)),
-        eb_options=(["--workstation"] if workstation else []) + eb_options,
+        name=Path(recipe).stem,
         logdir=str(Path(work).resolve() / "logs"),
-    shell:
-        "WORKFLOW_LOGDIR={params.logdir:q} bash {input.worker:q} install {params.prefix:q} {params.target:q} {params.helper:q} "
-        "{output:q} {input.recipe:q} {params.source_dir:q} {threads} {params.robot} "
-        "{params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
+    run:
+        eb_local_build(prefix=params.prefix, recipe=input.recipe, name=params.name,
+            logdir=params.logdir, robot=[str(Path(r).resolve()) for r in robot_paths],
+            options=eb_options, log=log[0])
+        Path(output[0]).write_text(f"{prefix}\n")
 
 
 rule smoke:
     input:
         installed,
-        worker="scripts/owned.sh",
+        tools=tools_stamp,
     output:
         f"{work}/verified.txt"
     log:
@@ -203,104 +280,122 @@ rule smoke:
     resources:
         **job_resources
     params:
-        modules=modules,
-        target=target,
-        helper=str(config["eb_local_version"]),
-        prefix=str(prefix),
         application=config["module"],
         command=smoke_command,
-        expected=arg(config["expected_output"]),
-    shell:
-        "bash {input.worker:q} smoke {params.prefix:q} {params.target:q} {params.helper:q} "
-        "{output:q} {params.application:q} {params.expected} {params.modules:q} -- {params.command:q} > {log:q} 2>&1"
+        expected=str(config["expected_output"]),
+    run:
+        got = smoke_check(prefix=prefix, module=params.application, command=params.command,
+            expected=params.expected, log=log[0])
+        Path(output[0]).write_text(got + "\n")
 
 
 rule export_closure:
+    # The receipt eb-local prints names the closure id and archive digest
+    # the ledger records.
     input:
         f"{work}/verified.txt",
-        worker="scripts/owned.sh",
+        tools=tools_stamp,
     output:
-        closure_output
+        closure_output,
+        f"{closure_output}.json",
     log:
         f"{work}/closure-export.log"
     resources:
         **job_resources
     params:
-        modules=modules,
-        target=target,
-        helper=str(config["eb_local_version"]),
         prefix=str(prefix),
         application=config["module"],
-        sign_arg=f"--sign={closure_sign_key}" if closure_sign_key else "--no-sign",
+        sign=words(["--sign", closure_sign_key] if closure_sign_key else []),
     shell:
-        "bash {input.worker:q} export {params.prefix:q} {params.target:q} {params.helper:q} "
-        "{output:q} {params.application:q} {params.sign_arg:q} {params.modules:q} > {log:q} 2>&1"
+        "EB_LOCAL_PREFIX={params.prefix:q} eb-local closure export {params.application:q} "
+        "-o {output[0]:q} {params.sign} --json > {output[1]:q} 2> {log:q}"
 
 
 rule ledger:
+    # One call records the archive in the signed RFC 9162 log and writes its
+    # inclusion proof; a second checks the archive against that proof, as a
+    # receiver would. Both read only files, so no stack is loaded.
     input:
-        closure_output,
-        worker="scripts/owned.sh",
+        archive=closure_output,
+        receipt=f"{closure_output}.json",
+        tools=tools_stamp,
     output:
         f"{closure_output}.ledger-proof.json"
     log:
         f"{work}/ledger.log"
-    resources:
-        **job_resources
     params:
-        modules=modules,
-        target=target,
-        helper=str(config["eb_local_version"]),
-        prefix=str(prefix),
         application=config["module"],
+        stack=str(ledger.get("stack") or "2026.06"),
+        target=target,
+        prefix=str(prefix),
         log=str(Path(str(ledger.get("log", ""))).expanduser()),
+        head=str(Path(str(ledger.get("log", ""))).expanduser()) + ".head.json",
         key=str(Path(str(ledger.get("key", ""))).expanduser()),
         public_key=str(Path(str(ledger.get("public_key", ""))).expanduser()),
-        actor=arg(ledger.get("actor", "")),
+        actor=str(ledger.get("actor", "")),
     run:
         if not all(ledger.get(k) for k in ("log", "key", "public_key", "actor")):
             raise ValueError("Set ledger.log, ledger.key, ledger.public_key and ledger.actor to use the ledger rule.")
         shell(
-            "bash {input.worker:q} ledger {params.prefix:q} {params.target:q} {params.helper:q} "
-            "{output:q} {params.application:q} {input[0]:q} {params.log:q} {params.key:q} "
-            "{params.public_key:q} {params.actor} {params.modules:q} > {log:q} 2>&1"
+            "( eb-stack ledger ingest-closure --log {params.log:q} --export {input.receipt:q} "
+            "--module {params.application:q} --stack {params.stack:q} --target {params.target:q} "
+            "--actor {params.actor:q} --location {params.prefix:q} --key {params.key:q} "
+            "--head-out {params.head:q} --public-key {params.public_key:q} --proof-out {output:q} "
+            "&& eb-local closure verify {input.archive:q} "
+            "--ledger-proof {output:q} --ledger-pubkey {params.public_key:q} ) > {log:q} 2>&1"
         )
 
 
 rule publish:
+    # eb-local promotes the verified build when the project lacks the
+    # module, and otherwise rebuilds it beside the live tree with
+    # eb-staged-rebuild, which exchanges the trees; eb-keep-logs keeps the
+    # output and, on failure, the EasyBuild logs.
     input:
         f"{work}/verified.txt",
         recipe=recipe,
         robot=robot_files,
-        worker="scripts/owned.sh",
+        tools=tools_stamp,
     output:
-        f"{work}/published.txt"
+        f"{work}/published.json"
     log:
         f"{work}/publish.log"
     threads: threads
     resources:
         **job_resources
     params:
-        modules=modules,
-        target=target,
-        helper=str(config["eb_local_version"]),
         prefix=str(prefix),
         application=config["module"],
+        name=Path(recipe).stem + ".publish",
+        logdir=str(Path(work).resolve() / "logs"),
         # eb-staged-rebuild refuses a state root under any symlink, and sites
         # often reach shared storage through one (/project -> /gpfs/...).
         project=str(Path(str(publish["project"])).expanduser().resolve()) if publish.get("project") else "",
-        robot=arg(":".join(str(Path(r).resolve()) for r in robot_paths)),
-        ledger_config=arg(Path(str(publish["ledger_config"])).expanduser() if publish.get("ledger_config") else ""),
-        eb_options=eb_options,
-        logdir=str(Path(work).resolve() / "logs"),
     run:
         if not publish.get("project"):
             raise ValueError("Set publish.project to the shared tree to use the publish rule.")
+        check_eb_local()
+        Path(params.project).mkdir(parents=True, exist_ok=True)
+        staged = ["--verify", "--build-dir", os.environ.get("TMPDIR") or f"{params.project}/.build"]
+        if publish.get("ledger_config"):
+            staged += ["--ledger-config", str(Path(str(publish["ledger_config"])).expanduser())]
+        options = [w for s in staged for w in ("--staged", s)]
+        rebuild = [input.recipe, f"--parallel={threads}"]
+        if robot_paths:
+            rebuild.append("--robot=" + ":".join(str(Path(r).resolve()) for r in robot_paths))
+        rebuild += eb_options
+        options, rebuild = words(options), words(rebuild)
+        ebtmp = Path(params.logdir) / "publish-eb-tmp"
+        ebtmp.mkdir(parents=True, exist_ok=True)
         shell(
-            "WORKFLOW_LOGDIR={params.logdir:q} bash {input.worker:q} publish {params.prefix:q} {params.target:q} {params.helper:q} "
-            "{output:q} {params.application:q} {input.recipe:q} {params.project:q} {params.robot} "
-            "{threads} {params.ledger_config} {params.modules:q} -- {params.eb_options:q} > {log:q} 2>&1"
+            "EB_LOCAL_PREFIX={params.prefix:q} EASYBUILD_TMPDIR={ebtmp:q} "
+            "eb-keep-logs run --name {params.name:q} --log-dir {params.logdir:q} --tmp-logdir {ebtmp:q} "
+            "-- eb-local closure publish {params.application:q} --to {params.project:q} --target {target:q} "
+            "--json {options} -- {rebuild} > {log:q} 2>&1"
         )
+        # The last line of the log is eb-local's JSON report of the route it took.
+        report = Path(log[0]).read_text().rstrip("\n").rsplit("\n", 1)[-1]
+        Path(output[0]).write_text(json.dumps(json.loads(report)) + "\n")
 
 
 include: "stack.smk"

@@ -6,20 +6,26 @@
 
 ** Re-run the smoke check without rebuilding
 
-Append =--forcerun smoke= so Snakemake keeps the installed prefix and runs the fresh-shell module load and binary-path verification again:
+Append =--forcerun smoke= so Snakemake keeps the installed prefix and runs the module environment and binary-path verification again:
 
 #+begin_src bash
-sbatch --partition=YOUR_PARTITION --cpus-per-task=2 run.sbatch --forcerun smoke
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 --wrap "pixi run build --forcerun smoke"
 #+end_src
+
+Inside an allocation or on a workstation, run =pixi run build --forcerun smoke= directly.
 
 ** Regenerate the example source tarball
 
-If you modify files under =examples/payload/=, rebuild the deterministic archive with GNU =tar= and =gzip=:
+If you modify files under =examples/payload/=, rebuild the deterministic archive:
 
 #+begin_src bash
-bash examples/make-source.sh
-sha256sum sources/workflow-hello-1.0.tar.gz
+pixi run maintain example_source
 #+end_src
+
+The rule writes the archive with GNU =tar= from a copy of the payload with fixed modes: names sorted, modification times =0=, owner =0=, modes =0755= for directories, =0744= for the program and =0644= otherwise, and gzip without a file name or time stamp.
+It prints the archive's SHA-256.
+The rule is not part of the build DAG: a build never regenerates the archive, and an archive with different bytes gives a new prefix identity on the next build.
+Snakemake runs the rule when a payload file is newer than the archive; =pixi run maintain --forcerun example_source example_source= runs it regardless.
 
 Update the =checksums= entry in =recipes/workflow-hello-1.0.eb= with the new SHA-256 digest.
 CI checks both checksum agreement and reproducibility across differing =umask= settings.
