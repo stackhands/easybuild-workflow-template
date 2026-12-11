@@ -171,7 +171,7 @@ jobs:
           cat > "$tmp/bin/eb-local" <<'STUB'
           #!/bin/bash
           set -euo pipefail
-          if [[ ${1:-} == --version ]]; then echo "eb-local 3.8.3 (x86_64-linux-musl)"; exit 0; fi
+          if [[ ${1:-} == --version ]]; then echo "eb-local 3.10.0 (x86_64-linux-musl)"; exit 0; fi
           if [[ ${1:-} == env ]]; then
             printf 'export PATH="%s/bin:$PATH"\n' "$EB_LOCAL_PREFIX"
             printf 'module() { :; }\n'
