@@ -33,7 +33,7 @@ Find =EESSI_SOFTWARE_SUBDIR= on the compute architecture you plan to use, then e
 
 #+begin_src yaml
 target: "x86_64/amd/zen2"
-eb_local_version: "3.11.1"
+eb_local_version: "3.12.0"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 #+end_src
