@@ -3,13 +3,13 @@
 # that runs Snakemake, which needs the network; jobs only read them.
 base: https://github.com/stackhands
 tools:
-  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.11.1/eb-local-3.11.1-x86_64-linux-musl, sha256: 21871030212c0c086c5eb9354295f4bacd279fe38c026a87192b8f4209abb1b4}
-  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.11.1/eb-local-3.11.1-aarch64-linux-musl, sha256: 46e796cacc08bbe1840d52c9718b9fa40c2a017176e0af7ef8bce70ca0bf89b3}
+  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.12.0/eb-local-3.12.0-x86_64-linux-musl, sha256: 272941dbb81d8d7cc3f5d7c70bd1ea9ac3798a36fcca95443e4393c0a37ad3af}
+  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.12.0/eb-local-3.12.0-aarch64-linux-musl, sha256: a8263d0f3757964cd6eeff043d56e2c5f6dc119da7c3c4d082cffb8623ddf0e2}
   - {tool: eessi-arch-guard, arch: x86_64, asset: eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-x86_64-linux-musl, sha256: b71a92e7bebbd2c80067c4651dc98187b8286165c2f461652d8a1e9be9ecbfe9}
   - {tool: eessi-arch-guard, arch: aarch64, asset: eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-aarch64-linux-musl, sha256: b0d79cec4c609674ecfe25690832dc3d9422a1dddf652e99c1f5eabb09befd59}
   - {tool: eb-keep-logs, arch: x86_64, asset: eb-keep-logs/releases/download/v0.5.0/eb-keep-logs-0.5.0-x86_64-linux-musl, sha256: cd97722c7a9298d9ba014647f30af91e90b22756dc66eb84c4b738cfb1dd6911}
   - {tool: eb-keep-logs, arch: aarch64, asset: eb-keep-logs/releases/download/v0.5.0/eb-keep-logs-0.5.0-aarch64-linux-musl, sha256: be0b6d591aa90b1c25b6cedaa83f93076aa72b17fad6573a651aa56a993536ba}
-  - {tool: eb-staged-rebuild, arch: x86_64, asset: eb-staged-rebuild/releases/download/v3.3.0/eb-staged-rebuild-3.3.0-x86_64-linux-musl, sha256: 649869de76019c15632d4f045d673d1b36d489705c084e72f49ab83dd094f01b}
-  - {tool: eb-staged-rebuild, arch: aarch64, asset: eb-staged-rebuild/releases/download/v3.3.0/eb-staged-rebuild-3.3.0-aarch64-linux-musl, sha256: a88e320a3f4d91d0816af544f3f108ac3d7737aa4cdc3b8c09d883c7feaff668}
+  - {tool: eb-staged-rebuild, arch: x86_64, asset: eb-staged-rebuild/releases/download/v3.3.1/eb-staged-rebuild-3.3.1-x86_64-linux-musl, sha256: efe524908816b6717ec7c1889717a673476aedb9198af3a573d8632e6aee6292}
+  - {tool: eb-staged-rebuild, arch: aarch64, asset: eb-staged-rebuild/releases/download/v3.3.1/eb-staged-rebuild-3.3.1-aarch64-linux-musl, sha256: a478947c92f2523b3bbdab60c372cd3af2642d2a739844af299406ccef300d29}
   - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.14.0/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: 17a94b56f7d4fc8ebc54c3299364e0262b2bfbf20929900035e1b29b4932c00a}
   - {tool: eb-stack, arch: aarch64, asset: eb-stack/releases/download/v0.14.0/eb_stack-aarch64-unknown-linux-musl.tar.xz, sha256: 35080e8b57f362bb80a88c1430f728aa37ab313591099a7d19333a99f6a64c4a}
