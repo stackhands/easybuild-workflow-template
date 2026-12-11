@@ -7,8 +7,8 @@ tools:
   - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.10.0/eb-local-3.10.0-aarch64-linux-musl, sha256: 8046b9b22e7eedd4d503416386d86d9cdf22e29751fc1f544db400905576347d}
   - {tool: eessi-arch-guard, arch: x86_64, asset: eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-x86_64-linux-musl, sha256: b71a92e7bebbd2c80067c4651dc98187b8286165c2f461652d8a1e9be9ecbfe9}
   - {tool: eessi-arch-guard, arch: aarch64, asset: eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-aarch64-linux-musl, sha256: b0d79cec4c609674ecfe25690832dc3d9422a1dddf652e99c1f5eabb09befd59}
-  - {tool: eb-keep-logs, arch: x86_64, asset: eb-keep-logs/releases/download/v0.4.2/eb-keep-logs-0.4.2-x86_64-linux-musl, sha256: 8439d67c2bbd82249d5b1f84e44b1fbacb8af1508f7c66c0ba6aebe1c0d49b92}
-  - {tool: eb-keep-logs, arch: aarch64, asset: eb-keep-logs/releases/download/v0.4.2/eb-keep-logs-0.4.2-aarch64-linux-musl, sha256: a65d0070c4da86ce5bcc8f22e5ac9a70a861b4cd86d240af0fdb58db170e3be1}
+  - {tool: eb-keep-logs, arch: x86_64, asset: eb-keep-logs/releases/download/v0.5.0/eb-keep-logs-0.5.0-x86_64-linux-musl, sha256: cd97722c7a9298d9ba014647f30af91e90b22756dc66eb84c4b738cfb1dd6911}
+  - {tool: eb-keep-logs, arch: aarch64, asset: eb-keep-logs/releases/download/v0.5.0/eb-keep-logs-0.5.0-aarch64-linux-musl, sha256: be0b6d591aa90b1c25b6cedaa83f93076aa72b17fad6573a651aa56a993536ba}
   - {tool: eb-staged-rebuild, arch: x86_64, asset: eb-staged-rebuild/releases/download/v3.1.1/eb-staged-rebuild-3.1.1-x86_64-linux-musl, sha256: 91b7f3a0c863ad689004150f19cc8cf6f1bdbe3b58f50b2e3f9ea78fc0d0cf3d}
   - {tool: eb-staged-rebuild, arch: aarch64, asset: eb-staged-rebuild/releases/download/v3.1.1/eb-staged-rebuild-3.1.1-aarch64-linux-musl, sha256: 3f947321ab8eee97a7ec9b0032225fef153da750bd6f3648c52fa5c6a92f535d}
   - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.11.1/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: cff9046875cbccd3d0e7488d81ed69660590d4f73be625a3cea8d91fbea6e682}
