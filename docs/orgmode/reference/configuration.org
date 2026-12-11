@@ -10,7 +10,7 @@ Several files after one =--configfile= are layered left to right; a variant is a
 | Key | Type | Default in =config.yaml= | Included in prefix hash | Meaning |
 |-----+------+--------------------------+-------------------------+---------|
 | =target= | str | =""= (required) | yes | EESSI CPU target to build for, such as =x86_64/amd/zen2=; passed to =eb-local --cpu-target=. Empty, containing whitespace or =..=, or absolute raises =ValueError=. |
-| =eb_local_version= | str | ="3.10.0"= | yes | Version =eb-local --version= must print; rules =install= and =publish= refuse any other. |
+| =eb_local_version= | str | ="3.11.0"= | yes | Version =eb-local --version= must print; rules =install= and =publish= refuse any other. |
 | =install_root= | path str | ="~/eessi-workflow-installs"= | no | Parent directory under which =<identity>/= prefixes are created. |
 | =threads= | int | =2= | no | Build threads: the rule's thread count, =eb-local --max-parallel= in =install= and =--parallel= in =publish=. Must be at least 1. |
 | =recipe= | path str | =recipes/workflow-hello-1.0.eb= | yes (file SHA-256) | Path to the checksummed EasyBuild recipe. |
