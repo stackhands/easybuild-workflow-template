@@ -1,7 +1,7 @@
 # A stack: several versions and variants of one package in one owned prefix.
 # Layer it after the site settings:
-#   WORKFLOW_CONFIG="config.local.yaml stacks/example.yaml" sbatch ... run.sbatch stack
-# or: pixi run snakemake --profile profiles/slurm --configfile config.local.yaml stacks/example.yaml stack_plan
+#   pixi run build stack_plan --configfile config.local.yaml stacks/example.yaml
+#   sbatch ... --wrap "pixi run build stack --configfile config.local.yaml stacks/example.yaml"
 stack:
   # One prefix for every entry. Not hashed into a directory name: the stack
   # keeps growing in place.

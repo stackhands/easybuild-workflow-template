@@ -1,7 +1,6 @@
 # Copy this file to config.local.yaml and set the site-specific values.
-# Load these in order. An empty list uses the job's existing environment.
-modules: []
-# Set to EESSI_SOFTWARE_SUBDIR on the compute nodes that will run the job.
+# The EESSI CPU target to build for, such as x86_64/amd/zen2: eb-local
+# builds natively on a node of that target and behind a CPU mask elsewhere.
 target: ""
 eb_local_version: "3.10.0"
 install_root: "~/eessi-workflow-installs"
@@ -45,10 +44,11 @@ workstation: false
 #   key: ""         # Ed25519 PKCS#8 PEM signing key, kept outside the log's directory
 #   public_key: ""  # the matching public key, given to receivers
 #   actor: ""       # who publishes, e.g. a team or site name
+#   stack: "2026.06" # the stack the record names; the EESSI version by default
 
 # Optional settings for `snakemake publish`: put the verified build into a
-# shared project tree. The first publication copies it there with
-# `eb-local closure promote`; a later one rebuilds beside the live tree with
+# shared project tree with `eb-local closure publish`. The first publication
+# copies it there; a later one rebuilds beside the live tree with
 # eb-staged-rebuild and exchanges the directories atomically.
 # publish:
 #   project: ""        # EESSI_PROJECT_INSTALL of the shared tree

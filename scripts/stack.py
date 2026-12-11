@@ -230,12 +230,11 @@ def load(
     *,
     target: str,
     workstation: bool,
-    site_modules: list[str],
     helper: str,
+    procedure: str,
     source_dir: Path,
     base_robot: list[str],
     base_options: list[str],
-    worker: str = "scripts/owned.sh",
 ) -> Stack:
     """Validate the `stack` mapping and return its entries with hashes."""
     if not isinstance(cfg, dict) or set(cfg) - STACK_KEYS:
@@ -259,7 +258,6 @@ def load(
     if not raw:
         raise _fail("config", "needs entries or matrix with at least one item.")
 
-    owned_hash = _sha256_file(worker)
     seen: dict[str, Entry] = {}
     modules_by_id: dict[str, str] = {}
     skipped: list[str] = []
@@ -348,10 +346,9 @@ def load(
             "robot": entry.robot,
             "target": target,
             "eb_local_version": helper,
-            "modules": site_modules,
             "workstation": workstation,
             "source_dir": str(source_dir),
-            "worker": owned_hash,
+            "procedure": procedure,
             "needs": {n: by_id[n].hash for n in entry.needs},
         }
         entry.hash = sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]

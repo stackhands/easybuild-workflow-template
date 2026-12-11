@@ -1,5 +1,5 @@
 # Variant layer for eOn without the PyTorch/metatomic stack.
-# Use after the site settings: WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml"
+# Use after the site settings: pixi run build --configfile config.local.yaml examples/eon/core.yaml
 recipe: examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb
 robot_paths:
   - examples/eon/easyconfigs
