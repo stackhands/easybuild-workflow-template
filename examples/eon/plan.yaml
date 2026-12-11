@@ -1,0 +1,21 @@
+# The conda-forge recipes eb-stack turns into examples/eon/easyconfigs, at
+# pinned commits, and the EasyBuild release that supplies the rest.
+toolchain: foss/2026.1
+easybuild:
+  url: https://github.com/easybuilders/easybuild-easyconfigs
+  ref: easybuild-easyconfigs-v5.4.2
+feedstocks:
+  eon-feedstock: {url: https://github.com/conda-forge/eon-feedstock, commit: 9ed0d474838116b26d5eb123c530e3f5b734ca77}
+  capnproto-feedstock: {url: https://github.com/conda-forge/capnproto-feedstock, commit: 4f2960ba5a4bd3db6ac651a5057e3c11c22cb3ca}
+  # quill 11.1.0: the eOn recipe asks for quill >=11.1.0,<12
+  quill-feedstock: {url: https://github.com/conda-forge/quill-feedstock, commit: 878fb2870ab694115d83328edd2ce919044f4092}
+  libmetatensor-feedstock: {url: https://github.com/conda-forge/libmetatensor-feedstock, commit: 79b73daf59aef8fa2bb0bec1b39b1f4ea14fe4dd}
+  libmetatensor-torch-feedstock: {url: https://github.com/conda-forge/libmetatensor-torch-feedstock, commit: 4939847b2f20bedbadf992e568fb109af755e68d}
+  libmetatomic-torch-feedstock: {url: https://github.com/conda-forge/libmetatomic-torch-feedstock, commit: 835d24f731335086ab603f3b6b79df62c410ac42}
+# conda-forge names these feedstocks lib<name>; the catalog says which recipe
+# provides each EasyBuild name and which package decisions apply to it.
+catalog:
+  - {name: quill, feedstock: quill-feedstock, recipe: meta.yaml, layer: quill}
+  - {name: metatensor, feedstock: libmetatensor-feedstock, recipe: meta.yaml, layer: metatensor}
+  - {name: metatensor-torch, feedstock: libmetatensor-torch-feedstock, recipe: meta.yaml, layer: torch-library}
+  - {name: metatomic-torch, feedstock: libmetatomic-torch-feedstock, recipe: meta.yaml, layer: torch-library}
