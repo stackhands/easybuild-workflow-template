@@ -4,6 +4,7 @@
 from hashlib import file_digest
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 from snakemake.exceptions import WorkflowError
@@ -56,4 +57,11 @@ rule tools:
                     installed.append(exe.name)
         if not installed:
             raise WorkflowError(f"tools.yaml pins no tool for {arch}")
+        # What each installed binary says it is, so a run's log shows the
+        # versions it used.
+        for name in sorted(installed):
+            ran = subprocess.run([str(tools_dir / name), "--version"], capture_output=True, text=True)
+            line = (ran.stdout.strip().splitlines() or [""])[0]
+            print(line if line.startswith(f"{name} ") else f"{name} {line}".rstrip())
+        print(f"tools: {tools_dir}")
         Path(output[0]).write_text("".join(f"{name}\n" for name in sorted(installed)))
