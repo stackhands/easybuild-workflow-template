@@ -14,6 +14,7 @@ sources = [
 checksums = ['42e33e60067e2d62b70f4b44ee0e1601049decd80f5c5673739bb426d2ebcd31']
 
 configopts = '-DBUILD_SHARED_LIBS=ON'
+prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
 sanity_check_paths = {
     'dirs': [
         'lib/cmake/metatensor',
