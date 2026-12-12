@@ -5,11 +5,11 @@ base: https://github.com/stackhands
 tools:
   - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.13.0/eb-local-3.13.0-x86_64-linux-musl, sha256: 9a04cea7ef50dd0e8238168c0a9fb20da79a1cd6b076ef26a60261dbac31d320}
   - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.13.0/eb-local-3.13.0-aarch64-linux-musl, sha256: b1e913464ca808f8827a4765678518279048b572013e24767002226df3cf85f8}
-  - {tool: eessi-arch-guard, arch: x86_64, asset: eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-x86_64-linux-musl, sha256: b71a92e7bebbd2c80067c4651dc98187b8286165c2f461652d8a1e9be9ecbfe9}
-  - {tool: eessi-arch-guard, arch: aarch64, asset: eessi-arch-guard/releases/download/v0.5.0/eessi-arch-guard-0.5.0-aarch64-linux-musl, sha256: b0d79cec4c609674ecfe25690832dc3d9422a1dddf652e99c1f5eabb09befd59}
+  - {tool: eessi-arch-guard, arch: x86_64, asset: eessi-arch-guard/releases/download/v0.5.1/eessi-arch-guard-0.5.1-x86_64-linux-musl, sha256: 646e05efd16324237759b58677f1e677a9c2e04ca2f57e917380bc767d77d098}
+  - {tool: eessi-arch-guard, arch: aarch64, asset: eessi-arch-guard/releases/download/v0.5.1/eessi-arch-guard-0.5.1-aarch64-linux-musl, sha256: e5e59ada208ba094121e310d64cddbb89a462673f2f1b273cfd05cf1bb6954ab}
   - {tool: eb-keep-logs, arch: x86_64, asset: eb-keep-logs/releases/download/v0.5.0/eb-keep-logs-0.5.0-x86_64-linux-musl, sha256: cd97722c7a9298d9ba014647f30af91e90b22756dc66eb84c4b738cfb1dd6911}
   - {tool: eb-keep-logs, arch: aarch64, asset: eb-keep-logs/releases/download/v0.5.0/eb-keep-logs-0.5.0-aarch64-linux-musl, sha256: be0b6d591aa90b1c25b6cedaa83f93076aa72b17fad6573a651aa56a993536ba}
   - {tool: eb-staged-rebuild, arch: x86_64, asset: eb-staged-rebuild/releases/download/v3.3.1/eb-staged-rebuild-3.3.1-x86_64-linux-musl, sha256: efe524908816b6717ec7c1889717a673476aedb9198af3a573d8632e6aee6292}
   - {tool: eb-staged-rebuild, arch: aarch64, asset: eb-staged-rebuild/releases/download/v3.3.1/eb-staged-rebuild-3.3.1-aarch64-linux-musl, sha256: a478947c92f2523b3bbdab60c372cd3af2642d2a739844af299406ccef300d29}
-  - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.14.0/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: 17a94b56f7d4fc8ebc54c3299364e0262b2bfbf20929900035e1b29b4932c00a}
-  - {tool: eb-stack, arch: aarch64, asset: eb-stack/releases/download/v0.14.0/eb_stack-aarch64-unknown-linux-musl.tar.xz, sha256: 35080e8b57f362bb80a88c1430f728aa37ab313591099a7d19333a99f6a64c4a}
+  - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.14.1/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: f0a81413d1f34808c9b516a225f9d49ee91e6e325d7c043f9ba7807c07bb1a3a}
+  - {tool: eb-stack, arch: aarch64, asset: eb-stack/releases/download/v0.14.1/eb_stack-aarch64-unknown-linux-musl.tar.xz, sha256: b6aa00a56b4326e48b687f2b0271d96100e365006d2ca83d7f15d06bd34216ec}
