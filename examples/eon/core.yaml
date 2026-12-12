@@ -6,6 +6,9 @@ robot_paths:
 source_dir: sources
 sources: []
 threads: 16
+# eOn carries AVX-512 code paths it selects after a CPU check, which the
+# instruction audit would otherwise report on a target without AVX-512.
+audit_allow: examples/eon/dispatch-allow.txt
 module: eOn/3.7.1-foss-2026.1
 # --version prints the compile date; --features names the compiled-in
 # backends, which is what tells the variants apart.

@@ -53,6 +53,11 @@ robot_files = sorted(
     for f in Path(robot).rglob("*")
     if f.is_file() and f.suffix in {".eb", ".patch"}
 )
+# Packages whose own code selects wider instructions at run time, for the
+# audit eb-local runs on what it installed.
+audit_allow = str(config.get("audit_allow") or "")
+if audit_allow and not Path(audit_allow).is_file():
+    raise ValueError(f"audit_allow is not a file: {audit_allow}")
 workstation = bool(config.get("workstation", False))
 # Settings for `--profile profiles/submit`, where Snakemake itself calls sbatch.
 slurm = config.get("slurm") or {}
@@ -124,8 +129,10 @@ def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log):
     logdir/<name>.stdout.log and, when the build fails, its EasyBuild logs.
     """
     check_eb_local()
-    build = (["--workstation"] if workstation else []) + ["--cpu-target", target, recipe,
-        f"--sourcepath={source_dir}", f"--max-parallel={threads}"]
+    build = (["--workstation"] if workstation else []) + ["--cpu-target", target]
+    if audit_allow:
+        build += ["--audit-allow", str(Path(audit_allow).resolve())]
+    build += [recipe, f"--sourcepath={source_dir}", f"--max-parallel={threads}"]
     if robot:
         build.append("--robot=" + ":".join(robot))
     command = words(["eb-keep-logs", "run", "--name", name, "--log-dir", logdir,
@@ -188,9 +195,11 @@ if eb_options:
     settings["eb_options"] = eb_options
 if workstation:
     settings["workstation"] = True
+if audit_allow:
+    settings["audit_allow"] = audit_allow
 settings["files"] = {
     Path(name).as_posix(): _sha256_file(name)
-    for name in sorted({recipe, *sources, *robot_files})
+    for name in sorted({recipe, *sources, *robot_files, *([audit_allow] if audit_allow else [])})
 }
 identity = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:20]
 prefix = Path(config["install_root"]).expanduser().resolve() / identity
@@ -250,6 +259,7 @@ rule install:
         recipe=recipe,
         sources=sources,
         robot=robot_files,
+        audit_allow=[audit_allow] if audit_allow else [],
         tools=tools_stamp,
     output:
         installed
