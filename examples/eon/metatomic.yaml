@@ -8,6 +8,9 @@ robot_paths:
 source_dir: sources
 sources: []
 threads: 16
+# eOn, metatensor and the PyTorch wheel carry code paths they select after a
+# CPU check, which the instruction audit would otherwise report.
+audit_allow: examples/eon/dispatch-allow-metatomic.txt
 module: eOn/3.7.1-foss-2026.1-metatomic
 # --version prints the compile date; --features names the compiled-in
 # backends, which is what tells the variants apart.

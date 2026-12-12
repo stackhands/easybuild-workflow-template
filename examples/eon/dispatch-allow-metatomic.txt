@@ -1,0 +1,25 @@
+# The metatomic variant: code that holds instructions beyond the build target
+# behind a CPU check. Each entry was confirmed by finding the function a
+# reported address lies in (nm -C --defined-only FILE).
+#
+# eOn: the functions dispatch-allow.txt names for the core variant, and in
+#   librgpot_metatomic_engine.so  minimage::fixed::avx512::many
+#   libmetatomic_pot.so           compiler_builtins' fma_with_fma4
+eOn avx512f,avx512dq,avx512bw,avx512vl,vpclmulqdq,fma4
+# metatensor: crc32fast::specialized::pclmulqdq::calculate_avx512 and
+# calculate_avx2 in libmetatensor.so, chosen by is_x86_feature_detected.
+metatensor avx512f,vpclmulqdq
+# PyTorch, the upstream wheel, libtorch_cpu.so:
+#   XNNPACK micro-kernels named for their instruction set, such as
+#     xnn_qd8_f16_qc8w_gemm_minmax_ukernel_16x64c4__avx512amx,
+#     xnn_qd8_f32_qb4w_gemm_minmax_ukernel_14x16c8__avx512vnnigfni_prfm and
+#     xnn_qd8_f16_qc4w_gemm_minmax_ukernel_1x8c8__avx256vnni
+#   MKL kernels chosen for the CPU, such as
+#     mkl_blas_avx512_sinternal_gemm_bf16bf16f32_kernel_b0_amx,
+#     mkl_blas_avx512_gemv_bf16bf16f32_kernel_t,
+#     mkl_spblas_lp64_avx512_dcsr1ttlnc__mmout_par and
+#     mkl_blas_def_dgemm_kernel_bdz (fma4)
+#   ATen's per-capability kernels (at::native::AVX512::cpu_kernel and the
+#     quantized pooling kernels built beside it), chosen by DispatchStub and
+#     ATEN_CPU_CAPABILITY
+PyTorch avx512f,avx512dq,avx512bw,avx512vl,avx512cd,avx512vnni,avx512bf16,gfni,amxtile,amxint8,amxbf16,fma4
