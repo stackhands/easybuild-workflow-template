@@ -2,6 +2,11 @@
 # names the Rust compiler with a macro, which has no EasyBuild counterpart.
 schema_version = 1
 
+# A library with no programs; EasyBuild's default sanity check asks for bin/.
+[build.easyconfig_parameters.sanity_check_paths]
+files = ["include/metatensor.h", "lib/libmetatensor.so"]
+dirs = ["lib/cmake/metatensor"]
+
 [[dependencies.requirements]]
 name = "Rust"
 roles = ["build"]
