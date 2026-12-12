@@ -3,8 +3,8 @@
 # that runs Snakemake, which needs the network; jobs only read them.
 base: https://github.com/stackhands
 tools:
-  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.14.1/eb-local-3.14.1-x86_64-linux-musl, sha256: fabb3115d7b115d30b0b24ec5c7dc18dc3e3a01e019b2c9816b73a51301ee086}
-  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.14.1/eb-local-3.14.1-aarch64-linux-musl, sha256: 8e0c51169662c954cac3c3c85aed69474215b74765217882d29b3d68380b277e}
+  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.14.2/eb-local-3.14.2-x86_64-linux-musl, sha256: 531e2d9893c498805d601ec4c1eff32c0c28f4ecfc1772c8b19f76aa2d04be4e}
+  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.14.2/eb-local-3.14.2-aarch64-linux-musl, sha256: f070fccfd36539283d306d05f24731b13cca0984de30f4bddcbe30ac69d7d114}
   - {tool: eessi-arch-guard, arch: x86_64, asset: eessi-arch-guard/releases/download/v0.5.1/eessi-arch-guard-0.5.1-x86_64-linux-musl, sha256: 646e05efd16324237759b58677f1e677a9c2e04ca2f57e917380bc767d77d098}
   - {tool: eessi-arch-guard, arch: aarch64, asset: eessi-arch-guard/releases/download/v0.5.1/eessi-arch-guard-0.5.1-aarch64-linux-musl, sha256: e5e59ada208ba094121e310d64cddbb89a462673f2f1b273cfd05cf1bb6954ab}
   - {tool: eb-keep-logs, arch: x86_64, asset: eb-keep-logs/releases/download/v0.5.0/eb-keep-logs-0.5.0-x86_64-linux-musl, sha256: cd97722c7a9298d9ba014647f30af91e90b22756dc66eb84c4b738cfb1dd6911}
