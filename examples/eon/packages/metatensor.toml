@@ -2,6 +2,11 @@
 # names the Rust compiler with a macro, which has no EasyBuild counterpart.
 schema_version = 1
 
+[build.easyconfig_parameters]
+# Cargo links libmetatensor.so with rustc's default cc, which is not
+# EasyBuild's RPATH wrapper, and the sanity check finds no RPATH in it.
+prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
+
 # A library with no programs; EasyBuild's default sanity check asks for bin/.
 [build.easyconfig_parameters.sanity_check_paths]
 files = ["include/metatensor.h", "lib/libmetatensor.so"]
