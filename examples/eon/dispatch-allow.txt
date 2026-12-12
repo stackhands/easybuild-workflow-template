@@ -1,0 +1,13 @@
+# Code in eOn that holds instructions beyond the build target behind a CPU
+# check. Each entry was confirmed by finding the function a reported address
+# lies in (nm -C --defined-only -n FILE):
+#   libeonclib.so      eonc::pbc::N_AVX3::wrapMinimumImage and the other
+#                      per-target copies of Highway's dynamic dispatch;
+#                      linkcell::pairs::avx512_scan; crc32fast's pclmulqdq
+#                      kernels; compiler_builtins' fma_with_fma4
+#   librgpot.so        rgpot::simd::exp_fixed_n.avx512f (GCC target_clones),
+#                      rgpot::simd::N_AVX10_2::FoldOrtho (Highway)
+#   librgpot_pot.so, libeon_relax_engine.so, eonclient
+#                      minimage::fixed::avx512::fixed_many
+#   librginstanton.so  gemm's simd512 packing kernels
+eOn avx512f,avx512dq,avx512bw,avx512vl,vpclmulqdq,fma4

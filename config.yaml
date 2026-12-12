@@ -2,7 +2,7 @@
 # The EESSI CPU target to build for, such as x86_64/amd/zen2: eb-local
 # builds natively on a node of that target and behind a CPU mask elsewhere.
 target: ""
-eb_local_version: "3.13.0"
+eb_local_version: "3.14.0"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 
@@ -16,6 +16,10 @@ sources:
 robot_paths: []
 # Extra EasyBuild options appended to the build command.
 eb_options: []
+# A file naming packages whose own code selects wider instructions at run
+# time, one `PACKAGE feature[,feature...]  # reason` per line. eb-local adds
+# them to the list its instruction audit allows (eb-local --audit-allow).
+audit_allow: ""
 module: workflow-hello/1.0
 smoke_command: [workflow-hello]
 expected_output: Hello from the owned prefix

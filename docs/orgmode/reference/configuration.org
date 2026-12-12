@@ -10,7 +10,7 @@ Several files after one =--configfile= are layered left to right; a variant is a
 | Key | Type | Default in =config.yaml= | Included in prefix hash | Meaning |
 |-----+------+--------------------------+-------------------------+---------|
 | =target= | str | =""= (required) | yes | EESSI CPU target to build for, such as =x86_64/amd/zen2=; passed to =eb-local --cpu-target=. Empty, containing whitespace or =..=, or absolute raises =ValueError=. |
-| =eb_local_version= | str | ="3.13.0"= | yes | Version =eb-local --version= must print; rules =install= and =publish= refuse any other. |
+| =eb_local_version= | str | ="3.14.0"= | yes | Version =eb-local --version= must print; rules =install= and =publish= refuse any other. |
 | =install_root= | path str | ="~/eessi-workflow-installs"= | no | Parent directory under which =<identity>/= prefixes are created. |
 | =threads= | int | =2= | no | Build threads: the rule's thread count, =eb-local --max-parallel= in =install= and =--parallel= in =publish=. Must be at least 1. |
 | =recipe= | path str | =recipes/workflow-hello-1.0.eb= | yes (file SHA-256) | Path to the checksummed EasyBuild recipe. |
@@ -18,6 +18,7 @@ Several files after one =--configfile= are layered left to right; a variant is a
 | =sources= | list of path str | =[sources/workflow-hello-1.0.tar.gz]= | yes (file SHA-256 each) | Local source archives and patches. Use =[]= when EasyBuild fetches checksummed sources itself. |
 | =robot_paths= | list of path str | =[]= | yes (path list, and file SHA-256 of every =.eb= and =.patch= below each) | Directories of dependency recipes, passed to EasyBuild as =--robot=. EasyBuild builds what the recipe needs and the base stack lacks. Entries must be directories and must not contain =:=. |
 | =eb_options= | list of str | =[]= | yes | Extra EasyBuild options appended to the build command. |
+| =audit_allow= | path str | =""= | yes (path, and file SHA-256) | A file of packages whose own code selects wider instructions at run time, one =PACKAGE feature[,feature...]= per line; passed to =eb-local --audit-allow=, which adds them to the list its instruction audit allows. Empty passes nothing. A path that is not a file raises =ValueError=. |
 | =workstation= | bool | =false= | yes | Build on a machine without Slurm; passes =--workstation= to =eb-local=. |
 | =slurm= | mapping | unset | no | Used with =--profile profiles/submit=: =partition=, =account=, =runtime= (minutes), =cpus_per_task= (defaults to =threads=), =mem_mb= or =mem_mb_per_cpu=, =constraint=, =extra=. Each becomes a Slurm resource of the install, smoke, export and publish jobs. |
 | =module= | str | =workflow-hello/1.0= | yes | Full module name whose environment rule =smoke= takes from =eb-local dev --json=, and which =export_closure=, =ledger= and =publish= name. |
