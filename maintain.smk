@@ -4,10 +4,14 @@
 #   pixi run maintain eon_plan --config variant=core
 # Neither is an input of the Snakefile's rules, so regenerating them never
 # starts a rebuild by itself.
+import gzip
+import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
+import tarfile
 from pathlib import Path
 
 import yaml
@@ -37,14 +41,14 @@ def fetch(dest, url, ref):
 
 # The program's mode in each committed example archive; 1.0 predates the
 # executable bit for group and others.
-program_mode = {"1.0": "0744"}
+program_mode = {"1.0": 0o744}
 
 
 rule example_source:
     # Byte-for-byte the committed tarball from the same payload, whatever the
     # umask, owner, clock or checkout modes: names sorted, times 0, owner 0,
     # directories 0755, the program 0744 (1.0) or 0755, other files 0644,
-    # and gzip without a name or time.
+    # and gzip without a name or time (RFC 1952 OS=Unix, 0x03).
     #   pixi run maintain sources/workflow-hello-1.1.tar.gz
     input:
         sorted(str(p) for p in (here / "examples/payload").rglob("*"))
@@ -53,15 +57,41 @@ rule example_source:
     wildcard_constraints:
         version=r"[0-9]+(\.[0-9]+)*"
     params:
-        mode=lambda w: program_mode.get(w.version, "0755"),
-    shell:
-        "d=$(mktemp -d) && trap 'rm -rf \"$d\"' EXIT && cp -r examples/payload \"$d/payload\" "
-        "&& find \"$d/payload\" -type d -exec chmod 0755 {{}} + "
-        "&& find \"$d/payload\" -type f -exec chmod 0644 {{}} + "
-        "&& chmod {params.mode} \"$d\"/payload/bin/* "
-        "&& tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner "
-        "--transform='s,^payload,workflow-hello-{wildcards.version},' -C \"$d\" -cf - payload | gzip -n > {output:q} "
-        "&& sha256sum {output:q}"
+        mode=lambda w: program_mode.get(w.version, 0o755),
+    run:
+        payload = here / "examples/payload"
+        prefix = f"workflow-hello-{wildcards.version}"
+        buf = io.BytesIO()
+        with gzip.GzipFile(filename="", mode="wb", fileobj=buf, mtime=0, compresslevel=6) as gz:
+            with tarfile.open(fileobj=gz, mode="w", format=tarfile.GNU_FORMAT) as tf:
+                items = [payload] + sorted(payload.rglob("*"), key=lambda p: p.relative_to(payload).as_posix())
+                for item in items:
+                    rel = item.relative_to(payload).as_posix()
+                    arcname = prefix if rel == "." else f"{prefix}/{rel}"
+                    ti = tf.gettarinfo(str(item), arcname=arcname)
+                    ti.uid = 0
+                    ti.gid = 0
+                    ti.uname = ""
+                    ti.gname = ""
+                    ti.mtime = 0
+                    if item.is_dir():
+                        ti.mode = 0o755
+                    elif item.parent.name == "bin":
+                        ti.mode = params.mode
+                    else:
+                        ti.mode = 0o644
+                    if item.is_file():
+                        with item.open("rb") as fh:
+                            tf.addfile(ti, fh)
+                    else:
+                        tf.addfile(ti)
+        raw = bytearray(buf.getvalue())
+        raw[9] = 0x03  # RFC 1952 OS=Unix, matching GNU gzip -n byte-for-byte
+        out_path = Path(output[0])
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(raw)
+        digest = hashlib.sha256(raw).hexdigest()
+        print(f"{digest}  {output[0]}")
 
 
 rule example_sources:

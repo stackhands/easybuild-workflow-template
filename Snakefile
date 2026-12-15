@@ -3,7 +3,6 @@ from snakemake.exceptions import WorkflowError
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 from pathlib import Path
@@ -93,15 +92,9 @@ def _sha256_file(path_str: str) -> str:
         return file_digest(fh, "sha256").hexdigest()
 
 
-def words(args):
-    """One shell word per argument, empty ones included."""
-    return " ".join(shlex.quote(str(a)) for a in args)
-
-
 # The pinned stackhands tools from tools.smk (pixi run tools) come first on PATH in
 # every job; without them, the tools of the login environment are used.
 include: "tools.smk"
-shell.prefix(f"export PATH={shlex.quote(str(tools_dir))}:\"$PATH\"; set -o pipefail; ")
 
 
 def tool_env():
@@ -135,9 +128,18 @@ def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log):
     build += [recipe, f"--sourcepath={source_dir}", f"--max-parallel={threads}"]
     if robot:
         build.append("--robot=" + ":".join(robot))
-    command = words(["eb-keep-logs", "run", "--name", name, "--log-dir", logdir,
-        "--tmp-logdir", f"{prefix}/.eb-local/logs", "--", "eb-local", *build, *options])
-    shell("EB_LOCAL_PREFIX={prefix:q} {command} > {log:q} 2>&1")
+    env = tool_env()
+    env["EB_LOCAL_PREFIX"] = str(prefix)
+    cmd = [
+        "eb-keep-logs", "run",
+        "--name", str(name),
+        "--log-dir", str(logdir),
+        "--tmp-logdir", f"{prefix}/.eb-local/logs",
+        "--", "eb-local", *build, *options,
+    ]
+    Path(log).parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "w") as out:
+        subprocess.run(cmd, env=env, stdout=out, stderr=subprocess.STDOUT, check=True)
 
 
 def smoke_check(*, prefix, module, command, expected, regex=False, log):
@@ -315,10 +317,17 @@ rule export_closure:
     params:
         prefix=str(prefix),
         application=config["module"],
-        sign=words(["--sign", closure_sign_key] if closure_sign_key else []),
-    shell:
-        "EB_LOCAL_PREFIX={params.prefix:q} eb-local closure export {params.application:q} "
-        "-o {output[0]:q} {params.sign} --json > {output[1]:q} 2> {log:q}"
+    run:
+        env = tool_env()
+        env["EB_LOCAL_PREFIX"] = params.prefix
+        cmd = ["eb-local", "closure", "export", params.application, "-o", output[0]]
+        if closure_sign_key:
+            cmd += ["--sign", closure_sign_key]
+        cmd.append("--json")
+        Path(output[1]).parent.mkdir(parents=True, exist_ok=True)
+        Path(log[0]).parent.mkdir(parents=True, exist_ok=True)
+        with open(output[1], "w") as receipt_out, open(log[0], "w") as err_out:
+            subprocess.run(cmd, env=env, stdout=receipt_out, stderr=err_out, check=True)
 
 
 rule ledger:
@@ -346,14 +355,34 @@ rule ledger:
     run:
         if not all(ledger.get(k) for k in ("log", "key", "public_key", "actor")):
             raise ValueError("Set ledger.log, ledger.key, ledger.public_key and ledger.actor to use the ledger rule.")
-        shell(
-            "( eb-stack ledger ingest-closure --log {params.log:q} --export {input.receipt:q} "
-            "--module {params.application:q} --stack {params.stack:q} --target {params.target:q} "
-            "--actor {params.actor:q} --location {params.prefix:q} --key {params.key:q} "
-            "--head-out {params.head:q} --public-key {params.public_key:q} --proof-out {output:q} "
-            "&& eb-local closure verify {input.archive:q} "
-            "--ledger-proof {output:q} --ledger-pubkey {params.public_key:q} ) > {log:q} 2>&1"
-        )
+        env = tool_env()
+        Path(log[0]).parent.mkdir(parents=True, exist_ok=True)
+        with open(log[0], "w") as out:
+            subprocess.run(
+                [
+                    "eb-stack", "ledger", "ingest-closure",
+                    "--log", params.log,
+                    "--export", input.receipt,
+                    "--module", params.application,
+                    "--stack", params.stack,
+                    "--target", params.target,
+                    "--actor", params.actor,
+                    "--location", params.prefix,
+                    "--key", params.key,
+                    "--head-out", params.head,
+                    "--public-key", params.public_key,
+                    "--proof-out", output[0],
+                ],
+                env=env, stdout=out, stderr=subprocess.STDOUT, check=True,
+            )
+            subprocess.run(
+                [
+                    "eb-local", "closure", "verify", input.archive,
+                    "--ledger-proof", output[0],
+                    "--ledger-pubkey", params.public_key,
+                ],
+                env=env, stdout=out, stderr=subprocess.STDOUT, check=True,
+            )
 
 
 rule publish:
@@ -394,15 +423,25 @@ rule publish:
         if robot_paths:
             rebuild.append("--robot=" + ":".join(str(Path(r).resolve()) for r in robot_paths))
         rebuild += eb_options
-        options, rebuild = words(options), words(rebuild)
         ebtmp = Path(params.logdir) / "publish-eb-tmp"
         ebtmp.mkdir(parents=True, exist_ok=True)
-        shell(
-            "EB_LOCAL_PREFIX={params.prefix:q} EASYBUILD_TMPDIR={ebtmp:q} "
-            "eb-keep-logs run --name {params.name:q} --log-dir {params.logdir:q} --tmp-logdir {ebtmp:q} "
-            "-- eb-local closure publish {params.application:q} --to {params.project:q} --target {target:q} "
-            "--json {options} -- {rebuild} > {log:q} 2>&1"
-        )
+        env = tool_env()
+        env["EB_LOCAL_PREFIX"] = params.prefix
+        env["EASYBUILD_TMPDIR"] = str(ebtmp)
+        cmd = [
+            "eb-keep-logs", "run",
+            "--name", params.name,
+            "--log-dir", params.logdir,
+            "--tmp-logdir", str(ebtmp),
+            "--",
+            "eb-local", "closure", "publish", params.application,
+            "--to", params.project,
+            "--target", target,
+            "--json", *options, "--", *rebuild,
+        ]
+        Path(log[0]).parent.mkdir(parents=True, exist_ok=True)
+        with open(log[0], "w") as out:
+            subprocess.run(cmd, env=env, stdout=out, stderr=subprocess.STDOUT, check=True)
         # The last line of the log is eb-local's JSON report of the route it took.
         report = Path(log[0]).read_text().rstrip("\n").rsplit("\n", 1)[-1]
         Path(output[0]).write_text(json.dumps(json.loads(report)) + "\n")
