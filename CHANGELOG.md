@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.2.2](https://github.com/stackhands/easybuild-workflow-template/compare/v0.2.1..v0.2.2) - 2026-12-19
+
+### Security
+- Verify installed tool binaries in `tools.smk` against their stamped SHA-256 digests and `tools.yaml` pins before execution, refusing symlinks, malformed stamps, or tampered binaries unless `WORKFLOW_ALLOW_UNPINNED_TOOLS=1` is explicitly set for stub tests.
+- Harden archive extraction, deterministic tarball creation, path containment checks, and subprocess invocation across `Snakefile`, `maintain.smk`, `stack.smk`, `tools.smk`, and `scripts/stack.py`.
+- Harden `.github/workflows/ci.yml` with pinned action SHAs, least-privilege permissions, and tamper-rejection E2E verification.
+
 ## [v0.2.1](https://github.com/stackhands/easybuild-workflow-template/compare/fd22b26f145b69649a21e969e95383f83dfea953..v0.2.1) - 2026-12-17
 
 - Pin the workflow tools to the published releases: eb-local 3.17.2, eessi-arch-guard 0.7.1, eb-keep-logs 0.7.1, eb-staged-rebuild 3.6.1, and eb-stack 0.17.1.
