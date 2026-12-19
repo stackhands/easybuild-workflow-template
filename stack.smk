@@ -59,17 +59,30 @@ if stack:
             robot=lambda w: _entry(w, "hash").robot,
             eb_options=_eb_options,
             logdir=str(stack_work.resolve() / "logs"),
+            expected_hashes=lambda w: dict(_entry(w, "hash").input_hashes),
         run:
             sentinel = Path(output[0])
-            # An older sentinel of the same entry means its recipe or inputs
-            # changed: EasyBuild would otherwise skip the module it finds.
-            older = [p for p in sentinel.parent.glob(f"{wildcards.eid}.*") if p != sentinel]
+            # Match only sentinels belonging to this exact entry id; wildcards
+            # with dots (e.g. foo vs foo.bar) must not collide.
+            sentinel_pat = re.compile(rf"^{re.escape(wildcards.eid)}\.[0-9a-f]{{16}}$")
+            older = (
+                [
+                    p
+                    for p in sentinel.parent.iterdir()
+                    if p != sentinel and sentinel_pat.fullmatch(p.name)
+                ]
+                if sentinel.parent.is_dir()
+                else []
+            )
             options = list(params.eb_options)
-            if older and not {"--rebuild", "--force", "-f"} & set(options):
+            # Always pass --rebuild when running an install job so a missing
+            # sentinel with a pre-existing module cannot silently skip.
+            if not {"--rebuild", "--force", "-f"} & set(options):
                 options.append("--rebuild")
             eb_local_build(prefix=params.prefix, recipe=params.recipe,
                 name=f"{wildcards.eid}.{wildcards.ehash}", logdir=params.logdir,
-                robot=params.robot, options=options, log=log[0])
+                robot=params.robot, options=options, log=log[0],
+                expected_hashes=params.expected_hashes)
             sentinel.parent.mkdir(parents=True, exist_ok=True)
             sentinel.write_text(f"{params.prefix}\n")
             for p in older:

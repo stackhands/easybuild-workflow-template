@@ -40,11 +40,14 @@ for source in sources:
 robot_paths = config.get("robot_paths") or []
 if not isinstance(robot_paths, list) or not all(isinstance(r, str) and r for r in robot_paths):
     raise ValueError("robot_paths must be a list of directories.")
+resolved_robot_paths = []
 for robot in robot_paths:
-    if not Path(robot).is_dir():
+    rp = Path(robot).resolve()
+    if not rp.is_dir():
         raise ValueError(f"robot_paths entry is not a directory: {robot}")
-if any(":" in robot for robot in robot_paths):
-    raise ValueError("robot_paths entries must not contain ':'.")
+    if ":" in robot or ":" in str(rp):
+        raise ValueError(f"robot_paths entries (and resolved paths) must not contain ':': {robot} -> {rp}")
+    resolved_robot_paths.append(str(rp))
 # Every recipe and patch EasyBuild's robot can pick up decides what gets built.
 robot_files = sorted(
     str(f)
@@ -105,6 +108,7 @@ def tool_env():
 
 def check_eb_local():
     """Refuse an eb-local other than the version config.yaml pins."""
+    verify_pinned_tools(["eb-local", "eb-keep-logs"])
     want = str(config["eb_local_version"])
     exe = shutil.which("eb-local", path=tool_env()["PATH"])
     if exe is None:
@@ -114,7 +118,28 @@ def check_eb_local():
         raise WorkflowError(f"Expected eb-local {want}; {exe} is {' '.join(line[:2]) or 'unknown'}.")
 
 
-def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log):
+def _verify_input_hashes(expected_hashes):
+    if not expected_hashes:
+        return
+    for path_str, expected in sorted(expected_hashes.items()):
+        actual = _sha256_file(path_str)
+        if actual != expected:
+            raise WorkflowError(
+                f"Input {path_str} changed since planning: SHA-256 {actual}, expected {expected}"
+            )
+
+
+def _format_robot_arg(robot_dirs):
+    resolved = []
+    for r in robot_dirs:
+        rp = str(Path(r).resolve())
+        if ":" in rp:
+            raise WorkflowError(f"Resolved robot path contains ':': {rp}")
+        resolved.append(rp)
+    return "--robot=" + ":".join(resolved)
+
+
+def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log, expected_hashes=None):
     """Build recipe into prefix for the target under eb-keep-logs run.
 
     eb-local builds natively on a node of the target and behind a CPU mask
@@ -122,12 +147,13 @@ def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log):
     logdir/<name>.stdout.log and, when the build fails, its EasyBuild logs.
     """
     check_eb_local()
+    _verify_input_hashes(expected_hashes)
     build = (["--workstation"] if workstation else []) + ["--cpu-target", target]
     if audit_allow:
         build += ["--audit-allow", str(Path(audit_allow).resolve())]
     build += [recipe, f"--sourcepath={source_dir}", f"--max-parallel={threads}"]
     if robot:
-        build.append("--robot=" + ":".join(robot))
+        build.append(_format_robot_arg(robot))
     env = tool_env()
     env["EB_LOCAL_PREFIX"] = str(prefix)
     cmd = [
@@ -149,6 +175,7 @@ def smoke_check(*, prefix, module, command, expected, regex=False, log):
     command must resolve inside prefix, and its output must equal expected,
     or with regex, contain a match for it.
     """
+    verify_pinned_tools(["eb-local"])
     env = tool_env()
     env["EB_LOCAL_PREFIX"] = str(prefix)
     with open(log, "w") as out:
@@ -199,8 +226,14 @@ if workstation:
     settings["workstation"] = True
 if audit_allow:
     settings["audit_allow"] = audit_allow
+tools_manifest_sha256 = _tools_manifest_sha256()
+settings["tools_yaml_sha256"] = tools_manifest_sha256
 settings["files"] = {
     Path(name).as_posix(): _sha256_file(name)
+    for name in sorted({recipe, *sources, *robot_files, *([audit_allow] if audit_allow else [])})
+}
+single_input_hashes = {
+    name: _sha256_file(name)
     for name in sorted({recipe, *sources, *robot_files, *([audit_allow] if audit_allow else [])})
 }
 identity = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:20]
@@ -231,8 +264,11 @@ if config.get("stack"):
         helper=str(config["eb_local_version"]),
         procedure=procedure,
         source_dir=source_dir,
-        base_robot=[str(Path(r).resolve()) for r in robot_paths],
+        base_robot=list(resolved_robot_paths),
         base_options=eb_options,
+        audit_allow=audit_allow,
+        audit_allow_sha256=_sha256_file(audit_allow) if audit_allow else "",
+        tools_yaml_sha256=tools_manifest_sha256,
     )
     stack_goal = [
         str(stack.verified_path(e) if e.smoke else stack.installed_path(e)) for e in stack.entries
@@ -274,10 +310,14 @@ rule install:
         prefix=str(prefix),
         name=Path(recipe).stem,
         logdir=str(Path(work).resolve() / "logs"),
+        expected_hashes=dict(single_input_hashes),
     run:
+        options = list(eb_options)
+        if not {"--rebuild", "--force", "-f"} & set(options):
+            options.append("--rebuild")
         eb_local_build(prefix=params.prefix, recipe=input.recipe, name=params.name,
-            logdir=params.logdir, robot=[str(Path(r).resolve()) for r in robot_paths],
-            options=eb_options, log=log[0])
+            logdir=params.logdir, robot=list(resolved_robot_paths),
+            options=options, log=log[0], expected_hashes=params.expected_hashes)
         Path(output[0]).write_text(f"{prefix}\n")
 
 
@@ -318,6 +358,7 @@ rule export_closure:
         prefix=str(prefix),
         application=config["module"],
     run:
+        verify_pinned_tools(["eb-local"])
         env = tool_env()
         env["EB_LOCAL_PREFIX"] = params.prefix
         cmd = ["eb-local", "closure", "export", params.application, "-o", output[0]]
@@ -355,6 +396,7 @@ rule ledger:
     run:
         if not all(ledger.get(k) for k in ("log", "key", "public_key", "actor")):
             raise ValueError("Set ledger.log, ledger.key, ledger.public_key and ledger.actor to use the ledger rule.")
+        verify_pinned_tools(["eb-stack", "eb-local"])
         env = tool_env()
         Path(log[0]).parent.mkdir(parents=True, exist_ok=True)
         with open(log[0], "w") as out:
@@ -414,14 +456,15 @@ rule publish:
         if not publish.get("project"):
             raise ValueError("Set publish.project to the shared tree to use the publish rule.")
         check_eb_local()
+        verify_pinned_tools(["eb-staged-rebuild"])
         Path(params.project).mkdir(parents=True, exist_ok=True)
         staged = ["--verify", "--build-dir", os.environ.get("TMPDIR") or f"{params.project}/.build"]
         if publish.get("ledger_config"):
             staged += ["--ledger-config", str(Path(str(publish["ledger_config"])).expanduser())]
         options = [w for s in staged for w in ("--staged", s)]
         rebuild = [input.recipe, f"--parallel={threads}"]
-        if robot_paths:
-            rebuild.append("--robot=" + ":".join(str(Path(r).resolve()) for r in robot_paths))
+        if resolved_robot_paths:
+            rebuild.append(_format_robot_arg(resolved_robot_paths))
         rebuild += eb_options
         ebtmp = Path(params.logdir) / "publish-eb-tmp"
         ebtmp.mkdir(parents=True, exist_ok=True)
@@ -440,11 +483,19 @@ rule publish:
             "--json", *options, "--", *rebuild,
         ]
         Path(log[0]).parent.mkdir(parents=True, exist_ok=True)
-        with open(log[0], "w") as out:
-            subprocess.run(cmd, env=env, stdout=out, stderr=subprocess.STDOUT, check=True)
-        # The last line of the log is eb-local's JSON report of the route it took.
-        report = Path(log[0]).read_text().rstrip("\n").rsplit("\n", 1)[-1]
-        Path(output[0]).write_text(json.dumps(json.loads(report)) + "\n")
+        ran = subprocess.run(cmd, env=env, capture_output=True, text=True)
+        Path(log[0]).write_text(ran.stdout + ran.stderr)
+        if ran.returncode:
+            raise WorkflowError(f"publish failed (status {ran.returncode}); see {log[0]}")
+        stdout_lines = [ln for ln in ran.stdout.splitlines() if ln.strip()]
+        if not stdout_lines:
+            raise WorkflowError(f"publish produced no JSON receipt on stdout; see {log[0]}")
+        doc = json.loads(stdout_lines[-1])
+        if not isinstance(doc, dict) or doc.get("kind") != "closure-publish":
+            raise WorkflowError(
+                f"Unexpected publish receipt on stdout (expected kind='closure-publish'): {doc!r}"
+            )
+        Path(output[0]).write_text(json.dumps(doc) + "\n")
 
 
 include: "stack.smk"

@@ -37,6 +37,7 @@ class Entry:
     sources: list[str]
     hash: str = ""
     smoke_hash: str = ""
+    input_hashes: dict[str, str] = field(default_factory=dict)
     extra: dict = field(default_factory=dict)
 
     @property
@@ -183,12 +184,17 @@ def expand_matrix(matrix) -> list[dict]:
 
 
 def _find_recipe(recipe: str, robot: list[str]) -> str | None:
-    """A recipe path that exists, else a file of that name under the robot paths, else None."""
+    """A recipe path that exists, else a unique literal filename under robot paths, else None."""
     if Path(recipe).is_file():
         return recipe
     if "/" not in recipe:
         for directory in robot:
-            hits = sorted(Path(directory).rglob(recipe))
+            hits = sorted(
+                p for p in Path(directory).rglob("*") if p.is_file() and p.name == recipe
+            )
+            if len(hits) > 1:
+                names = ", ".join(str(h) for h in hits)
+                raise ValueError(f"Ambiguous recipe {recipe!r} under {directory}: {names}")
             if hits:
                 return str(hits[0])
     return None
@@ -235,6 +241,9 @@ def load(
     source_dir: Path,
     base_robot: list[str],
     base_options: list[str],
+    audit_allow: str | None = None,
+    audit_allow_sha256: str = "",
+    tools_yaml_sha256: str = "",
 ) -> Stack:
     """Validate the `stack` mapping and return its entries with hashes."""
     if not isinstance(cfg, dict) or set(cfg) - STACK_KEYS:
@@ -335,9 +344,20 @@ def load(
 
     by_id = {e.id: e for e in entries}
     for entry in entries:
-        files = {Path(entry.recipe).as_posix(): _sha256_file(entry.recipe_file) if entry.recipe_file else "robot"}
+        input_hashes: dict[str, str] = {}
+        if entry.recipe_file:
+            recipe_digest = _sha256_file(entry.recipe_file)
+            input_hashes[entry.recipe_file] = recipe_digest
+            files = {Path(entry.recipe).as_posix(): recipe_digest}
+        else:
+            files = {Path(entry.recipe).as_posix(): "robot"}
         for name in sorted({*entry.sources, *entry.robot_files}):
-            files[Path(name).as_posix()] = _sha256_file(name)
+            digest = _sha256_file(name)
+            files[Path(name).as_posix()] = digest
+            input_hashes[name] = digest
+        if audit_allow:
+            input_hashes[audit_allow] = audit_allow_sha256 or _sha256_file(audit_allow)
+        entry.input_hashes = input_hashes
         identity = {
             "module": entry.module,
             "recipe": entry.recipe,
@@ -349,6 +369,8 @@ def load(
             "workstation": workstation,
             "source_dir": str(source_dir),
             "procedure": procedure,
+            "audit_allow_sha256": audit_allow_sha256,
+            "tools_yaml_sha256": tools_yaml_sha256,
             "needs": {n: by_id[n].hash for n in entry.needs},
         }
         entry.hash = sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]

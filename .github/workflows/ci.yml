@@ -90,6 +90,14 @@ jobs:
           chmod +x "$tmp/bin/eb-local"
           export WORKFLOW_TOOLS="$tmp/bin"
 
+          # Tampered pinned tool must be refused unless explicitly opted out for stub tests.
+          if pixi run build all --config install_root="$tmp/installs" 2>"$tmp/tamper.txt"; then
+            echo "expected unpinned stub eb-local to fail hash verification" >&2
+            exit 1
+          fi
+          grep -Fq "SHA-256" "$tmp/tamper.txt"
+
+          export WORKFLOW_ALLOW_UNPINNED_TOOLS=1
           pixi run build all export_closure --config install_root="$tmp/installs"
           grep -Fx "Hello from the owned prefix" .work/*/verified.txt
           test -s .work/*/closure.tar.zst
@@ -150,7 +158,7 @@ jobs:
                 sources: [sources/workflow-hello-1.2.tar.gz]
                 smoke: {command: [workflow-hello], expect_regex: "^Hello from"}
           EOF
-          export WORKFLOW_TOOLS="$tmp/bin" STUB_LOG="$tmp/builds.log"
+          export WORKFLOW_TOOLS="$tmp/bin" STUB_LOG="$tmp/builds.log" WORKFLOW_ALLOW_UNPINNED_TOOLS=1
           stack() { pixi run build --cores 2 "$@" --configfile config.local.yaml "$tmp/stack.yaml" 2>&1; }
           : > "$STUB_LOG"
 
