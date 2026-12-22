@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.2.5](https://github.com/stackhands/easybuild-workflow-template/compare/d7cd2f7a953277af7eaf69ede12bb10e4bdb9726..v0.2.5) - 2026-12-22
+#### Bug Fixes
+- (**env**) pin the Slurm executor plugins beside snakemake 8.25.5 - ([a94dd43](https://github.com/stackhands/easybuild-workflow-template/commit/a94dd43946f245c92535b2e6aceb24aa113902c3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**env**) pin the Slurm executor plugins beside snakemake 8.25.5 - ([8d41666](https://github.com/stackhands/easybuild-workflow-template/commit/8d41666a8f01ac8ce698c2f3843f5805d7224956)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**tools**) pin eb-stack 0.19.0 - ([d7cd2f7](https://github.com/stackhands/easybuild-workflow-template/commit/d7cd2f7a953277af7eaf69ede12bb10e4bdb9726)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v0.2.4](https://github.com/stackhands/easybuild-workflow-template/compare/7a77d9aaf4e15ebaef2b193aacb714e5e84f71aa..v0.2.4) - 2026-12-22
 #### Bug Fixes
 - (**tools**) pin eb-local 3.17.2 again - ([7a77d9a](https://github.com/stackhands/easybuild-workflow-template/commit/7a77d9aaf4e15ebaef2b193aacb714e5e84f71aa)) - [@HaoZeke](https://github.com/HaoZeke)
