@@ -104,6 +104,11 @@ jobs:
           grep -q '"kind":"closure-export"' .work/*/closure.tar.zst.json
           # eb-keep-logs kept the build's output under the workflow state.
           grep -Fx "stub build of recipes/workflow-hello-1.0.eb" .work/*/logs/workflow-hello-1.0.stdout.log
+          # The build placed the pinned config.guess where EasyBuild looks,
+          # with the pinned bytes and the execute bit.
+          guess=sources/generic/eb_v5.4.2/ConfigureMake/config.guess
+          test -x "$guess"
+          printf '%s  %s\n' ec2577614252326f889df1de97b9a457c03a9a94811048563c211a44496d8ba3 "$guess" | sha256sum --check -
 
           # A command outside the owned prefix fails the smoke test.
           rm .work/*/verified.txt
