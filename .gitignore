@@ -259,3 +259,6 @@ nohup.out
 
 # Snakemake marks a directory output with this file.
 .snakemake_timestamp
+
+# Files a build copies below source_dir for EasyBuild (tools.yaml, files).
+sources/generic/

@@ -148,6 +148,7 @@ def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log, expecte
     """
     check_eb_local()
     _verify_input_hashes(expected_hashes)
+    seed_pinned_files(source_dir)
     build = (["--workstation"] if workstation else []) + ["--cpu-target", target]
     if audit_allow:
         build += ["--audit-allow", str(Path(audit_allow).resolve())]
