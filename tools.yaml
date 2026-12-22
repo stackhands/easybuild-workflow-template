@@ -11,5 +11,5 @@ tools:
   - {tool: eb-keep-logs, arch: aarch64, asset: eb-keep-logs/releases/download/v0.7.2/eb-keep-logs-0.7.2-aarch64-linux-musl, sha256: 847f481fa748662a361e0a627c487523633ff051b1d315f088a1ade8790cb79c}
   - {tool: eb-staged-rebuild, arch: x86_64, asset: eb-staged-rebuild/releases/download/v3.6.3/eb-staged-rebuild-3.6.3-x86_64-linux-musl, sha256: e95960c1a0957c3ed812080f9fbb5d9e8e376582e39a039b8a0687dd25e8e6d6}
   - {tool: eb-staged-rebuild, arch: aarch64, asset: eb-staged-rebuild/releases/download/v3.6.3/eb-staged-rebuild-3.6.3-aarch64-linux-musl, sha256: 5929274c489c852c0137f64db6b2fed860a2ecb2cc7bf1a68a8178cf0397ba45}
-  - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.18.1/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: 953041e0e88d25db7205d5c0c2f33e08b7ee2878ccb1e0e2425f69b5e8c5e910}
-  - {tool: eb-stack, arch: aarch64, asset: eb-stack/releases/download/v0.18.1/eb_stack-aarch64-unknown-linux-musl.tar.xz, sha256: 0ec3df034a85f0b24f2bd5ad74056c2c0b8692a7c59d5431910d5e1782405558}
+  - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.19.0/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: b9bb53ec4c51af9db6b820cb0ca338b69cc463d7cff35402cc998f65edd628a3}
+  - {tool: eb-stack, arch: aarch64, asset: eb-stack/releases/download/v0.19.0/eb_stack-aarch64-unknown-linux-musl.tar.xz, sha256: 6621664d529b5b6c36e700679aeba65f4bb378fff2f39884e01e0f74073d18c6}
