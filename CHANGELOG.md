@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.2.3](https://github.com/stackhands/easybuild-workflow-template/compare/fc5891684fdb6939381c8e5430ff08f4e2caae67..v0.2.3) - 2026-12-22
+#### Bug Fixes
+- (**tools**) pin eb-local 3.17.4, eb-stack 0.18.1 and the 2026-12-21 patch releases - ([fc58916](https://github.com/stackhands/easybuild-workflow-template/commit/fc5891684fdb6939381c8e5430ff08f4e2caae67)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v0.2.2](https://github.com/stackhands/easybuild-workflow-template/compare/v0.2.1..v0.2.2) - 2026-12-19
 
 ### Security
