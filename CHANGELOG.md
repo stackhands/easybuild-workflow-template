@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.3.0](https://github.com/stackhands/easybuild-workflow-template/compare/6a341e59202d7ceaa01e0905bcd2fbdab12d80e4..v0.3.0) - 2026-12-22
+#### Features
+- fetch config.guess with the tools and place it for EasyBuild before a build - ([6a341e5](https://github.com/stackhands/easybuild-workflow-template/commit/6a341e59202d7ceaa01e0905bcd2fbdab12d80e4)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v0.2.5](https://github.com/stackhands/easybuild-workflow-template/compare/d7cd2f7a953277af7eaf69ede12bb10e4bdb9726..v0.2.5) - 2026-12-22
 #### Bug Fixes
 - (**env**) pin the Slurm executor plugins beside snakemake 8.25.5 - ([a94dd43](https://github.com/stackhands/easybuild-workflow-template/commit/a94dd43946f245c92535b2e6aceb24aa113902c3)) - [@HaoZeke](https://github.com/HaoZeke)
