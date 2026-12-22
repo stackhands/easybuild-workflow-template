@@ -1,7 +1,7 @@
 # The pinned stackhands tools of tools.yaml, which the Snakefile's rules run.
 # Alone, it needs no configuration:
 #   pixi run tools
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 import os
 import re
 import secrets
@@ -14,6 +14,8 @@ from snakemake.exceptions import WorkflowError
 tools_dir = Path(os.environ.get("WORKFLOW_TOOLS") or Path(workflow.basedir) / ".tools/bin").resolve()
 tools_stamp = str(tools_dir / ".pinned")
 tools_manifest_path = Path(workflow.basedir) / "tools.yaml"
+# Pinned files of tools.yaml that are not programs, kept beside the tools.
+pinned_files_dir = tools_dir / ".files"
 _TOOL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -133,6 +135,39 @@ def verify_pinned_tools(names=None) -> None:
             )
 
 
+def seed_pinned_files(source_dir: Path) -> None:
+    """Copy the pinned files of tools.yaml to their places below source_dir.
+
+    EasyBuild looks there before it downloads, and a download from a host
+    that does not answer costs a build a minute per try. Each copy is
+    executable, since EasyBuild runs config.guess, and is written only when
+    the bytes held by the tools rule match the pin. A file the tools rule has
+    not fetched is passed over, and EasyBuild downloads as before.
+    """
+    import yaml
+
+    pins = yaml.safe_load(tools_manifest_path.read_text())
+    for pin in pins.get("files", []):
+        held = pinned_files_dir / _validate_tool_name(pin["name"])
+        if held.is_symlink() or not held.is_file():
+            continue
+        data = held.read_bytes()
+        expected_sha = str(pin["sha256"])
+        if sha256(data).hexdigest() != expected_sha:
+            raise WorkflowError(f"Pinned file {held} does not match its SHA-256 {expected_sha}; rerun pixi run tools")
+        for dest in pin["dests"]:
+            parts = PurePosixPath(dest).parts
+            if not parts or parts[0] == "/" or ".." in parts:
+                raise WorkflowError(f"tools.yaml: unsafe destination {dest!r} for {pin['name']}")
+            target = source_dir.joinpath(*parts)
+            if target.is_file() and not target.is_symlink() and os.access(target, os.X_OK):
+                with target.open("rb") as fh:
+                    if file_digest(fh, "sha256").hexdigest() == expected_sha:
+                        continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _atomic_install_bytes(target, data)
+
+
 localrules: tools
 
 
@@ -183,6 +218,19 @@ rule tools:
                 installed[tool_name] = installed_sha
         if not installed:
             raise WorkflowError(f"tools.yaml pins no tool for {arch}")
+        for pin in pins.get("files", []):
+            file_name = _validate_tool_name(pin["name"])
+            expected_sha = str(pin["sha256"])
+            if not _HEX64_RE.fullmatch(expected_sha):
+                raise WorkflowError(f"Invalid SHA-256 for {file_name}: {expected_sha!r}")
+            with urllib.request.urlopen(pin["url"]) as got:
+                data = got.read()
+            pinned_files_dir.mkdir(parents=True, exist_ok=True)
+            got_sha = _atomic_install_bytes(pinned_files_dir / file_name, data)
+            if got_sha != expected_sha:
+                (pinned_files_dir / file_name).unlink()
+                raise WorkflowError(f"{pin['url']}: SHA-256 {got_sha}, expected {expected_sha}")
+            print(f"file: {file_name} {got_sha}")
         # What each installed binary says it is, so a run's log shows the
         # versions it used.
         for name in sorted(installed):
