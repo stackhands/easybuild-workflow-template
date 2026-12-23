@@ -4,7 +4,7 @@ The sync commit is easybuild-workflow-template develop `f832930c745d0a89de8bf31c
 
 `formal/StackSelect.lean` covers the configuration checks in `Snakefile`.
 It covers `load`, `_check_smoke` and `_order` in `scripts/stack.py`.
-The Lean 4 checks cover at most three stack entries and three targets.
+The Lean 4 checks cover at most four stack entries and four targets.
 `target_accepted` covers an accepted target in `Snakefile`.
 `empty_target_refused` covers an empty target.
 `padded_target_accepted` covers the strip of surrounding whitespace.

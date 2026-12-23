@@ -14,6 +14,17 @@ CI runs these checks on every push to =main= and every pull request:
 4. An end-to-end =pixi run build all export_closure= with the real pinned tools from =pixi run tools= and a stub =eb-local= that installs the payload instead of building it: it checks =verified.txt=, the closure archive and its receipt, and the build output that =eb-keep-logs= kept.
 5. A =smoke_command= that resolves outside the owned prefix (=[env]=) fails the run.
 
+** Formal checks
+
+=pixi run formal= checks the workflow steps with Lean 4 and a Temporal Logic of Actions model.
+Lean 4.34.1 and Java must be on =PATH=.
+Set =TLA2TOOLS= to =tla2tools.jar= before running it.
+=formal/COVERAGE.md= lists what each check covers.
+
+#+begin_src bash
+TLA2TOOLS=/path/to/tla2tools.jar pixi run formal
+#+end_src
+
 ** Building the documentation
 
 Edit only the Org files under =docs/orgmode/=.
