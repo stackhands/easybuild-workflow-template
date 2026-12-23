@@ -9,9 +9,18 @@ def splitOn (sep : Char) : List Char → List (List Char)
     | [] => [[c]]
     | part :: parts => if c == sep then [] :: part :: parts else (c :: part) :: parts
 
+-- Python str.isspace is true for these 29 code points.
+def pyWhitespace : List Nat :=
+  [0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x85, 0xA0, 0x1680,
+   0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A,
+   0x2028, 0x2029, 0x202F, 0x205F, 0x3000]
+
+def pyIsSpace (c : Char) : Bool :=
+  pyWhitespace.contains c.toNat
+
 def trimLeft : List Char → List Char
   | [] => []
-  | c :: cs => if Char.isWhitespace c then trimLeft cs else c :: cs
+  | c :: cs => if pyIsSpace c then trimLeft cs else c :: cs
 
 def trim (cs : List Char) : List Char :=
   (trimLeft (trimLeft cs).reverse).reverse
@@ -19,7 +28,7 @@ def trim (cs : List Char) : List Char :=
 def targetAccepted (t : Target) : Bool :=
   let chars := trim t.chars
   !chars.isEmpty &&
-    !(chars.any Char.isWhitespace) &&
+    !(chars.any pyIsSpace) &&
     !(chars.head? == some '/')
 
 def threadsAccepted (threads : Int) : Bool :=
@@ -176,6 +185,30 @@ theorem absolute_target_refused : targetAccepted { chars := "/zen2".toList } = f
   decide
 
 theorem spaced_target_refused : targetAccepted { chars := "x86_64 zen2".toList } = false := by
+  decide
+
+theorem py_whitespace_count : pyWhitespace.length = 29 ∧ pyWhitespace.eraseDups.length = 29 := by
+  decide
+
+theorem py_whitespace_matches :
+    (pyWhitespace.all fun n => pyIsSpace (Char.ofNat n)) = true ∧
+      ([0x08, 0x0E, 0x1B, 0x21, 0x84, 0x86, 0x9F, 0xA1, 0x167F, 0x1681, 0x1FFF, 0x200B, 0x2027, 0x202A, 0x202E, 0x2030, 0x205E, 0x2060, 0x2FFF, 0x3001].all fun n => !pyIsSpace (Char.ofNat n)) = true := by
+  decide
+
+theorem vertical_tab_target_refused :
+    targetAccepted { chars := [Char.ofNat 0x0B] } = false := by
+  decide
+
+theorem inner_vertical_tab_target_refused :
+    targetAccepted { chars := ['x', Char.ofNat 0x0B, 'y'] } = false := by
+  decide
+
+theorem vertical_tab_parent_target_refused :
+    targetAccepted { chars := [Char.ofNat 0x0B, '.', '.', Char.ofNat 0x0B] } = false := by
+  decide
+
+theorem vertical_tab_absolute_target_refused :
+    targetAccepted { chars := [Char.ofNat 0x0B, '/', Char.ofNat 0x0B] } = false := by
   decide
 
 theorem threads_at_least_one :

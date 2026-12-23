@@ -11,6 +11,11 @@ The Lean 4 checks cover at most three stack entries and three targets.
 `dotdot_target_refused` and `parent_target_refused` cover a `..` component.
 `absolute_target_refused` covers a leading slash.
 `spaced_target_refused` covers a space inside the target.
+`py_whitespace_count` and `py_whitespace_matches` cover the 29 code points of Python `str.isspace`.
+`vertical_tab_target_refused` covers a lone vertical tab.
+`inner_vertical_tab_target_refused` covers a vertical tab inside the target.
+`vertical_tab_parent_target_refused` covers a vertical tab around a `..` component.
+`vertical_tab_absolute_target_refused` covers a vertical tab around a leading slash.
 `threads_at_least_one` covers `threads`.
 `smoke_command_nonempty` covers `smoke_command`.
 `sources_inside` covers source containment.
@@ -35,6 +40,7 @@ The Lean 4 checks cover at most three stack entries and three targets.
 Each file in `formal/broken/` mutates one definition and keeps the theorems.
 `formal/broken/TargetParent.lean` accepts a `..` component.
 `formal/broken/TargetTrim.lean` leaves the surrounding whitespace on the target.
+`formal/broken/TargetWhitespace.lean` trims and refuses only the four characters of Lean 4 `Char.isWhitespace`.
 `formal/broken/Threads.lean` accepts a thread count of 0.
 `formal/broken/SmokeCommand.lean` accepts an empty smoke command.
 `formal/broken/Sources.lean` accepts a source outside `source_dir`.

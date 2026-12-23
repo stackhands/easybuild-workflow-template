@@ -30,6 +30,7 @@ lean_broken() {
 lean_ok StackSelect.lean
 lean_broken broken/TargetParent.lean
 lean_broken broken/TargetTrim.lean
+lean_broken broken/TargetWhitespace.lean
 lean_broken broken/Threads.lean
 lean_broken broken/SmokeCommand.lean
 lean_broken broken/Sources.lean
