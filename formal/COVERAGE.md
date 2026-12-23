@@ -1,17 +1,14 @@
 # Formal coverage
 
-The sync commit is easybuild-workflow-template develop
-`f832930c745d0a89de8bf31c0ead3c1e4ec2f042`.
+The sync commit is easybuild-workflow-template develop `f832930c745d0a89de8bf31c0ead3c1e4ec2f042`.
 
-`formal/StackSelect.lean` covers the configuration checks in
-`Snakefile`.
+`formal/StackSelect.lean` covers the configuration checks in `Snakefile`.
 It covers `load`, `_check_smoke` and `_order` in `scripts/stack.py`.
 The Lean 4 checks cover at most three stack entries and three targets.
 `target_accepted` covers an accepted target in `Snakefile`.
 `empty_target_refused` covers an empty target.
 `padded_target_accepted` covers the strip of surrounding whitespace.
-`dotdot_target_refused` and `parent_target_refused` cover a `..`
-component.
+`dotdot_target_refused` and `parent_target_refused` cover a `..` component.
 `absolute_target_refused` covers a leading slash.
 `spaced_target_refused` covers a space inside the target.
 `threads_at_least_one` covers `threads`.
@@ -32,15 +29,12 @@ component.
 `order_refuses_cycle` covers a cycle in `_order`.
 `identity_ignores_smoke` covers the prefix identity in `Snakefile`.
 `identity_ignores_threads` covers that same prefix identity.
-`identity_follows_target` and `identity_follows_module` cover its
-fields.
+`identity_follows_target` and `identity_follows_module` cover its fields.
 `module_unique` covers module uniqueness in `load`.
 
-Each file in `formal/broken/` mutates one definition and keeps the
-theorems.
+Each file in `formal/broken/` mutates one definition and keeps the theorems.
 `formal/broken/TargetParent.lean` accepts a `..` component.
-`formal/broken/TargetTrim.lean` leaves the surrounding whitespace on the
-target.
+`formal/broken/TargetTrim.lean` leaves the surrounding whitespace on the target.
 `formal/broken/Threads.lean` accepts a thread count of 0.
 `formal/broken/SmokeCommand.lean` accepts an empty smoke command.
 `formal/broken/Sources.lean` accepts a source outside `source_dir`.
@@ -50,13 +44,11 @@ target.
 `formal/broken/NeedsKept.lean` refuses every kept entry.
 `formal/broken/Order.lean` places an entry before its needs.
 `formal/broken/Modules.lean` accepts a repeated module.
-`formal/broken/Identity.lean` puts `smoke_command` and `threads` into
-the prefix identity.
+`formal/broken/Identity.lean` puts `smoke_command` and `threads` into the prefix identity.
 Lean 4 must reject each broken file, and the output contains "is false".
 
 `formal/WorkflowSteps.tla` covers `tools` in `tools.smk`.
-The `Snakefile` rules are `install`, `smoke`, `export_closure`, `ledger`
-and `publish`.
+The `Snakefile` rules are `install`, `smoke`, `export_closure`, `ledger` and `publish`.
 From `stack.smk`, the model takes `stack_install` and `stack_smoke`.
 The model covers one single-recipe chain and three stack entries.
 `ToolsFirst` says every later step follows `tools`.
@@ -68,8 +60,7 @@ The model covers one single-recipe chain and three stack entries.
 `OneInstall` says at most one stack install runs at a time.
 EasyBuild's lock fails a second install into one prefix.
 Snakemake treats a resource with no configured limit as unlimited.
-`StackSmokeAfterInstall` says a stack smoke follows that entry's stack
-install.
+`StackSmokeAfterInstall` says a stack smoke follows that entry's stack install.
 
 `formal/WorkflowSteps.cfg` accepts this order.
 `ToolsFirst` fails on `formal/WorkflowSteps-broken-tools.cfg`.
@@ -79,16 +70,13 @@ install.
 `PublishAfterSmoke` fails on `formal/WorkflowSteps-broken-publish.cfg`.
 `NeedsFirst` fails on `formal/WorkflowSteps-broken-needs.cfg`.
 `OneInstall` fails on `formal/WorkflowSteps-broken-serial.cfg`.
-`StackSmokeAfterInstall` fails on
-`formal/WorkflowSteps-broken-stacksmoke.cfg`.
+`StackSmokeAfterInstall` fails on `formal/WorkflowSteps-broken-stacksmoke.cfg`.
 Each broken configuration must report the named invariant as violated.
 
 `pixi run formal` runs `formal/check.sh`.
-That script runs the Lean 4 checks and the Temporal Logic of Actions
-checks.
+That script runs the Lean 4 checks and the Temporal Logic of Actions checks.
 `lean` and `java` come from `PATH`.
 `TLA2TOOLS` names `tla2tools.jar`.
 elan reads `formal/lean-toolchain` when `lean` runs in `formal/`.
-One `lean --version` in `formal/` finishes before the other Lean 4
-checks.
+One `lean --version` in `formal/` finishes before the other Lean 4 checks.
 That version must be 4.34.1.
