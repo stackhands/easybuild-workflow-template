@@ -130,6 +130,8 @@ ExportAfterSmoke == exported = "done" => smoke = "done"
 LedgerAfterExport == ledger = "done" => exported = "done"
 PublishAfterSmoke == published = "done" => smoke = "done"
 NeedsFirst == \A e \in Entries : (stackInstall[e] = "done" \/ e \in running) => \A n \in Needs[e] : stackInstall[n] = "done"
+\* EasyBuild's lock fails a second install into one prefix.
+\* Snakemake treats a resource with no configured limit as unlimited.
 OneInstall == Cardinality(running) <= 1
 StackSmokeAfterInstall == \A e \in Entries : stackSmoke[e] = "done" => stackInstall[e] = "done"
 ====
