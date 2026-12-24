@@ -264,3 +264,6 @@ nohup.out
 sources/generic/
 
 /.formal-tlc/
+
+/.zig-cache/
+/zig-out/

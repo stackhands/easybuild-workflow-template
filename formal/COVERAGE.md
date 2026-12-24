@@ -79,10 +79,27 @@ Snakemake treats a resource with no configured limit as unlimited.
 `StackSmokeAfterInstall` fails on `formal/WorkflowSteps-broken-stacksmoke.cfg`.
 Each broken configuration must report the named invariant as violated.
 
-`pixi run formal` runs `formal/check.sh`.
-That script runs the Lean 4 checks and the Temporal Logic of Actions checks.
-`lean` and `java` come from `PATH`.
+`pixi run formal` runs `zig build formal`.
+`zig build formal` runs `formal/check.zig`.
+`formal/check.zig` runs the Lean 4 checks and the Temporal Logic of Actions checks.
+`lean`, `zig` and `java` come from `PATH`.
 `TLA2TOOLS` names `tla2tools.jar`.
 elan reads `formal/lean-toolchain` when `lean` runs in `formal/`.
 One `lean --version` in `formal/` finishes before the other Lean 4 checks.
 That version must be 4.34.1.
+
+`formal/FormalCheck.lean` covers the pin and broken-file verdicts of `formal/check.zig`.
+The checker accepts only Lean 4.34.1.
+`linePinAccepted` accepts a version line only when it contains `version 4.34.1,`.
+A patch number such as 4.34.10 is refused.
+A bare `4.34.1` with no version mark is refused.
+A broken Lean file passes only when Lean fails and the output contains "is false".
+A broken Temporal Logic of Actions config passes only when the named invariant is violated.
+`formal/FormalCheck-broken-pin.lean` accepts Lean 4.33.0 in place of Lean 4.34.1.
+`formal/FormalCheck-broken-lean.lean` accepts a broken Lean file that exits 0.
+`formal/FormalCheck-broken-tlc.lean` accepts a failure that does not name the invariant.
+`formal/FormalCheck.tla` covers the same verdicts.
+`formal/FormalCheck.cfg` checks `PinHolds`, `BrokenLeanRefused` and `BrokenTlcRefused`.
+`formal/FormalCheck-broken-pin.cfg` accepts a Lean version other than 4.34.1.
+`formal/FormalCheck-broken-lean.cfg` accepts a broken Lean file that exits 0.
+`formal/FormalCheck-broken-tlc.cfg` accepts a failure that does not name the invariant.

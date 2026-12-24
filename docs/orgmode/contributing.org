@@ -16,8 +16,9 @@ CI runs these checks on every push to =main= and every pull request:
 
 ** Formal checks
 
-=pixi run formal= checks the workflow steps with Lean 4 and a Temporal Logic of Actions model.
-Lean 4.34.1 and Java must be on =PATH=.
+=pixi run formal= checks the workflow steps with Lean 4 and Temporal Logic of Actions models.
+=zig build formal= runs =formal/check.zig=.
+Lean 4.34.1, Zig 0.17.1 and Java must be on =PATH=.
 Set =TLA2TOOLS= to =tla2tools.jar= before running it.
 =formal/COVERAGE.md= lists what each check covers.
 

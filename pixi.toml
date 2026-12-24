@@ -21,9 +21,7 @@ submit = "snakemake --configfile config.local.yaml --profile profiles/submit"
 # The example tarball and the eOn recipes, which this repository keeps.
 maintain = "snakemake --snakefile maintain.smk --cores 1"
 
-# Pixi parses a task before bash runs it.
-# That parser rejects case and a heredoc.
-formal = "bash formal/check.sh"
+formal = "zig build formal"
 
 [feature.docs]
 platforms = ["linux-64"]
