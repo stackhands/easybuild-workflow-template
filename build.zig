@@ -16,5 +16,19 @@ pub fn build(b: *std.Build) void {
     const unit = b.addTest(.{ .root_module = mod });
     const unit_run = b.addRunArtifact(unit);
     unit_run.has_side_effects = true;
-    b.step("test", "Run the Zig unit tests").dependOn(&unit_run.step);
+    const test_step = b.step("test", "Run the Zig unit tests");
+    test_step.dependOn(&unit_run.step);
+    const stack_mod = b.createModule(.{
+        .root_source_file = b.path("zig/stack.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const stack_exe = b.addExecutable(.{ .name = "stack", .root_module = stack_mod });
+    const stack_install = b.addInstallArtifact(stack_exe, .{});
+    b.step("stack", "Build the stack manifest tool").dependOn(&stack_install.step);
+    b.getInstallStep().dependOn(&stack_install.step);
+    const stack_unit = b.addTest(.{ .root_module = stack_mod });
+    const stack_unit_run = b.addRunArtifact(stack_unit);
+    stack_unit_run.has_side_effects = true;
+    test_step.dependOn(&stack_unit_run.step);
 }
