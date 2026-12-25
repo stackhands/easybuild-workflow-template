@@ -108,10 +108,17 @@ sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 \
     --wrap "pixi run build stack --configfile $files"   # build what is missing, check each module
 pixi run build stack_status --quiet --configfile $files
 pixi run build stack_unverified --quiet --configfile $files
+pixi run build stack_dependents --quiet --config stack_entry=workflow-hello-1.0 --configfile $files
 ```
 
 `stack_unverified` lists each installed entry whose smoke check has not run for the current recipe.
 The command writes no status file.
+
+`stack_dependents` lists each entry that needs the named `stack_entry`, directly or through other entries.
+The listing leaves the named entry out.
+The listing follows `needs` only, and a rebuild that comes from a shared robot path stays outside it.
+The command writes no status file.
+`--config stack_entry=ID` comes before `--configfile`, which takes every word after it.
 
 `stack_status` prints:
 

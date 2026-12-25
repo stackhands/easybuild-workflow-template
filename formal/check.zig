@@ -124,6 +124,8 @@ const lean_files = [_]LeanFile{
     .{ .file = "broken/UnverifiedOpen.lean", .broken = true },
     .{ .file = "StackSmkStderr.lean", .broken = false },
     .{ .file = "StackSmkStderr-broken-strict.lean", .broken = true },
+    .{ .file = "StackDependents.lean", .broken = false },
+    .{ .file = "broken/Dependents.lean", .broken = true },
 };
 
 const tlc_cases = [_]TlcCase{
@@ -239,6 +241,15 @@ const unverified_tlc = [_]TlcCase{
 const smk_stderr_tlc = [_]TlcCase{
     .{ .config = "StackSmkStderr.cfg", .invariant = "", .metadir = "StackSmkStderr" },
     .{ .config = "StackSmkStderr-broken-strict.cfg", .invariant = "StderrKeepsInvalidBytes", .metadir = "StackSmkStderr-broken-strict" },
+};
+
+const dependents_tlc = [_]TlcCase{
+    .{ .config = "StackDependents.cfg", .invariant = "", .metadir = "StackDependents" },
+    .{ .config = "StackDependents-broken-sound.cfg", .invariant = "ListedSound", .metadir = "StackDependents-broken-sound" },
+    .{ .config = "StackDependents-broken-complete.cfg", .invariant = "ListedComplete", .metadir = "StackDependents-broken-complete" },
+    .{ .config = "StackDependents-broken-named.cfg", .invariant = "NamedUnlisted", .metadir = "StackDependents-broken-named" },
+    .{ .config = "StackDependents-broken-writes.cfg", .invariant = "WritesNothing", .metadir = "StackDependents-broken-writes" },
+    .{ .config = "StackDependents-broken-type.cfg", .invariant = "TypeOK", .metadir = "StackDependents-broken-type" },
 };
 
 const workflow_steps_tla = @embedFile("WorkflowSteps.tla");
@@ -480,6 +491,7 @@ pub fn main(init: std.process.Init) u8 {
     if (!checkTlc(a, io, env, root, jar, "formal/StackFix9.tla", &stackfix9_tlc)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/StackUnverified.tla", &unverified_tlc)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/StackSmkStderr.tla", &smk_stderr_tlc)) return 1;
+    if (!checkTlc(a, io, env, root, jar, "formal/StackDependents.tla", &dependents_tlc)) return 1;
     return 0;
 }
 
@@ -581,7 +593,7 @@ test "StackUnverified keeps every Temporal Logic of Actions property" {
 
 test "every configured invariant is found by the freed needle" {
     const a = std.testing.allocator;
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc, &dependents_tlc }) |cases| {
         for (cases) |case| {
             if (case.invariant.len == 0) continue;
             const later = try std.fmt.allocPrint(a, "Error: Invariant {s} is violated.\n", .{case.invariant});
@@ -595,13 +607,13 @@ test "every configured invariant is found by the freed needle" {
 }
 
 test "broken cases are the files whose names say broken" {
-    try std.testing.expectEqual(@as(usize, 110), lean_files.len);
-    try std.testing.expectEqual(@as(usize, 79), tlc_cases.len + formal_tlc.len + stack_tlc.len + parity_tlc.len + fix2_tlc.len + fix3_tlc.len + pyre_names_tlc.len + stackexpand_tlc.len + stackfix7_tlc.len + stackfix9_tlc.len + unverified_tlc.len + smk_stderr_tlc.len);
+    try std.testing.expectEqual(@as(usize, 112), lean_files.len);
+    try std.testing.expectEqual(@as(usize, 85), tlc_cases.len + formal_tlc.len + stack_tlc.len + parity_tlc.len + fix2_tlc.len + fix3_tlc.len + pyre_names_tlc.len + stackexpand_tlc.len + stackfix7_tlc.len + stackfix9_tlc.len + unverified_tlc.len + smk_stderr_tlc.len + dependents_tlc.len);
     for (lean_files) |item| {
         const named = std.mem.indexOf(u8, item.file, "broken") != null;
         try std.testing.expectEqual(named, item.broken);
     }
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc, &dependents_tlc }) |cases| {
         for (cases) |case| {
             const named = std.mem.indexOf(u8, case.config, "broken") != null;
             try std.testing.expectEqual(named, case.invariant.len != 0);
@@ -1335,4 +1347,59 @@ test "StackSmkStderr broken file keeps every theorem" {
     try has(stack_smk_stderr_lean, "-- stack.smk stack_unverified.\n");
     try has(stack_smk_stderr_tla, "\\* stack.smk stack_unverified.\n");
     try has(@embedFile("StackSmkStderr-broken-strict.cfg"), "CONSTANT Surrogateescape = FALSE\n");
+}
+
+const stack_dependents_tla = @embedFile("StackDependents.tla");
+const stack_dependents_cfg = @embedFile("StackDependents.cfg");
+const stack_dependents_lean = @embedFile("StackDependents.lean");
+const stack_dependents_broken_lean = @embedFile("broken/Dependents.lean");
+
+const dependents_properties = [_][]const u8{
+    "ListedSound == (phase = \"shown\") => (\\A m \\in listed : ShouldList(m))",
+    "ListedComplete == (phase = \"shown\") => (\\A m \\in Members : ShouldList(m) => m \\in listed)",
+    "NamedUnlisted == (phase = \"shown\") => (Entry \\notin listed)",
+    "WritesNothing == files = {}",
+    "  /\\ files \\subseteq {\"status\"}",
+};
+
+const dependents_gates = [_][]const u8{
+    "CONSTANT DropReach = FALSE\n",
+    "CONSTANT KeepListed = TRUE\n",
+    "CONSTANT IncludeNamed = FALSE\n",
+    "CONSTANT Writes = FALSE\n",
+    "CONSTANT LoseType = FALSE\n",
+};
+
+const dependents_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: []const u8 }{
+    .{ .cfg = @embedFile("StackDependents-broken-sound.cfg"), .gate = "CONSTANT DropReach = TRUE\n", .invariant = "ListedSound" },
+    .{ .cfg = @embedFile("StackDependents-broken-complete.cfg"), .gate = "CONSTANT KeepListed = FALSE\n", .invariant = "ListedComplete" },
+    .{ .cfg = @embedFile("StackDependents-broken-named.cfg"), .gate = "CONSTANT IncludeNamed = TRUE\n", .invariant = "NamedUnlisted" },
+    .{ .cfg = @embedFile("StackDependents-broken-writes.cfg"), .gate = "CONSTANT Writes = TRUE\n", .invariant = "WritesNothing" },
+    .{ .cfg = @embedFile("StackDependents-broken-type.cfg"), .gate = "CONSTANT LoseType = TRUE\n", .invariant = "TypeOK" },
+};
+
+test "StackDependents keeps every Temporal Logic of Actions property" {
+    try std.testing.expectEqual(@as(usize, dependents_properties.len + 1), dependents_tlc.len);
+    try std.testing.expectEqualStrings("", dependents_tlc[0].invariant);
+    try std.testing.expectEqualStrings("StackDependents.cfg", dependents_tlc[0].config);
+    try has(stack_dependents_tla, "listDependents");
+    try has(stack_dependents_tla, "execute");
+    try has(stack_dependents_cfg, "INVARIANT TypeOK\n");
+    for (dependents_gates) |gate| try has(stack_dependents_cfg, gate);
+    for (dependents_properties, dependents_tlc[1..], dependents_broken) |property, case, broken| {
+        try has(stack_dependents_tla, property);
+        try std.testing.expectEqualStrings(broken.invariant, case.invariant);
+        var buf: [80]u8 = undefined;
+        const listed = std.fmt.bufPrint(&buf, "INVARIANT {s}\n", .{broken.invariant}) catch unreachable;
+        try has(stack_dependents_cfg, listed);
+        try has(broken.cfg, listed);
+        try has(broken.cfg, broken.gate);
+    }
+}
+
+test "StackDependents broken file keeps every theorem" {
+    try theoremsStay(stack_dependents_lean, stack_dependents_broken_lean);
+    try std.testing.expect(std.mem.startsWith(u8, stack_dependents_lean, "-- Models listDependents in src/stack_dependents.zig.\n"));
+    try std.testing.expect(std.mem.startsWith(u8, stack_dependents_broken_lean, "structure Member where\n"));
+    try has(stack_dependents_tla, "\\* Models listDependents and execute in src/stack_dependents.zig.\n");
 }

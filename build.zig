@@ -26,6 +26,14 @@ pub fn build(b: *std.Build) void {
     const listing_exe = b.addExecutable(.{ .name = "stack-unverified", .root_module = listing_mod });
     b.installArtifact(listing_exe);
 
+    const dependents_mod = b.createModule(.{
+        .root_source_file = b.path("src/stack_dependents.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const dependents_exe = b.addExecutable(.{ .name = "stack-dependents", .root_module = dependents_mod });
+    b.installArtifact(dependents_exe);
+
     const check_test = b.addTest(.{ .root_module = check_mod });
     const check_test_run = b.addRunArtifact(check_test);
     check_test_run.has_side_effects = true;
@@ -35,6 +43,10 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run the Zig unit tests");
     test_step.dependOn(&check_test_run.step);
     test_step.dependOn(&listing_test_run.step);
+    const dependents_test = b.addTest(.{ .root_module = dependents_mod });
+    const dependents_test_run = b.addRunArtifact(dependents_test);
+    dependents_test_run.has_side_effects = true;
+    test_step.dependOn(&dependents_test_run.step);
     const stack_mod = b.createModule(.{
         .root_source_file = b.path("zig/stack.zig"),
         .target = target,

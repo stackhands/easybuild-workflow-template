@@ -11,7 +11,7 @@ if stack:
     if stack.serial:
         workflow.global_resources.setdefault("eb_prefix", 1)
 
-    localrules: stack, stack_status, stack_plan, stack_unverified
+    localrules: stack, stack_status, stack_plan, stack_unverified, stack_dependents
 
     wildcard_constraints:
         eid=r"[A-Za-z0-9][A-Za-z0-9_.+-]*",
@@ -162,4 +162,39 @@ if stack:
             )
             if ran.returncode:
                 raise WorkflowError(ran.stderr.strip() or f"stack-unverified exited {ran.returncode}.")
+            print(ran.stdout, end="")
+
+    rule stack_dependents:
+        # zig is not pinned in tools.yaml; it comes from PATH, as formal/check.zig does.
+        # --configfile takes every word after it, so --config stack_entry=ID comes before it.
+        run:
+            raw = config.get("stack_entry", "")
+            if raw is None:
+                raw = ""
+            entry = raw if isinstance(raw, str) else str(raw)
+            if entry in stack.skipped:
+                raise WorkflowError(f"stack-dependents: stack_entry '{entry}' names an entry that targets excludes.")
+            root = Path(workflow.basedir)
+            env = tool_env()
+            if shutil.which("zig", path=env["PATH"]) is None:
+                raise WorkflowError("zig is not on PATH; stack_dependents is built by build.zig.")
+            built = subprocess.run(
+                ["zig", "build", "-p", str(root / "zig-out")],
+                cwd=root, env=env, capture_output=True, text=True,
+            )
+            if built.returncode:
+                raise WorkflowError(built.stderr or built.stdout or "zig build failed.")
+            members = [
+                {"id": item.id, "module": item.module, "needs": list(item.needs)}
+                for item in stack.entries
+            ]
+            # stderr carries the stack_entry value. Python decodes those bytes with surrogateescape.
+            ran = subprocess.run(
+                [str(root / "zig-out" / "bin" / "stack-dependents")],
+                input=json.dumps({"entry": entry, "members": members}),
+                cwd=root, env=env, capture_output=True, text=True,
+                errors="surrogateescape",
+            )
+            if ran.returncode:
+                raise WorkflowError(ran.stderr.strip() or f"stack-dependents exited {ran.returncode}.")
             print(ran.stdout, end="")

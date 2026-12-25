@@ -66,6 +66,7 @@ The strings ={name}=, ={version}=, ={toolchain}=, ={suffix}= and ={variant}= are
 | =stack_status= | none | =.work/stack-<n>/status.txt=, =status.json= | Prints the table below and writes both files. Reads the prefix; builds nothing. |
 | =stack_plan= | none | none | Prints the builds and checks a run would start, in order. Executes nothing. |
 | =stack_unverified= | none | none | Lists each installed entry whose smoke check has not run for the current recipe. Reads the prefix. Writes no status file. |
+| =stack_dependents= | none | none | Lists each entry that needs =stack_entry=, directly or through other entries. Reads the manifest. Writes no status file. |
 
 =<n>= is the first eight hex digits of the SHA-256 of the prefix path.
 
@@ -115,6 +116,30 @@ Each member has =id=, =module= and =install=.
 =install= is the current entry hash, 16 lowercase hex digits, the width =zig/stack.zig= writes.
 =smoke= is the current smoke hash, and it is omitted when the entry has no smoke check.
 
+** =stack_dependents=
+
+=stack_dependents= lists each entry that needs the config value =stack_entry=, directly or through other entries.
+The lines keep manifest order.
+The first line names the columns =ID= and =MODULE=, and each later line is one entry.
+The listing leaves the named entry out.
+The listing follows =needs= only.
+A rebuild that comes from a shared robot path stays outside the listing.
+A missing =stack_entry=, or a value outside the manifest, stops with an error that quotes the value.
+When =targets= excludes the named entry, the error says so and quotes the value.
+The command writes no status file.
+=stack_status=, =stack_plan= and =stack_unverified= keep their output.
+
+The rule runs =zig-out/bin/stack-dependents=, which =zig build= installs.
+The rule decodes the stderr of =stack-dependents= with =surrogateescape=.
+=zig= is not pinned in =tools.yaml=, so the rule takes it from =PATH=, as the formal checks do.
+The program reads one JSON document on standard input.
+The document has =entry= and =members=.
+=members= is the manifest, in order.
+Each member has =id=, =module= and =needs=.
+=needs= lists the entry ids that member needs.
+A member without =needs= is read as a member with no need.
+=--config stack_entry=ID= comes before =--configfile=, which takes every word after it.
+
 ** Running
 
 =pixi run build stack= runs the Snakemake rule =stack=, and that rule needs Zig 0.17.1 on =PATH= or a =WORKFLOW_STACK= binary.
@@ -125,8 +150,10 @@ Each member has =id=, =module= and =install=.
 | Coordinator that submits | =sbatch --cpus-per-task=1 ... --wrap "pixi run submit stack --configfile config.local.yaml STACK.yaml"=; each install and check becomes a job with the =slurm= resources |
 | No Slurm | =workstation: true= and =pixi run build stack --configfile config.local.yaml STACK.yaml= |
 | Installed, smoke not run | =pixi run build stack_unverified --quiet --configfile config.local.yaml STACK.yaml= |
+| Entries that need one id | =pixi run build stack_dependents --quiet --config stack_entry=ID --configfile config.local.yaml STACK.yaml= |
 
-Snakemake prints its own messages on standard error; =--quiet= leaves the status table, the plan and the unverified listing.
+Snakemake prints its own messages on standard error.
+=--quiet= leaves the status table, the plan, the unverified listing and the dependents listing.
 
 ** Logs
 
