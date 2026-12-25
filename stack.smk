@@ -119,13 +119,13 @@ if stack:
 
     rule stack_status:
         run:
-            report = stacklib.status(stack)
+            report = stack.status
             stack_work.mkdir(parents=True, exist_ok=True)
             (stack_work / "status.json").write_text(json.dumps(report, indent=2) + "\n")
-            table = stacklib.render_status(report)
+            table = stack.status_text
             (stack_work / "status.txt").write_text(table)
             print(table, end="")
 
     rule stack_plan:
         run:
-            print(stacklib.plan(stack), end="")
+            print(stack.plan, end="")

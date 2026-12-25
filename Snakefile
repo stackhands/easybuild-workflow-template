@@ -251,25 +251,105 @@ if not isinstance(ledger, dict) or set(ledger) - {"log", "key", "public_key", "a
     raise ValueError("ledger must be a mapping with log, key, public_key, actor and, optionally, stack.")
 
 
-# Stack mode: a `stack:` mapping builds several recipes into one shared prefix
-# (rules in stack.smk). Without it the single-recipe rules below apply.
+# Stack mode builds several recipes into one shared prefix.
+# Without a stack mapping, the single-recipe rules below apply.
 stack = None
 if config.get("stack"):
-    sys.path.insert(0, str(Path(workflow.basedir) / "scripts"))
-    import stack as stacklib
+    import tempfile
+    from dataclasses import dataclass, make_dataclass
 
-    stack = stacklib.load(
-        config["stack"],
-        target=target,
-        workstation=workstation,
-        helper=str(config["eb_local_version"]),
-        procedure=procedure,
-        source_dir=source_dir,
-        base_robot=list(resolved_robot_paths),
-        base_options=eb_options,
-        audit_allow=audit_allow,
-        audit_allow_sha256=_sha256_file(audit_allow) if audit_allow else "",
-        tools_yaml_sha256=tools_manifest_sha256,
+    def _stack_build_name(self) -> str:
+        return self.recipe_file or self.recipe
+
+    StackEntry = make_dataclass(
+        "StackEntry",
+        [
+            ("id", str),
+            ("recipe", str),
+            ("recipe_file", str | None),
+            ("module", str),
+            ("robot", list),
+            ("robot_files", list),
+            ("eb_options", list),
+            ("needs", list),
+            ("smoke", dict | None),
+            ("targets", list | None),
+            ("sources", list),
+            ("hash", str),
+            ("smoke_hash", str),
+            ("input_hashes", dict),
+        ],
+        namespace={"build_name": property(_stack_build_name)},
+    )
+
+    @dataclass
+    class StackManifest:
+        prefix: Path
+        entries: list
+        skipped: list
+        serial: bool
+        lock_wait: int
+        status: dict
+        status_text: str
+        plan: str
+
+        def by_id(self) -> dict:
+            return {e.id: e for e in self.entries}
+
+        def installed_path(self, entry: StackEntry) -> Path:
+            return self.prefix / ".stack" / "installed" / f"{entry.id}.{entry.hash}"
+
+        def verified_path(self, entry: StackEntry) -> Path:
+            return self.prefix / ".stack" / "verified" / f"{entry.id}.{entry.smoke_hash}"
+
+    def _stack_binary() -> Path:
+        named = os.environ.get("WORKFLOW_STACK")
+        if named:
+            return Path(named)
+        base = Path(workflow.basedir)
+        built = base / "zig-out" / "bin" / "stack"
+        if built.is_file():
+            return built
+        zig = shutil.which("zig")
+        if zig is None:
+            raise WorkflowError("stack mode needs the stack binary: install Zig and run zig build stack in the workflow directory, or set WORKFLOW_STACK")
+        done = subprocess.run([zig, "build", "stack"], cwd=base, capture_output=True, text=True)
+        if done.returncode != 0 or not built.is_file():
+            raise WorkflowError(f"zig build stack failed: {done.stderr.strip()}")
+        return built
+
+    request = {
+        "stack": config["stack"],
+        "target": target,
+        "workstation": workstation,
+        "helper": str(config["eb_local_version"]),
+        "procedure": procedure,
+        "source_dir": str(source_dir),
+        "base_robot": list(resolved_robot_paths),
+        "base_options": list(eb_options),
+        "audit_allow": audit_allow,
+        "audit_allow_sha256": _sha256_file(audit_allow) if audit_allow else "",
+        "tools_yaml_sha256": tools_manifest_sha256,
+    }
+    with tempfile.TemporaryDirectory(prefix="workflow-stack-") as scratch:
+        request_file = Path(scratch) / "request.json"
+        request_file.write_text(json.dumps(request))
+        done = subprocess.run([str(_stack_binary()), "load", str(request_file)], capture_output=True, text=True)
+    if done.returncode != 0:
+        raise ValueError(done.stderr.strip())
+    loaded = json.loads(done.stdout)
+    stack = StackManifest(
+        prefix=Path(loaded["prefix"]),
+        entries=[
+            StackEntry(**{**e, "input_hashes": dict(e["input_hashes"])})
+            for e in loaded["entries"]
+        ],
+        skipped=loaded["skipped"],
+        serial=loaded["serial"],
+        lock_wait=loaded["lock_wait"],
+        status=loaded["status"],
+        status_text=loaded["status_text"],
+        plan=loaded["plan"],
     )
     stack_goal = [
         str(stack.verified_path(e) if e.smoke else stack.installed_path(e)) for e in stack.entries
