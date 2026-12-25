@@ -32,6 +32,8 @@ const lean_files = [_]LeanFile{
     .{ .file = "FormalCheck-broken-pin.lean", .broken = true },
     .{ .file = "FormalCheck-broken-lean.lean", .broken = true },
     .{ .file = "FormalCheck-broken-tlc.lean", .broken = true },
+    .{ .file = "StackUnverified.lean", .broken = false },
+    .{ .file = "broken/Unverified.lean", .broken = true },
 };
 
 const tlc_cases = [_]TlcCase{
@@ -53,10 +55,21 @@ const formal_tlc = [_]TlcCase{
     .{ .config = "FormalCheck-broken-tlc.cfg", .invariant = "BrokenTlcRefused", .metadir = "FormalCheck-broken-tlc" },
 };
 
+const unverified_tlc = [_]TlcCase{
+    .{ .config = "StackUnverified.cfg", .invariant = "", .metadir = "StackUnverified" },
+    .{ .config = "StackUnverified-broken-sound.cfg", .invariant = "ListedSound", .metadir = "StackUnverified-broken-sound" },
+    .{ .config = "StackUnverified-broken-complete.cfg", .invariant = "ListedComplete", .metadir = "StackUnverified-broken-complete" },
+    .{ .config = "StackUnverified-broken-writes.cfg", .invariant = "WritesNothing", .metadir = "StackUnverified-broken-writes" },
+    .{ .config = "StackUnverified-broken-missing.cfg", .invariant = "MissingStaysAbsent", .metadir = "StackUnverified-broken-missing" },
+    .{ .config = "StackUnverified-broken-type.cfg", .invariant = "TypeOK", .metadir = "StackUnverified-broken-type" },
+};
+
 const workflow_steps_tla = @embedFile("WorkflowSteps.tla");
 const workflow_steps_cfg = @embedFile("WorkflowSteps.cfg");
 const formal_check_tla = @embedFile("FormalCheck.tla");
 const formal_check_cfg = @embedFile("FormalCheck.cfg");
+const stack_unverified_tla = @embedFile("StackUnverified.tla");
+const stack_unverified_cfg = @embedFile("StackUnverified.cfg");
 
 const workflow_properties = [_][]const u8{
     \\ToolsFirst ==
@@ -111,6 +124,30 @@ const formal_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: 
     .{ .cfg = @embedFile("FormalCheck-broken-pin.cfg"), .gate = "IgnorePin = TRUE", .invariant = "PinHolds" },
     .{ .cfg = @embedFile("FormalCheck-broken-lean.cfg"), .gate = "AcceptBrokenLean = TRUE", .invariant = "BrokenLeanRefused" },
     .{ .cfg = @embedFile("FormalCheck-broken-tlc.cfg"), .gate = "AcceptUnnamed = TRUE", .invariant = "BrokenTlcRefused" },
+};
+
+const unverified_properties = [_][]const u8{
+    "ListedSound == (phase = \"shown\") => (\\A m \\in listed : ShouldList(m))",
+    "ListedComplete == (phase = \"shown\") => (\\A m \\in Members : ShouldList(m) => m \\in listed)",
+    "WritesNothing == files = {}",
+    "MissingStaysAbsent == dirs = {}",
+    "  /\\ files \\subseteq {\"status\"}",
+};
+
+const unverified_gates = [_][]const u8{
+    "CONSTANT RequireUnverified = TRUE\n",
+    "CONSTANT KeepListed = TRUE\n",
+    "CONSTANT Writes = FALSE\n",
+    "CONSTANT CreateMissing = FALSE\n",
+    "CONSTANT LoseType = FALSE\n",
+};
+
+const unverified_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: []const u8 }{
+    .{ .cfg = @embedFile("StackUnverified-broken-sound.cfg"), .gate = "CONSTANT RequireUnverified = FALSE\n", .invariant = "ListedSound" },
+    .{ .cfg = @embedFile("StackUnverified-broken-complete.cfg"), .gate = "CONSTANT KeepListed = FALSE\n", .invariant = "ListedComplete" },
+    .{ .cfg = @embedFile("StackUnverified-broken-writes.cfg"), .gate = "CONSTANT Writes = TRUE\n", .invariant = "WritesNothing" },
+    .{ .cfg = @embedFile("StackUnverified-broken-missing.cfg"), .gate = "CONSTANT CreateMissing = TRUE\n", .invariant = "MissingStaysAbsent" },
+    .{ .cfg = @embedFile("StackUnverified-broken-type.cfg"), .gate = "CONSTANT LoseType = TRUE\n", .invariant = "TypeOK" },
 };
 
 const Ran = struct {
@@ -243,6 +280,7 @@ pub fn main(init: std.process.Init) u8 {
     Io.Dir.cwd().createDirPath(io, ".formal-tlc") catch return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/WorkflowSteps.tla", &tlc_cases)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/FormalCheck.tla", &formal_tlc)) return 1;
+    if (!checkTlc(a, io, env, root, jar, "formal/StackUnverified.tla", &unverified_tlc)) return 1;
     return 0;
 }
 
@@ -308,9 +346,28 @@ test "FormalCheck keeps the checker verdict properties" {
     }
 }
 
+test "StackUnverified keeps every Temporal Logic of Actions property" {
+    try std.testing.expectEqual(@as(usize, unverified_properties.len + 1), unverified_tlc.len);
+    try std.testing.expectEqualStrings("", unverified_tlc[0].invariant);
+    try std.testing.expectEqualStrings("StackUnverified.cfg", unverified_tlc[0].config);
+    try has(stack_unverified_tla, "listUnverified");
+    try has(stack_unverified_tla, "execute");
+    try has(stack_unverified_cfg, "INVARIANT TypeOK\n");
+    for (unverified_gates) |gate| try has(stack_unverified_cfg, gate);
+    for (unverified_properties, unverified_tlc[1..], unverified_broken) |property, case, broken| {
+        try has(stack_unverified_tla, property);
+        try std.testing.expectEqualStrings(broken.invariant, case.invariant);
+        var buf: [80]u8 = undefined;
+        const listed = std.fmt.bufPrint(&buf, "INVARIANT {s}\n", .{broken.invariant}) catch unreachable;
+        try has(stack_unverified_cfg, listed);
+        try has(broken.cfg, listed);
+        try has(broken.cfg, broken.gate);
+    }
+}
+
 test "every configured invariant is found by the freed needle" {
     const a = std.testing.allocator;
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &unverified_tlc }) |cases| {
         for (cases) |case| {
             if (case.invariant.len == 0) continue;
             const out = try std.fmt.allocPrint(a, "Error: Invariant {s} is violated.\n", .{case.invariant});
@@ -321,13 +378,13 @@ test "every configured invariant is found by the freed needle" {
 }
 
 test "broken cases are the files whose names say broken" {
-    try std.testing.expectEqual(@as(usize, 18), lean_files.len);
-    try std.testing.expectEqual(@as(usize, 13), tlc_cases.len + formal_tlc.len);
+    try std.testing.expectEqual(@as(usize, 20), lean_files.len);
+    try std.testing.expectEqual(@as(usize, 19), tlc_cases.len + formal_tlc.len + unverified_tlc.len);
     for (lean_files) |item| {
         const named = std.mem.indexOf(u8, item.file, "broken") != null;
         try std.testing.expectEqual(named, item.broken);
     }
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &unverified_tlc }) |cases| {
         for (cases) |case| {
             const named = std.mem.indexOf(u8, case.config, "broken") != null;
             try std.testing.expectEqual(named, case.invariant.len != 0);

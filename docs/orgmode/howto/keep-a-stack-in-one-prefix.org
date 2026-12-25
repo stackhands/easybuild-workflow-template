@@ -76,6 +76,14 @@ sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 \
 pixi run build stack_status --quiet --configfile config.local.yaml stacks/mystack.yaml
 #+end_src
 
+7. List installed entries whose smoke check has not run for the current recipe:
+
+#+begin_src bash
+pixi run build stack_unverified --quiet --configfile config.local.yaml stacks/mystack.yaml
+#+end_src
+
+   The command prints those entries and writes no status file.
+
 ** Add, change and drop entries
 
 - Add an entry or a version: run =stack= again. Only the new entries build.
