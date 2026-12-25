@@ -107,6 +107,7 @@ The command prints =ID= and =MODULE= and writes no status file.
 =stack_status= and =stack_plan= keep their output.
 
 The rule runs =zig-out/bin/stack-unverified=, which =zig build= installs.
+The rule decodes the stderr of =stack-unverified= with =surrogateescape=.
 =zig= is not pinned in =tools.yaml=, so the rule takes it from =PATH=, as the formal checks do.
 The program reads one JSON document on standard input.
 =members= is the manifest, in order.

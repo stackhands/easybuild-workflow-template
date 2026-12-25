@@ -316,3 +316,13 @@ The Temporal Logic of Actions specification uses those same four members.
 `formal/StackUnverified-broken-type.cfg` writes the name `other`.
 `TypeOK` fails on that configuration.
 Each broken configuration must report the named invariant as violated.
+
+`formal/StackSmkStderr.lean` covers the `stack_unverified` decode in `stack.smk`.
+`stack-unverified` writes the installed or verified directory on stderr when reading that directory fails.
+`stack.smk` decodes that stderr with `surrogateescape`, so a byte outside UTF-8 stays in the error.
+`formal/StackSmkStderr-broken-strict.lean` decodes that stderr strictly.
+Lean 4 must reject that file, and the output contains "is false".
+`formal/StackSmkStderr.tla` covers the same decode.
+`TypeOK` says the phase is `start` or `decoded`, and the stderr value is byte 255 or the strict result 0.
+`StderrKeepsInvalidBytes` says the decoded stderr keeps a byte outside UTF-8.
+`StderrKeepsInvalidBytes` fails on `formal/StackSmkStderr-broken-strict.cfg`.

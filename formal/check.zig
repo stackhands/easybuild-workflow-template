@@ -122,6 +122,8 @@ const lean_files = [_]LeanFile{
     .{ .file = "StackUnverified.lean", .broken = false },
     .{ .file = "broken/Unverified.lean", .broken = true },
     .{ .file = "broken/UnverifiedOpen.lean", .broken = true },
+    .{ .file = "StackSmkStderr.lean", .broken = false },
+    .{ .file = "StackSmkStderr-broken-strict.lean", .broken = true },
 };
 
 const tlc_cases = [_]TlcCase{
@@ -232,6 +234,11 @@ const unverified_tlc = [_]TlcCase{
     .{ .config = "StackUnverified-broken-writes.cfg", .invariant = "WritesNothing", .metadir = "StackUnverified-broken-writes" },
     .{ .config = "StackUnverified-broken-missing.cfg", .invariant = "MissingStaysAbsent", .metadir = "StackUnverified-broken-missing" },
     .{ .config = "StackUnverified-broken-type.cfg", .invariant = "TypeOK", .metadir = "StackUnverified-broken-type" },
+};
+
+const smk_stderr_tlc = [_]TlcCase{
+    .{ .config = "StackSmkStderr.cfg", .invariant = "", .metadir = "StackSmkStderr" },
+    .{ .config = "StackSmkStderr-broken-strict.cfg", .invariant = "StderrKeepsInvalidBytes", .metadir = "StackSmkStderr-broken-strict" },
 };
 
 const workflow_steps_tla = @embedFile("WorkflowSteps.tla");
@@ -472,6 +479,7 @@ pub fn main(init: std.process.Init) u8 {
     if (!checkTlc(a, io, env, root, jar, "formal/StackFix7.tla", &stackfix7_tlc)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/StackFix9.tla", &stackfix9_tlc)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/StackUnverified.tla", &unverified_tlc)) return 1;
+    if (!checkTlc(a, io, env, root, jar, "formal/StackSmkStderr.tla", &smk_stderr_tlc)) return 1;
     return 0;
 }
 
@@ -573,7 +581,7 @@ test "StackUnverified keeps every Temporal Logic of Actions property" {
 
 test "every configured invariant is found by the freed needle" {
     const a = std.testing.allocator;
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc }) |cases| {
         for (cases) |case| {
             if (case.invariant.len == 0) continue;
             const later = try std.fmt.allocPrint(a, "Error: Invariant {s} is violated.\n", .{case.invariant});
@@ -587,13 +595,13 @@ test "every configured invariant is found by the freed needle" {
 }
 
 test "broken cases are the files whose names say broken" {
-    try std.testing.expectEqual(@as(usize, 108), lean_files.len);
-    try std.testing.expectEqual(@as(usize, 77), tlc_cases.len + formal_tlc.len + stack_tlc.len + parity_tlc.len + fix2_tlc.len + fix3_tlc.len + pyre_names_tlc.len + stackexpand_tlc.len + stackfix7_tlc.len + stackfix9_tlc.len + unverified_tlc.len);
+    try std.testing.expectEqual(@as(usize, 110), lean_files.len);
+    try std.testing.expectEqual(@as(usize, 79), tlc_cases.len + formal_tlc.len + stack_tlc.len + parity_tlc.len + fix2_tlc.len + fix3_tlc.len + pyre_names_tlc.len + stackexpand_tlc.len + stackfix7_tlc.len + stackfix9_tlc.len + unverified_tlc.len + smk_stderr_tlc.len);
     for (lean_files) |item| {
         const named = std.mem.indexOf(u8, item.file, "broken") != null;
         try std.testing.expectEqual(named, item.broken);
     }
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc }) |cases| {
         for (cases) |case| {
             const named = std.mem.indexOf(u8, case.config, "broken") != null;
             try std.testing.expectEqual(named, case.invariant.len != 0);
@@ -1285,4 +1293,46 @@ test "broken StackFix9 Lean files keep the theorems and mutate the model" {
 test "StackFix9 names lockFromFloat and lockWait" {
     try has(stackfix9_lean, "-- zig/stack.zig lockFromFloat, lockWait and load.\n");
     try has(stackfix9_tla, "\\* zig/stack.zig lockFromFloat, lockWait and load.\n");
+}
+
+const stack_smk_stderr_lean = @embedFile("StackSmkStderr.lean");
+const stack_smk_stderr_tla = @embedFile("StackSmkStderr.tla");
+const stack_smk_stderr_cfg = @embedFile("StackSmkStderr.cfg");
+
+const stack_smk_stderr_properties = [_][]const u8{
+    "StderrKeepsInvalidBytes == (phase = \"decoded\") => stderr = Invalid",
+};
+
+const stack_smk_stderr_gates = [_][]const u8{
+    "Surrogateescape = TRUE\n",
+};
+
+const stack_smk_stderr_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: []const u8 }{
+    .{ .cfg = @embedFile("StackSmkStderr-broken-strict.cfg"), .gate = "Surrogateescape = FALSE\n", .invariant = "StderrKeepsInvalidBytes" },
+};
+
+test "StackSmkStderr keeps every Temporal Logic of Actions property" {
+    try std.testing.expectEqual(@as(usize, stack_smk_stderr_properties.len + 1), smk_stderr_tlc.len);
+    try std.testing.expectEqualStrings("", smk_stderr_tlc[0].invariant);
+    try std.testing.expectEqualStrings("StackSmkStderr.cfg", smk_stderr_tlc[0].config);
+    try has(stack_smk_stderr_cfg, "INVARIANT TypeOK\n");
+    for (stack_smk_stderr_gates) |gate| try has(stack_smk_stderr_cfg, gate);
+    for (stack_smk_stderr_properties, smk_stderr_tlc[1..], stack_smk_stderr_broken) |property, case, broken| {
+        try has(stack_smk_stderr_tla, property);
+        try std.testing.expectEqualStrings(broken.invariant, case.invariant);
+        var buf: [80]u8 = undefined;
+        const listed = std.fmt.bufPrint(&buf, "INVARIANT {s}\n", .{broken.invariant}) catch unreachable;
+        try has(stack_smk_stderr_cfg, listed);
+        try has(broken.cfg, listed);
+        try has(broken.cfg, broken.gate);
+    }
+}
+
+test "StackSmkStderr broken file keeps every theorem" {
+    const broken = @embedFile("StackSmkStderr-broken-strict.lean");
+    try theoremsStay(stack_smk_stderr_lean, broken);
+    try std.testing.expect(std.mem.startsWith(u8, broken, "def surrogateescape : Bool := false\n"));
+    try has(stack_smk_stderr_lean, "-- stack.smk stack_unverified.\n");
+    try has(stack_smk_stderr_tla, "\\* stack.smk stack_unverified.\n");
+    try has(@embedFile("StackSmkStderr-broken-strict.cfg"), "CONSTANT Surrogateescape = FALSE\n");
 }

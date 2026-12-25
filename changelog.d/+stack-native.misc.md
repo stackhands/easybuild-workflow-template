@@ -13,6 +13,7 @@ A path component longer than NAME_MAX is treated as absent.
 Robot paths are walked at every depth.
 A failed report write exits 1 with `stack: cannot write the report`.
 `Snakefile` decodes `stack load` stderr with `surrogateescape`.
+`stack.smk` decodes `stack-unverified` stderr with `surrogateescape`.
 A recipe or robot symlink into an unsearchable directory reports `Cannot read required stack input PATH: permission denied`.
 A directory below a robot directory that lists but denies search reports the same sentence.
 An unreadable sentinel directory reports `[Errno 13] Permission denied` and the Python repr of the path, and `stack load` exits 1.
