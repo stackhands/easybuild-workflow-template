@@ -1,3 +1,5 @@
+-- zig/stack.zig sha256File, pyJson, posix, robotFiles, checkSmoke and fnmatch.
+
 inductive ReadOutcome where
   | hashed
   | missing

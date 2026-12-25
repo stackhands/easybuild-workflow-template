@@ -1,5 +1,8 @@
+//! The build graph for the stack executable, the unit tests and the formal checks.
+
 const std = @import("std");
 
+/// Exposes the stack, test and formal steps.
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
@@ -36,6 +39,7 @@ pub fn build(b: *std.Build) void {
         .root_source_file = b.path("zig/stack.zig"),
         .target = target,
         .optimize = optimize,
+        .link_libc = true,
     });
     const stack_exe = b.addExecutable(.{ .name = "stack", .root_module = stack_mod });
     const stack_install = b.addInstallArtifact(stack_exe, .{});

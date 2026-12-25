@@ -1,6 +1,8 @@
 ---- MODULE StackNative ----
 EXTENDS Naturals
 
+\* zig/stack.zig load, order, plan, statusRows and pyJson.
+
 CONSTANTS PythonEngine, NeedsLast, KeepChanged, UnsortedKeys
 
 VARIABLES engine, needAt, entryAt, installed, current, planned, keyOrder

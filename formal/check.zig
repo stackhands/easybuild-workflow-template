@@ -28,15 +28,35 @@ const lean_files = [_]LeanFile{
     .{ .file = "broken/Order.lean", .broken = true },
     .{ .file = "broken/Modules.lean", .broken = true },
     .{ .file = "broken/Identity.lean", .broken = true },
+    .{ .file = "broken/TargetOk.lean", .broken = true },
+    .{ .file = "broken/EmptyTarget.lean", .broken = true },
+    .{ .file = "broken/AbsoluteTarget.lean", .broken = true },
+    .{ .file = "broken/SpacedTarget.lean", .broken = true },
+    .{ .file = "broken/WhitespaceCount.lean", .broken = true },
+    .{ .file = "broken/WhitespaceMatch.lean", .broken = true },
+    .{ .file = "broken/SelfNeed.lean", .broken = true },
+    .{ .file = "broken/MissingNeed.lean", .broken = true },
+    .{ .file = "broken/SkippedSelf.lean", .broken = true },
+    .{ .file = "broken/IdentityTarget.lean", .broken = true },
     .{ .file = "FormalCheck.lean", .broken = false },
     .{ .file = "FormalCheck-broken-pin.lean", .broken = true },
     .{ .file = "FormalCheck-broken-lean.lean", .broken = true },
     .{ .file = "FormalCheck-broken-tlc.lean", .broken = true },
+    .{ .file = "FormalCheck-broken-patch.lean", .broken = true },
+    .{ .file = "FormalCheck-broken-bare.lean", .broken = true },
+    .{ .file = "FormalCheck-broken-refused.lean", .broken = true },
+    .{ .file = "FormalCheck-broken-silent.lean", .broken = true },
+    .{ .file = "FormalCheck-broken-violated.lean", .broken = true },
+    .{ .file = "FormalCheck-broken-accepted.lean", .broken = true },
     .{ .file = "StackNative.lean", .broken = false },
     .{ .file = "StackNative-broken-engine.lean", .broken = true },
     .{ .file = "StackNative-broken-order.lean", .broken = true },
     .{ .file = "StackNative-broken-plan.lean", .broken = true },
     .{ .file = "StackNative-broken-keys.lean", .broken = true },
+    .{ .file = "StackNative-broken-missing.lean", .broken = true },
+    .{ .file = "StackNative-broken-current.lean", .broken = true },
+    .{ .file = "StackNative-broken-verified.lean", .broken = true },
+    .{ .file = "StackNative-broken-stale.lean", .broken = true },
     .{ .file = "StackParity.lean", .broken = false },
     .{ .file = "StackParity-broken-hash.lean", .broken = true },
     .{ .file = "StackParity-broken-del.lean", .broken = true },
@@ -44,16 +64,66 @@ const lean_files = [_]LeanFile{
     .{ .file = "StackParity-broken-robot.lean", .broken = true },
     .{ .file = "StackParity-broken-regex.lean", .broken = true },
     .{ .file = "StackParity-broken-fnmatch.lean", .broken = true },
+    .{ .file = "StackParity-broken-absent.lean", .broken = true },
+    .{ .file = "StackParity-broken-unreadable.lean", .broken = true },
+    .{ .file = "StackParity-broken-short.lean", .broken = true },
+    .{ .file = "StackParity-broken-surrogate.lean", .broken = true },
+    .{ .file = "StackParity-broken-slashes.lean", .broken = true },
+    .{ .file = "StackParity-broken-suffix.lean", .broken = true },
+    .{ .file = "StackParity-broken-regexok.lean", .broken = true },
     .{ .file = "StackFix2.lean", .broken = false },
     .{ .file = "StackFix2-broken-module.lean", .broken = true },
     .{ .file = "StackFix2-broken-keys.lean", .broken = true },
     .{ .file = "StackFix2-broken-template.lean", .broken = true },
     .{ .file = "StackFix2-broken-slash.lean", .broken = true },
+    .{ .file = "StackFix2-broken-literal.lean", .broken = true },
+    .{ .file = "StackFix2-broken-behind.lean", .broken = true },
+    .{ .file = "StackFix2-broken-notemplate.lean", .broken = true },
+    .{ .file = "StackFix2-broken-missing.lean", .broken = true },
     .{ .file = "StackFix3.lean", .broken = false },
     .{ .file = "StackFix3-broken-pairs.lean", .broken = true },
     .{ .file = "StackFix3-broken-identity.lean", .broken = true },
+    .{ .file = "PyreNames.lean", .broken = false },
+    .{ .file = "PyreNames-broken-order.lean", .broken = true },
+    .{ .file = "PyreNames-broken-limit.lean", .broken = true },
+    .{ .file = "PyreNames-broken-sizeb.lean", .broken = true },
+    .{ .file = "StackExpand.lean", .broken = false },
+    .{ .file = "StackExpand-broken-home.lean", .broken = true },
+    .{ .file = "StackExpand-broken-kept.lean", .broken = true },
+    .{ .file = "StackExpand-broken-null.lean", .broken = true },
+    .{ .file = "StackExpand-broken-unknown.lean", .broken = true },
+    .{ .file = "StackExpand-broken-empty.lean", .broken = true },
+    .{ .file = "StackExpand-broken-quote.lean", .broken = true },
+    .{ .file = "StackExpand-broken-escape.lean", .broken = true },
+    .{ .file = "StackExpand-broken-rest.lean", .broken = true },
+    .{ .file = "StackExpand-broken-both.lean", .broken = true },
+    .{ .file = "StackExpand-broken-slash.lean", .broken = true },
+    .{ .file = "StackExpand-broken-newline.lean", .broken = true },
+    .{ .file = "StackFix7.lean", .broken = false },
+    .{ .file = "StackFix7-broken-links.lean", .broken = true },
+    .{ .file = "StackFix7-broken-loop.lean", .broken = true },
+    .{ .file = "StackFix7-broken-null.lean", .broken = true },
+    .{ .file = "StackFix7-broken-depth.lean", .broken = true },
+    .{ .file = "StackFix7-broken-write.lean", .broken = true },
+    .{ .file = "StackFix7-broken-stderr.lean", .broken = true },
+    .{ .file = "StackFix7-broken-ascii.lean", .broken = true },
+    .{ .file = "StackFix7-broken-norm.lean", .broken = true },
+    .{ .file = "StackFix7-broken-success.lean", .broken = true },
+    .{ .file = "StackFix7-broken-long.lean", .broken = true },
+    .{ .file = "StackFix7-broken-list.lean", .broken = true },
+    .{ .file = "StackFix7-broken-denied.lean", .broken = true },
+    .{ .file = "StackFix7-broken-subdir.lean", .broken = true },
+    .{ .file = "StackFix9.lean", .broken = false },
+    .{ .file = "StackFix9-broken-integer.lean", .broken = true },
+    .{ .file = "StackFix9-broken-range.lean", .broken = true },
+    .{ .file = "StackFix9-broken-finite.lean", .broken = true },
+    .{ .file = "StackFix9-broken-trunc.lean", .broken = true },
+    .{ .file = "StackFix9-broken-keep.lean", .broken = true },
     .{ .file = "StackUnverified.lean", .broken = false },
     .{ .file = "broken/Unverified.lean", .broken = true },
+    .{ .file = "broken/UnverifiedOpen.lean", .broken = true },
+    .{ .file = "StackSmkStderr.lean", .broken = false },
+    .{ .file = "StackSmkStderr-broken-strict.lean", .broken = true },
 };
 
 const tlc_cases = [_]TlcCase{
@@ -107,6 +177,56 @@ const fix3_tlc = [_]TlcCase{
     .{ .config = "StackFix3-broken-identity.cfg", .invariant = "IdentityKeysSorted", .metadir = "StackFix3-broken-identity" },
 };
 
+const pyre_names_tlc = [_]TlcCase{
+    .{ .config = "PyreNames.cfg", .invariant = "", .metadir = "PyreNames" },
+    .{ .config = "PyreNames-broken-order.cfg", .invariant = "NamesBlobKeepsBothPartsInOrder", .metadir = "PyreNames-broken-order" },
+    .{ .config = "PyreNames-broken-limit.cfg", .invariant = "NamesPartIsUnderTheAuditLimit", .metadir = "PyreNames-broken-limit" },
+};
+
+const stackexpand_tlc = [_]TlcCase{
+    .{ .config = "StackExpand.cfg", .invariant = "", .metadir = "StackExpand" },
+    .{ .config = "StackExpand-broken-home.cfg", .invariant = "TildeHomeIsRefused", .metadir = "StackExpand-broken-home" },
+    .{ .config = "StackExpand-broken-kept.cfg", .invariant = "KeptTildeStays", .metadir = "StackExpand-broken-kept" },
+    .{ .config = "StackExpand-broken-null.cfg", .invariant = "ExpandUserRefusesNull", .metadir = "StackExpand-broken-null" },
+    .{ .config = "StackExpand-broken-unknown.cfg", .invariant = "UnknownHomeIsRefused", .metadir = "StackExpand-broken-unknown" },
+    .{ .config = "StackExpand-broken-empty.cfg", .invariant = "EmptyHomeIsRoot", .metadir = "StackExpand-broken-empty" },
+    .{ .config = "StackExpand-broken-quote.cfg", .invariant = "ReprQuotesFollowPython", .metadir = "StackExpand-broken-quote" },
+    .{ .config = "StackExpand-broken-escape.cfg", .invariant = "ReprEscapesDelete", .metadir = "StackExpand-broken-escape" },
+    .{ .config = "StackExpand-broken-rest.cfg", .invariant = "PlainHomeKeepsRest", .metadir = "StackExpand-broken-rest" },
+    .{ .config = "StackExpand-broken-both.cfg", .invariant = "ReprEscapesBothQuotes", .metadir = "StackExpand-broken-both" },
+    .{ .config = "StackExpand-broken-slash.cfg", .invariant = "ReprEscapesSlash", .metadir = "StackExpand-broken-slash" },
+    .{ .config = "StackExpand-broken-newline.cfg", .invariant = "ReprEscapesNewline", .metadir = "StackExpand-broken-newline" },
+};
+
+const stackfix7_tlc = [_]TlcCase{
+    .{ .config = "StackFix7.cfg", .invariant = "", .metadir = "StackFix7" },
+    .{ .config = "StackFix7-broken-links.cfg", .invariant = "DanglingLinkReturnsTarget", .metadir = "StackFix7-broken-links" },
+    .{ .config = "StackFix7-broken-live.cfg", .invariant = "LiveLinkReturnsTarget", .metadir = "StackFix7-broken-live" },
+    .{ .config = "StackFix7-broken-parent.cfg", .invariant = "ParentAfterLinkLeavesTarget", .metadir = "StackFix7-broken-parent" },
+    .{ .config = "StackFix7-broken-loop.cfg", .invariant = "LoopIsRefused", .metadir = "StackFix7-broken-loop" },
+    .{ .config = "StackFix7-broken-loopname.cfg", .invariant = "LoopNamesTheLoop", .metadir = "StackFix7-broken-loopname" },
+    .{ .config = "StackFix7-broken-loopparent.cfg", .invariant = "ParentAfterLoopLeavesLoop", .metadir = "StackFix7-broken-loopparent" },
+    .{ .config = "StackFix7-broken-null.cfg", .invariant = "ResolveRefusesNull", .metadir = "StackFix7-broken-null" },
+    .{ .config = "StackFix7-broken-depth.cfg", .invariant = "EveryDirectoryIsWalked", .metadir = "StackFix7-broken-depth" },
+    .{ .config = "StackFix7-broken-write.cfg", .invariant = "FailedReportWriteExits1", .metadir = "StackFix7-broken-write" },
+    .{ .config = "StackFix7-broken-success.cfg", .invariant = "WrittenReportExits0", .metadir = "StackFix7-broken-success" },
+    .{ .config = "StackFix7-broken-stderr.cfg", .invariant = "StderrKeepsInvalidBytes", .metadir = "StackFix7-broken-stderr" },
+    .{ .config = "StackFix7-broken-ascii.cfg", .invariant = "JsonReportStaysAscii", .metadir = "StackFix7-broken-ascii" },
+    .{ .config = "StackFix7-broken-long.cfg", .invariant = "LongComponentStaysAbsent", .metadir = "StackFix7-broken-long" },
+    .{ .config = "StackFix7-broken-list.cfg", .invariant = "UnreadableSentinelIsError", .metadir = "StackFix7-broken-list" },
+    .{ .config = "StackFix7-broken-denied.cfg", .invariant = "DeniedInputIsPermissionFailure", .metadir = "StackFix7-broken-denied" },
+    .{ .config = "StackFix7-broken-subdir.cfg", .invariant = "DeniedDirectoryEntryIsPermissionFailure", .metadir = "StackFix7-broken-subdir" },
+};
+
+const stackfix9_tlc = [_]TlcCase{
+    .{ .config = "StackFix9.cfg", .invariant = "", .metadir = "StackFix9" },
+    .{ .config = "StackFix9-broken-integer.cfg", .invariant = "JsonIntegerOutsideI64IsLockWaitError", .metadir = "StackFix9-broken-integer" },
+    .{ .config = "StackFix9-broken-range.cfg", .invariant = "FloatOutsideI64IsLockWaitError", .metadir = "StackFix9-broken-range" },
+    .{ .config = "StackFix9-broken-finite.cfg", .invariant = "NonfiniteLockWaitIsLockWaitError", .metadir = "StackFix9-broken-finite" },
+    .{ .config = "StackFix9-broken-trunc.cfg", .invariant = "FractionInsideI64TruncatesTowardZero", .metadir = "StackFix9-broken-trunc" },
+    .{ .config = "StackFix9-broken-keep.cfg", .invariant = "JsonIntegerInsideI64IsKept", .metadir = "StackFix9-broken-keep" },
+};
+
 const unverified_tlc = [_]TlcCase{
     .{ .config = "StackUnverified.cfg", .invariant = "", .metadir = "StackUnverified" },
     .{ .config = "StackUnverified-broken-sound.cfg", .invariant = "ListedSound", .metadir = "StackUnverified-broken-sound" },
@@ -114,6 +234,11 @@ const unverified_tlc = [_]TlcCase{
     .{ .config = "StackUnverified-broken-writes.cfg", .invariant = "WritesNothing", .metadir = "StackUnverified-broken-writes" },
     .{ .config = "StackUnverified-broken-missing.cfg", .invariant = "MissingStaysAbsent", .metadir = "StackUnverified-broken-missing" },
     .{ .config = "StackUnverified-broken-type.cfg", .invariant = "TypeOK", .metadir = "StackUnverified-broken-type" },
+};
+
+const smk_stderr_tlc = [_]TlcCase{
+    .{ .config = "StackSmkStderr.cfg", .invariant = "", .metadir = "StackSmkStderr" },
+    .{ .config = "StackSmkStderr-broken-strict.cfg", .invariant = "StderrKeepsInvalidBytes", .metadir = "StackSmkStderr-broken-strict" },
 };
 
 const workflow_steps_tla = @embedFile("WorkflowSteps.tla");
@@ -249,13 +374,16 @@ fn leanAccepted(ok: bool, out: []const u8, broken: bool) bool {
     return !ok and std.mem.indexOf(u8, out, "is false") != null;
 }
 
+/// TLC writes "is violated." after a step and "is violated by the initial state:" for an initial state.
 fn tlcAccepted(a: Allocator, ok: bool, out: []const u8, invariant: []const u8) bool {
     if (invariant.len == 0) {
         return ok and std.mem.indexOf(u8, out, completion) != null;
     }
-    const needle = std.fmt.allocPrint(a, "Invariant {s} is violated.", .{invariant}) catch return false;
+    const needle = std.fmt.allocPrint(a, "Invariant {s} is violated", .{invariant}) catch return false;
     defer a.free(needle);
-    return !ok and std.mem.indexOf(u8, out, needle) != null;
+    const at = std.mem.indexOf(u8, out, needle) orelse return false;
+    const tail = out[at + needle.len ..];
+    return !ok and (std.mem.startsWith(u8, tail, ".") or std.mem.startsWith(u8, tail, " by the initial state:"));
 }
 
 fn checkTlc(a: Allocator, io: Io, env: *std.process.Environ.Map, root: []const u8, jar: []const u8, spec: []const u8, cases: []const TlcCase) bool {
@@ -306,6 +434,8 @@ fn has(hay: []const u8, needle: []const u8) !void {
     try std.testing.expect(std.mem.indexOf(u8, hay, needle) != null);
 }
 
+/// Runs every listed Lean 4 file and Temporal Logic of Actions config.
+/// A good case must pass and a broken case must fail on its named check.
 pub fn main(init: std.process.Init) u8 {
     const a = init.arena.allocator();
     const io = init.io;
@@ -344,7 +474,12 @@ pub fn main(init: std.process.Init) u8 {
     if (!checkTlc(a, io, env, root, jar, "formal/StackParity.tla", &parity_tlc)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/StackFix2.tla", &fix2_tlc)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/StackFix3.tla", &fix3_tlc)) return 1;
+    if (!checkTlc(a, io, env, root, jar, "formal/PyreNames.tla", &pyre_names_tlc)) return 1;
+    if (!checkTlc(a, io, env, root, jar, "formal/StackExpand.tla", &stackexpand_tlc)) return 1;
+    if (!checkTlc(a, io, env, root, jar, "formal/StackFix7.tla", &stackfix7_tlc)) return 1;
+    if (!checkTlc(a, io, env, root, jar, "formal/StackFix9.tla", &stackfix9_tlc)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/StackUnverified.tla", &unverified_tlc)) return 1;
+    if (!checkTlc(a, io, env, root, jar, "formal/StackSmkStderr.tla", &smk_stderr_tlc)) return 1;
     return 0;
 }
 
@@ -368,8 +503,12 @@ test "a Temporal Logic of Actions verdict names the invariant or the completion 
     const a = std.testing.allocator;
     try std.testing.expect(tlcAccepted(a, false, "Error: Invariant ToolsFirst is violated.", "ToolsFirst"));
     try std.testing.expect(!tlcAccepted(a, true, "Error: Invariant ToolsFirst is violated.", "ToolsFirst"));
+    try std.testing.expect(tlcAccepted(a, false, "Error: Invariant ToolsFirst is violated by the initial state:\n", "ToolsFirst"));
+    try std.testing.expect(!tlcAccepted(a, true, "Error: Invariant ToolsFirst is violated by the initial state:\n", "ToolsFirst"));
+    try std.testing.expect(!tlcAccepted(a, false, "Error: Invariant Other is violated by the initial state:\n", "ToolsFirst"));
     try std.testing.expect(!tlcAccepted(a, false, "Error: Invariant Other is violated.", "ToolsFirst"));
     try std.testing.expect(!tlcAccepted(a, false, "Error: Invariant ToolsFirstExtra is violated.", "ToolsFirst"));
+    try std.testing.expect(!tlcAccepted(a, false, "Error: Invariant ToolsFirstExtra is violated by the initial state:\n", "ToolsFirst"));
     try std.testing.expect(tlcAccepted(a, true, "Model checking completed. No error has been found.", ""));
     try std.testing.expect(!tlcAccepted(a, true, "Finished.", ""));
     try std.testing.expect(!tlcAccepted(a, false, "Model checking completed. No error has been found.", ""));
@@ -410,6 +549,17 @@ test "FormalCheck keeps the checker verdict properties" {
     }
 }
 
+const stack_unverified_lean = @embedFile("StackUnverified.lean");
+
+const unverified_broken_lean = [_][]const u8{
+    @embedFile("broken/Unverified.lean"),
+    @embedFile("broken/UnverifiedOpen.lean"),
+};
+
+test "StackUnverified broken files keep every theorem" {
+    for (unverified_broken_lean) |broken| try theoremsStay(stack_unverified_lean, broken);
+}
+
 test "StackUnverified keeps every Temporal Logic of Actions property" {
     try std.testing.expectEqual(@as(usize, unverified_properties.len + 1), unverified_tlc.len);
     try std.testing.expectEqualStrings("", unverified_tlc[0].invariant);
@@ -431,24 +581,27 @@ test "StackUnverified keeps every Temporal Logic of Actions property" {
 
 test "every configured invariant is found by the freed needle" {
     const a = std.testing.allocator;
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &unverified_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc }) |cases| {
         for (cases) |case| {
             if (case.invariant.len == 0) continue;
-            const out = try std.fmt.allocPrint(a, "Error: Invariant {s} is violated.\n", .{case.invariant});
-            defer a.free(out);
-            try std.testing.expect(tlcAccepted(a, false, out, case.invariant));
+            const later = try std.fmt.allocPrint(a, "Error: Invariant {s} is violated.\n", .{case.invariant});
+            defer a.free(later);
+            try std.testing.expect(tlcAccepted(a, false, later, case.invariant));
+            const initial = try std.fmt.allocPrint(a, "Error: Invariant {s} is violated by the initial state:\n", .{case.invariant});
+            defer a.free(initial);
+            try std.testing.expect(tlcAccepted(a, false, initial, case.invariant));
         }
     }
 }
 
 test "broken cases are the files whose names say broken" {
-    try std.testing.expectEqual(@as(usize, 40), lean_files.len);
-    try std.testing.expectEqual(@as(usize, 39), tlc_cases.len + formal_tlc.len + stack_tlc.len + parity_tlc.len + fix2_tlc.len + fix3_tlc.len + unverified_tlc.len);
+    try std.testing.expectEqual(@as(usize, 110), lean_files.len);
+    try std.testing.expectEqual(@as(usize, 79), tlc_cases.len + formal_tlc.len + stack_tlc.len + parity_tlc.len + fix2_tlc.len + fix3_tlc.len + pyre_names_tlc.len + stackexpand_tlc.len + stackfix7_tlc.len + stackfix9_tlc.len + unverified_tlc.len + smk_stderr_tlc.len);
     for (lean_files) |item| {
         const named = std.mem.indexOf(u8, item.file, "broken") != null;
         try std.testing.expectEqual(named, item.broken);
     }
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &unverified_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc }) |cases| {
         for (cases) |case| {
             const named = std.mem.indexOf(u8, case.config, "broken") != null;
             try std.testing.expectEqual(named, case.invariant.len != 0);
@@ -572,6 +725,13 @@ const parity_broken_lean = [_][]const u8{
     @embedFile("StackParity-broken-robot.lean"),
     @embedFile("StackParity-broken-regex.lean"),
     @embedFile("StackParity-broken-fnmatch.lean"),
+    @embedFile("StackParity-broken-absent.lean"),
+    @embedFile("StackParity-broken-unreadable.lean"),
+    @embedFile("StackParity-broken-short.lean"),
+    @embedFile("StackParity-broken-surrogate.lean"),
+    @embedFile("StackParity-broken-slashes.lean"),
+    @embedFile("StackParity-broken-suffix.lean"),
+    @embedFile("StackParity-broken-regexok.lean"),
 };
 
 const native_broken_lean = [_][]const u8{
@@ -579,6 +739,10 @@ const native_broken_lean = [_][]const u8{
     @embedFile("StackNative-broken-order.lean"),
     @embedFile("StackNative-broken-plan.lean"),
     @embedFile("StackNative-broken-keys.lean"),
+    @embedFile("StackNative-broken-missing.lean"),
+    @embedFile("StackNative-broken-current.lean"),
+    @embedFile("StackNative-broken-verified.lean"),
+    @embedFile("StackNative-broken-stale.lean"),
 };
 
 test "broken stack Lean files keep the theorems and mutate the model" {
@@ -631,6 +795,10 @@ const fix2_broken_lean = [_][]const u8{
     @embedFile("StackFix2-broken-keys.lean"),
     @embedFile("StackFix2-broken-template.lean"),
     @embedFile("StackFix2-broken-slash.lean"),
+    @embedFile("StackFix2-broken-literal.lean"),
+    @embedFile("StackFix2-broken-behind.lean"),
+    @embedFile("StackFix2-broken-notemplate.lean"),
+    @embedFile("StackFix2-broken-missing.lean"),
 };
 
 test "broken StackFix2 Lean files keep the theorems and mutate the model" {
@@ -678,4 +846,493 @@ const fix3_broken_lean = [_][]const u8{
 
 test "broken StackFix3 Lean files keep the theorems and mutate the model" {
     for (fix3_broken_lean) |broken| try theoremsStay(stack_fix3_lean, broken);
+}
+
+const pyre_names_tla = @embedFile("PyreNames.tla");
+const pyre_names_cfg = @embedFile("PyreNames.cfg");
+
+const pyre_names_properties = [_][]const u8{
+    "NamesBlobKeepsBothPartsInOrder == blob = <<>> \\/ blob = NamesA \\o NamesB",
+    "NamesPartIsUnderTheAuditLimit == sizeA <= AuditLimit",
+};
+
+const pyre_names_gates = [_][]const u8{
+    "SwapParts = FALSE\n",
+    "WholeTable = FALSE\n",
+};
+
+const pyre_names_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: []const u8 }{
+    .{ .cfg = @embedFile("PyreNames-broken-order.cfg"), .gate = "SwapParts = TRUE\n", .invariant = "NamesBlobKeepsBothPartsInOrder" },
+    .{ .cfg = @embedFile("PyreNames-broken-limit.cfg"), .gate = "WholeTable = TRUE\n", .invariant = "NamesPartIsUnderTheAuditLimit" },
+};
+
+test "PyreNames keeps every Temporal Logic of Actions property" {
+    try std.testing.expectEqual(@as(usize, pyre_names_properties.len + 1), pyre_names_tlc.len);
+    try std.testing.expectEqualStrings("", pyre_names_tlc[0].invariant);
+    try std.testing.expectEqualStrings("PyreNames.cfg", pyre_names_tlc[0].config);
+    try has(pyre_names_cfg, "INVARIANT TypeOK\n");
+    for (pyre_names_gates) |gate| try has(pyre_names_cfg, gate);
+    for (pyre_names_properties, pyre_names_tlc[1..], pyre_names_broken) |property, case, broken| {
+        try has(pyre_names_tla, property);
+        try std.testing.expectEqualStrings(broken.invariant, case.invariant);
+        var buf: [80]u8 = undefined;
+        const listed = std.fmt.bufPrint(&buf, "INVARIANT {s}\n", .{broken.invariant}) catch unreachable;
+        try has(pyre_names_cfg, listed);
+        try has(broken.cfg, listed);
+        try has(broken.cfg, broken.gate);
+    }
+}
+
+const pyre_names_lean = @embedFile("PyreNames.lean");
+
+const pyre_names_broken_lean = [_][]const u8{
+    @embedFile("PyreNames-broken-order.lean"),
+    @embedFile("PyreNames-broken-limit.lean"),
+    @embedFile("PyreNames-broken-sizeb.lean"),
+};
+
+test "broken PyreNames Lean files keep the theorems and mutate the model" {
+    for (pyre_names_broken_lean) |broken| try theoremsStay(pyre_names_lean, broken);
+}
+
+test "StackNative names the source file and the functions" {
+    try has(stack_native_lean, "-- zig/stack.zig load, order, plan, statusRows and pyJson.\n");
+    try has(stack_native_tla, "\\* zig/stack.zig load, order, plan, statusRows and pyJson.\n");
+}
+
+test "StackParity names the source file and the functions" {
+    try has(stack_parity_lean, "-- zig/stack.zig sha256File, pyJson, posix, robotFiles, checkSmoke and fnmatch.\n");
+    try has(stack_parity_tla, "\\* zig/stack.zig sha256File, pyJson, posix, robotFiles, checkSmoke and fnmatch.\n");
+}
+
+test "StackFix2 names the source file and the functions" {
+    try has(stack_fix2_lean, "-- Snakefile StackEntry.\n");
+    try has(stack_fix2_lean, "-- zig/stack.zig pyJson, isFile and sha256File.\n");
+    try has(stack_fix2_lean, "-- zig/pyre.zig checkBehind.\n");
+    try has(stack_fix2_tla, "\\* Snakefile StackEntry.\n");
+    try has(stack_fix2_tla, "\\* zig/stack.zig pyJson, isFile and sha256File.\n");
+    try has(stack_fix2_tla, "\\* zig/pyre.zig checkBehind.\n");
+}
+
+const stack_select_lean = @embedFile("StackSelect.lean");
+
+test "StackSelect names the source file and the functions" {
+    try has(stack_select_lean, "-- Snakefile configuration checks.\n");
+    try has(stack_select_lean, "-- zig/stack.zig load, checkSmoke and order.\n");
+}
+
+test "WorkflowSteps names the source file and the functions" {
+    try has(workflow_steps_tla, "\\* tools.smk tools.\n");
+    try has(workflow_steps_tla, "\\* Snakefile install, smoke, export_closure, ledger and publish.\n");
+    try has(workflow_steps_tla, "\\* stack.smk stack_install and stack_smoke.\n");
+}
+
+const formal_check_lean = @embedFile("FormalCheck.lean");
+
+test "FormalCheck names the source file and the functions" {
+    try has(formal_check_lean, "-- formal/check.zig leanPin, leanAccepted and tlcAccepted.\n");
+    try has(formal_check_tla, "\\* formal/check.zig leanPin, leanAccepted and tlcAccepted.\n");
+}
+
+const stackexpand_tla = @embedFile("StackExpand.tla");
+const stackexpand_cfg = @embedFile("StackExpand.cfg");
+
+const stackexpand_properties = [_][]const u8{
+    \\TildeHomeIsRefused ==
+    \\    (~expanded.hasNull /\ expanded.tilde /\ expanded.home = "tilde") => E.kind = "nohome"
+    ,
+    \\KeptTildeStays ==
+    \\    (~expanded.hasNull /\ expanded.tilde /\ expanded.home = "kept") =>
+    \\        /\ E.kind = "path"
+    \\        /\ E.parts[1] = Slash
+    \\        /\ E.parts[2] = TildeMark
+    ,
+    "ExpandUserRefusesNull == expanded.hasNull => E.kind = \"null\"",
+    \\UnknownHomeIsRefused ==
+    \\    (~expanded.hasNull /\ expanded.tilde /\ expanded.home = "unknown") => E.kind = "nohome"
+    ,
+    \\EmptyHomeIsRoot ==
+    \\    (~expanded.hasNull /\ expanded.tilde /\ expanded.home = "empty") =>
+    \\        /\ E.kind = "path"
+    \\        /\ E.parts = IF expanded.rest THEN <<Slash, XName>> ELSE <<Slash>>
+    ,
+    \\ReprQuotesFollowPython ==
+    \\    ReprQuote(repr.squote, repr.dquote) = IF repr.squote /\ ~repr.dquote THEN "double" ELSE "single"
+    ,
+    \\ReprEscapesDelete == repr.byte = 127 => ReprByte(repr.byte) = "hex"
+    ,
+    \\PlainHomeKeepsRest ==
+    \\    (~expanded.hasNull /\ expanded.tilde /\ expanded.home = "plain" /\ expanded.rest) =>
+    \\        E.parts = <<Slash, HomeName, Slash, XName>>
+    ,
+    \\ReprEscapesBothQuotes ==
+    \\    (repr.squote /\ repr.dquote) => ReprBoth(repr.squote, repr.dquote) = "escaped"
+    ,
+    "ReprEscapesSlash == repr.byte = 65 => ReprSlash = \"escaped\"",
+    "ReprEscapesNewline == repr.byte = 10 => ReprByte(repr.byte) = \"newline\"",
+};
+
+const stackexpand_gates = [_][]const u8{
+    "RefuseNull = TRUE\n",
+    "RefuseTildeHome = TRUE\n",
+    "SwitchQuote = TRUE\n",
+    "EscapeDelete = TRUE\n",
+    "KeepUnknown = FALSE\n",
+    "EmptyHomeSlash = TRUE\n",
+    "RefuseAnyTilde = FALSE\n",
+    "AppendRest = TRUE\n",
+    "EscapeQuote = TRUE\n",
+    "EscapeSlash = TRUE\n",
+    "EscapeNewline = TRUE\n",
+};
+
+const stackexpand_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: []const u8 }{
+    .{ .cfg = @embedFile("StackExpand-broken-home.cfg"), .gate = "RefuseTildeHome = FALSE\n", .invariant = "TildeHomeIsRefused" },
+    .{ .cfg = @embedFile("StackExpand-broken-kept.cfg"), .gate = "RefuseAnyTilde = TRUE\n", .invariant = "KeptTildeStays" },
+    .{ .cfg = @embedFile("StackExpand-broken-null.cfg"), .gate = "RefuseNull = FALSE\n", .invariant = "ExpandUserRefusesNull" },
+    .{ .cfg = @embedFile("StackExpand-broken-unknown.cfg"), .gate = "KeepUnknown = TRUE\n", .invariant = "UnknownHomeIsRefused" },
+    .{ .cfg = @embedFile("StackExpand-broken-empty.cfg"), .gate = "EmptyHomeSlash = FALSE\n", .invariant = "EmptyHomeIsRoot" },
+    .{ .cfg = @embedFile("StackExpand-broken-quote.cfg"), .gate = "SwitchQuote = FALSE\n", .invariant = "ReprQuotesFollowPython" },
+    .{ .cfg = @embedFile("StackExpand-broken-escape.cfg"), .gate = "EscapeDelete = FALSE\n", .invariant = "ReprEscapesDelete" },
+    .{ .cfg = @embedFile("StackExpand-broken-rest.cfg"), .gate = "AppendRest = FALSE\n", .invariant = "PlainHomeKeepsRest" },
+    .{ .cfg = @embedFile("StackExpand-broken-both.cfg"), .gate = "EscapeQuote = FALSE\n", .invariant = "ReprEscapesBothQuotes" },
+    .{ .cfg = @embedFile("StackExpand-broken-slash.cfg"), .gate = "EscapeSlash = FALSE\n", .invariant = "ReprEscapesSlash" },
+    .{ .cfg = @embedFile("StackExpand-broken-newline.cfg"), .gate = "EscapeNewline = FALSE\n", .invariant = "ReprEscapesNewline" },
+};
+
+test "StackExpand keeps every Temporal Logic of Actions property" {
+    try std.testing.expectEqual(@as(usize, stackexpand_properties.len + 1), stackexpand_tlc.len);
+    try std.testing.expectEqualStrings("", stackexpand_tlc[0].invariant);
+    try std.testing.expectEqualStrings("StackExpand.cfg", stackexpand_tlc[0].config);
+    try has(stackexpand_cfg, "INVARIANT TypeOK\n");
+    for (stackexpand_gates) |gate| try has(stackexpand_cfg, gate);
+    for (stackexpand_properties, stackexpand_tlc[1..], stackexpand_broken) |property, case, broken| {
+        try has(stackexpand_tla, property);
+        try std.testing.expectEqualStrings(broken.invariant, case.invariant);
+        var buf: [80]u8 = undefined;
+        const listed = std.fmt.bufPrint(&buf, "INVARIANT {s}\n", .{broken.invariant}) catch unreachable;
+        try has(stackexpand_cfg, listed);
+        try has(broken.cfg, listed);
+        try has(broken.cfg, broken.gate);
+    }
+}
+
+const stackexpand_lean = @embedFile("StackExpand.lean");
+
+const stackexpand_broken_lean = [_][]const u8{
+    @embedFile("StackExpand-broken-home.lean"),
+    @embedFile("StackExpand-broken-kept.lean"),
+    @embedFile("StackExpand-broken-null.lean"),
+    @embedFile("StackExpand-broken-unknown.lean"),
+    @embedFile("StackExpand-broken-empty.lean"),
+    @embedFile("StackExpand-broken-quote.lean"),
+    @embedFile("StackExpand-broken-escape.lean"),
+    @embedFile("StackExpand-broken-rest.lean"),
+    @embedFile("StackExpand-broken-both.lean"),
+    @embedFile("StackExpand-broken-slash.lean"),
+    @embedFile("StackExpand-broken-newline.lean"),
+};
+
+test "broken StackExpand Lean files keep the theorems and mutate the model" {
+    for (stackexpand_broken_lean) |broken| try theoremsStay(stackexpand_lean, broken);
+}
+
+test "StackExpand names the source file and the functions" {
+    try has(stackexpand_lean, "-- zig/stack.zig expandUser, tildeHome, rejectNull and pyRepr.\n");
+    try has(stackexpand_tla, "\\* zig/stack.zig expandUser, tildeHome, rejectNull and pyRepr.\n");
+}
+
+const stackfix7_tla = @embedFile("StackFix7.tla");
+const stackfix7_cfg = @embedFile("StackFix7.cfg");
+
+const stackfix7_properties = [_][]const u8{
+    \\DanglingLinkReturnsTarget ==
+    \\    (~input.hasNull /\ Head(input.rest) = 1) =>
+    \\        /\ R.kind = "ok"
+    \\        /\ R.path = <<2>> \o Tail(input.rest)
+    ,
+    \\LiveLinkReturnsTarget ==
+    \\    (~input.hasNull /\ input.rest = <<6>>) => R = [kind |-> "ok", path |-> <<7, 10>>]
+    ,
+    \\ParentAfterLinkLeavesTarget ==
+    \\    (~input.hasNull /\ input.rest = <<6, Dotdot, 2>>) => R = [kind |-> "ok", path |-> <<7, 2>>]
+    ,
+    \\LoopIsRefused ==
+    \\    (~input.hasNull /\ input.rest \in {<<3>>, <<4>>, <<8>>}) => R.kind = "loop"
+    ,
+    \\LoopNamesTheLoop ==
+    \\    (~input.hasNull /\ input.rest = <<8>>) => R.path = <<3>>
+    ,
+    \\ParentAfterLoopLeavesLoop ==
+    \\    (~input.hasNull /\ input.rest = <<4, Dotdot, 7>>) => R = [kind |-> "ok", path |-> <<7>>]
+    ,
+    "ResolveRefusesNull == input.hasNull => R.kind = \"null\"",
+    "EveryDirectoryIsWalked == Drain(100, <<depth>>, 0) = 1",
+    "FailedReportWriteExits1 == ~wrote => MainExit(wrote) = [code |-> 1, cannotWrite |-> TRUE]",
+    "WrittenReportExits0 == wrote => MainExit(wrote) = [code |-> 0, cannotWrite |-> FALSE]",
+    "StderrKeepsInvalidBytes == StderrDecoded(invalid)",
+    \\JsonReportStaysAscii == ReportByte(byte) < 128
+    ,
+    \\LongComponentStaysAbsent ==
+    \\    (~input.hasNull /\ input.rest \in {<<LongName>>, <<12>>}) => R = [kind |-> "ok", path |-> <<LongName>>]
+    ,
+    \\UnreadableSentinelIsError ==
+    \\    /\ (wrote \/ ~wrote)
+    \\    /\ SentinelResult("closed") = "permission"
+    \\    /\ SentinelResult("denied") = "permission"
+    \\    /\ SentinelResult("absent") = "empty"
+    \\    /\ SentinelResult("dir") = "listed"
+    ,
+    \\DeniedInputIsPermissionFailure ==
+    \\    /\ (wrote \/ ~wrote)
+    \\    /\ ProbeResult("denied", "file") = "permission"
+    \\    /\ ProbeResult("denied", "dir") = "permission"
+    \\    /\ ProbeResult("absent", "file") = "no"
+    \\    /\ ProbeResult("loop", "file") = "no"
+    \\    /\ ProbeResult("absent", "dir") = "no"
+    \\    /\ ProbeResult("file", "file") = "yes"
+    \\    /\ ProbeResult("dir", "dir") = "yes"
+    ,
+    \\DeniedDirectoryEntryIsPermissionFailure ==
+    \\    /\ (wrote \/ ~wrote)
+    \\    /\ WalkEntry("dir", "denied") = "permission"
+    \\    /\ WalkEntry("dir", "dir") = "descend"
+    \\    /\ WalkEntry("file", "file") = "keep"
+    \\    /\ WalkEntry("other", "absent") = "skip"
+    ,
+};
+
+const stackfix7_gates = [_][]const u8{
+    "FollowLinks = TRUE\n",
+    "StatLoop = TRUE\n",
+    "RefuseNull = TRUE\n",
+    "DepthCutoff = FALSE\n",
+    "CheckWrite = TRUE\n",
+    "Surrogateescape = TRUE\n",
+    "EscapeReport = TRUE\n",
+    "NormalizeWalked = TRUE\n",
+    "FailSuccess = FALSE\n",
+    "LongStaysAbsent = TRUE\n",
+    "ListReadable = TRUE\n",
+    "DenialFails = TRUE\n",
+    "StatDirectories = TRUE\n",
+};
+
+const stackfix7_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: []const u8 }{
+    .{ .cfg = @embedFile("StackFix7-broken-links.cfg"), .gate = "FollowLinks = FALSE\n", .invariant = "DanglingLinkReturnsTarget" },
+    .{ .cfg = @embedFile("StackFix7-broken-live.cfg"), .gate = "FollowLinks = FALSE\n", .invariant = "LiveLinkReturnsTarget" },
+    .{ .cfg = @embedFile("StackFix7-broken-parent.cfg"), .gate = "FollowLinks = FALSE\n", .invariant = "ParentAfterLinkLeavesTarget" },
+    .{ .cfg = @embedFile("StackFix7-broken-loop.cfg"), .gate = "StatLoop = FALSE\n", .invariant = "LoopIsRefused" },
+    .{ .cfg = @embedFile("StackFix7-broken-loopname.cfg"), .gate = "FollowLinks = FALSE\n", .invariant = "LoopNamesTheLoop" },
+    .{ .cfg = @embedFile("StackFix7-broken-loopparent.cfg"), .gate = "NormalizeWalked = FALSE\n", .invariant = "ParentAfterLoopLeavesLoop" },
+    .{ .cfg = @embedFile("StackFix7-broken-null.cfg"), .gate = "RefuseNull = FALSE\n", .invariant = "ResolveRefusesNull" },
+    .{ .cfg = @embedFile("StackFix7-broken-depth.cfg"), .gate = "DepthCutoff = TRUE\n", .invariant = "EveryDirectoryIsWalked" },
+    .{ .cfg = @embedFile("StackFix7-broken-write.cfg"), .gate = "CheckWrite = FALSE\n", .invariant = "FailedReportWriteExits1" },
+    .{ .cfg = @embedFile("StackFix7-broken-success.cfg"), .gate = "FailSuccess = TRUE\n", .invariant = "WrittenReportExits0" },
+    .{ .cfg = @embedFile("StackFix7-broken-stderr.cfg"), .gate = "Surrogateescape = FALSE\n", .invariant = "StderrKeepsInvalidBytes" },
+    .{ .cfg = @embedFile("StackFix7-broken-ascii.cfg"), .gate = "EscapeReport = FALSE\n", .invariant = "JsonReportStaysAscii" },
+    .{ .cfg = @embedFile("StackFix7-broken-long.cfg"), .gate = "LongStaysAbsent = FALSE\n", .invariant = "LongComponentStaysAbsent" },
+    .{ .cfg = @embedFile("StackFix7-broken-list.cfg"), .gate = "ListReadable = FALSE\n", .invariant = "UnreadableSentinelIsError" },
+    .{ .cfg = @embedFile("StackFix7-broken-denied.cfg"), .gate = "DenialFails = FALSE\n", .invariant = "DeniedInputIsPermissionFailure" },
+    .{ .cfg = @embedFile("StackFix7-broken-subdir.cfg"), .gate = "StatDirectories = FALSE\n", .invariant = "DeniedDirectoryEntryIsPermissionFailure" },
+};
+
+test "StackFix7 keeps every Temporal Logic of Actions property" {
+    try std.testing.expectEqual(@as(usize, stackfix7_properties.len + 1), stackfix7_tlc.len);
+    try std.testing.expectEqualStrings("", stackfix7_tlc[0].invariant);
+    try std.testing.expectEqualStrings("StackFix7.cfg", stackfix7_tlc[0].config);
+    try has(stackfix7_cfg, "INVARIANT TypeOK\n");
+    for (stackfix7_gates) |gate| try has(stackfix7_cfg, gate);
+    for (stackfix7_properties, stackfix7_tlc[1..], stackfix7_broken) |property, case, broken| {
+        try has(stackfix7_tla, property);
+        try std.testing.expectEqualStrings(broken.invariant, case.invariant);
+        var buf: [80]u8 = undefined;
+        const listed = std.fmt.bufPrint(&buf, "INVARIANT {s}\n", .{broken.invariant}) catch unreachable;
+        try has(stackfix7_cfg, listed);
+        try has(broken.cfg, listed);
+        try has(broken.cfg, broken.gate);
+    }
+}
+
+const stackfix7_lean = @embedFile("StackFix7.lean");
+
+const stackfix7_broken_lean = [_][]const u8{
+    @embedFile("StackFix7-broken-links.lean"),
+    @embedFile("StackFix7-broken-loop.lean"),
+    @embedFile("StackFix7-broken-null.lean"),
+    @embedFile("StackFix7-broken-depth.lean"),
+    @embedFile("StackFix7-broken-write.lean"),
+    @embedFile("StackFix7-broken-stderr.lean"),
+    @embedFile("StackFix7-broken-ascii.lean"),
+    @embedFile("StackFix7-broken-norm.lean"),
+    @embedFile("StackFix7-broken-success.lean"),
+    @embedFile("StackFix7-broken-long.lean"),
+    @embedFile("StackFix7-broken-list.lean"),
+    @embedFile("StackFix7-broken-denied.lean"),
+    @embedFile("StackFix7-broken-subdir.lean"),
+};
+
+test "broken StackFix7 Lean files keep the theorems and mutate the model" {
+    for (stackfix7_broken_lean) |broken| try theoremsStay(stackfix7_lean, broken);
+}
+
+test "StackFix7 names the source file and the functions" {
+    try has(stackfix7_lean, "-- zig/stack.zig resolve, joinReal, pathKind, isFile, isDir, walkFiles, present, writeAll and main.\n");
+    try has(stackfix7_tla, "\\* zig/stack.zig resolve, joinReal, pathKind, isFile, isDir, walkFiles, present, writeAll and main.\n");
+    try has(stackfix7_lean, "-- Snakefile stack load.\n");
+    try has(stackfix7_tla, "\\* Snakefile stack load.\n");
+}
+
+const formal_check_counter_lean = [_][]const u8{
+    @embedFile("FormalCheck-broken-patch.lean"),
+    @embedFile("FormalCheck-broken-bare.lean"),
+    @embedFile("FormalCheck-broken-refused.lean"),
+    @embedFile("FormalCheck-broken-silent.lean"),
+    @embedFile("FormalCheck-broken-violated.lean"),
+    @embedFile("FormalCheck-broken-accepted.lean"),
+};
+
+test "added FormalCheck countermodels keep the theorems and mutate the model" {
+    for (formal_check_counter_lean) |broken| try theoremsStay(formal_check_lean, broken);
+}
+
+const stack_select_counter_lean = [_][]const u8{
+    @embedFile("broken/TargetOk.lean"),
+    @embedFile("broken/EmptyTarget.lean"),
+    @embedFile("broken/AbsoluteTarget.lean"),
+    @embedFile("broken/SpacedTarget.lean"),
+    @embedFile("broken/WhitespaceCount.lean"),
+    @embedFile("broken/WhitespaceMatch.lean"),
+    @embedFile("broken/SelfNeed.lean"),
+    @embedFile("broken/MissingNeed.lean"),
+    @embedFile("broken/SkippedSelf.lean"),
+    @embedFile("broken/IdentityTarget.lean"),
+};
+
+test "added StackSelect countermodels keep the theorems and mutate the model" {
+    for (stack_select_counter_lean) |broken| try theoremsStay(stack_select_lean, broken);
+}
+
+const stackfix9_tla = @embedFile("StackFix9.tla");
+const stackfix9_cfg = @embedFile("StackFix9.cfg");
+
+const stackfix9_properties = [_][]const u8{
+    \\JsonIntegerOutsideI64IsLockWaitError ==
+    \\    /\ (input.kind = "json" /\ ~FitsI64(input.n)) => R = LockError
+    \\    /\ (input.kind = "json" /\ ~FitsI64(input.n)) => LockWait(input) = LockError
+    ,
+    \\FloatOutsideI64IsLockWaitError ==
+    \\    /\ (input.kind = "float" /\ input.finite /\ OutsideRange(input.tenths)) => R = LockError
+    \\    /\ input = Float(Above * 10 - 1, TRUE) => R = Ok(I64Max)
+    ,
+    \\NonfiniteLockWaitIsLockWaitError ==
+    \\    (input.kind = "float" /\ ~input.finite) => R = LockError
+    ,
+    \\FractionInsideI64TruncatesTowardZero ==
+    \\    /\ input = Float(39, TRUE) => R = Ok(3)
+    \\    /\ input = Float(-12, TRUE) => R = Ok(-1)
+    \\    /\ input = Float(-19, TRUE) => R = Ok(-1)
+    ,
+    \\JsonIntegerInsideI64IsKept ==
+    \\    /\ input = Json(7) => R = Ok(7)
+    \\    /\ input = Json(-1) => R = Ok(-1)
+    \\    /\ input = Json(-2) => R = LockError
+    ,
+};
+
+const stackfix9_gates = [_][]const u8{
+    "GuardInteger = TRUE\n",
+    "GuardRange = TRUE\n",
+    "GuardFinite = TRUE\n",
+    "TruncateTowardZero = TRUE\n",
+    "KeepInteger = TRUE\n",
+};
+
+const stackfix9_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: []const u8 }{
+    .{ .cfg = @embedFile("StackFix9-broken-integer.cfg"), .gate = "GuardInteger = FALSE\n", .invariant = "JsonIntegerOutsideI64IsLockWaitError" },
+    .{ .cfg = @embedFile("StackFix9-broken-range.cfg"), .gate = "GuardRange = FALSE\n", .invariant = "FloatOutsideI64IsLockWaitError" },
+    .{ .cfg = @embedFile("StackFix9-broken-finite.cfg"), .gate = "GuardFinite = FALSE\n", .invariant = "NonfiniteLockWaitIsLockWaitError" },
+    .{ .cfg = @embedFile("StackFix9-broken-trunc.cfg"), .gate = "TruncateTowardZero = FALSE\n", .invariant = "FractionInsideI64TruncatesTowardZero" },
+    .{ .cfg = @embedFile("StackFix9-broken-keep.cfg"), .gate = "KeepInteger = FALSE\n", .invariant = "JsonIntegerInsideI64IsKept" },
+};
+
+test "StackFix9 keeps every Temporal Logic of Actions property" {
+    try std.testing.expectEqual(@as(usize, stackfix9_properties.len + 1), stackfix9_tlc.len);
+    try std.testing.expectEqualStrings("", stackfix9_tlc[0].invariant);
+    try std.testing.expectEqualStrings("StackFix9.cfg", stackfix9_tlc[0].config);
+    try has(stackfix9_cfg, "INVARIANT TypeOK\n");
+    for (stackfix9_gates) |gate| try has(stackfix9_cfg, gate);
+    for (stackfix9_properties, stackfix9_tlc[1..], stackfix9_broken) |property, case, broken| {
+        try has(stackfix9_tla, property);
+        try std.testing.expectEqualStrings(broken.invariant, case.invariant);
+        var buf: [80]u8 = undefined;
+        const listed = std.fmt.bufPrint(&buf, "INVARIANT {s}\n", .{broken.invariant}) catch unreachable;
+        try has(stackfix9_cfg, listed);
+        try has(broken.cfg, listed);
+        try has(broken.cfg, broken.gate);
+    }
+}
+
+const stackfix9_lean = @embedFile("StackFix9.lean");
+
+const stackfix9_broken_lean = [_][]const u8{
+    @embedFile("StackFix9-broken-integer.lean"),
+    @embedFile("StackFix9-broken-range.lean"),
+    @embedFile("StackFix9-broken-finite.lean"),
+    @embedFile("StackFix9-broken-trunc.lean"),
+    @embedFile("StackFix9-broken-keep.lean"),
+};
+
+test "broken StackFix9 Lean files keep the theorems and mutate the model" {
+    for (stackfix9_broken_lean) |broken| {
+        try theoremsStay(stackfix9_lean, broken);
+        try std.testing.expect(std.mem.startsWith(u8, broken, "def i64Min : Int := -9223372036854775808\n"));
+    }
+}
+
+test "StackFix9 names lockFromFloat and lockWait" {
+    try has(stackfix9_lean, "-- zig/stack.zig lockFromFloat, lockWait and load.\n");
+    try has(stackfix9_tla, "\\* zig/stack.zig lockFromFloat, lockWait and load.\n");
+}
+
+const stack_smk_stderr_lean = @embedFile("StackSmkStderr.lean");
+const stack_smk_stderr_tla = @embedFile("StackSmkStderr.tla");
+const stack_smk_stderr_cfg = @embedFile("StackSmkStderr.cfg");
+
+const stack_smk_stderr_properties = [_][]const u8{
+    "StderrKeepsInvalidBytes == (phase = \"decoded\") => stderr = Invalid",
+};
+
+const stack_smk_stderr_gates = [_][]const u8{
+    "Surrogateescape = TRUE\n",
+};
+
+const stack_smk_stderr_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: []const u8 }{
+    .{ .cfg = @embedFile("StackSmkStderr-broken-strict.cfg"), .gate = "Surrogateescape = FALSE\n", .invariant = "StderrKeepsInvalidBytes" },
+};
+
+test "StackSmkStderr keeps every Temporal Logic of Actions property" {
+    try std.testing.expectEqual(@as(usize, stack_smk_stderr_properties.len + 1), smk_stderr_tlc.len);
+    try std.testing.expectEqualStrings("", smk_stderr_tlc[0].invariant);
+    try std.testing.expectEqualStrings("StackSmkStderr.cfg", smk_stderr_tlc[0].config);
+    try has(stack_smk_stderr_cfg, "INVARIANT TypeOK\n");
+    for (stack_smk_stderr_gates) |gate| try has(stack_smk_stderr_cfg, gate);
+    for (stack_smk_stderr_properties, smk_stderr_tlc[1..], stack_smk_stderr_broken) |property, case, broken| {
+        try has(stack_smk_stderr_tla, property);
+        try std.testing.expectEqualStrings(broken.invariant, case.invariant);
+        var buf: [80]u8 = undefined;
+        const listed = std.fmt.bufPrint(&buf, "INVARIANT {s}\n", .{broken.invariant}) catch unreachable;
+        try has(stack_smk_stderr_cfg, listed);
+        try has(broken.cfg, listed);
+        try has(broken.cfg, broken.gate);
+    }
+}
+
+test "StackSmkStderr broken file keeps every theorem" {
+    const broken = @embedFile("StackSmkStderr-broken-strict.lean");
+    try theoremsStay(stack_smk_stderr_lean, broken);
+    try std.testing.expect(std.mem.startsWith(u8, broken, "def surrogateescape : Bool := false\n"));
+    try has(stack_smk_stderr_lean, "-- stack.smk stack_unverified.\n");
+    try has(stack_smk_stderr_tla, "\\* stack.smk stack_unverified.\n");
+    try has(@embedFile("StackSmkStderr-broken-strict.cfg"), "CONSTANT Surrogateescape = FALSE\n");
 }

@@ -2,7 +2,21 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
-const names_blob = @embedFile("pyre_names.txt") ++ @embedFile("pyre_names_2.txt");
+const names_a = @embedFile("pyre_names_a.txt");
+const names_b = @embedFile("pyre_names_b.txt");
+const names_blob = names_a ++ names_b;
+
+// .github/workflows/large-files.yml rejects a blob of 1048576 bytes or more.
+const audit_limit: usize = 1000000;
+
+/// True when each name-table part is at most 1000000 bytes and pyre_names_a.txt ends on a newline.
+pub fn namesPartsFit() bool {
+    return names_a.len <= audit_limit and names_b.len <= audit_limit and names_a.len > 0 and names_a[names_a.len - 1] == '\n';
+}
+
+comptime {
+    if (!namesPartsFit()) @compileError("a pyre names part exceeds 1000000 bytes or pyre_names_a.txt ends inside a name");
+}
 
 const MAXREPEAT: u64 = 4294967295;
 const MAXGROUPS: u64 = 4294967295;

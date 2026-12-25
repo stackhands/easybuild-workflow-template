@@ -2,6 +2,8 @@
 
 EXTENDS Naturals
 
+\* formal/check.zig leanPin, leanAccepted and tlcAccepted.
+
 CONSTANTS IgnorePin, AcceptBrokenLean, AcceptUnnamed
 
 VARIABLES pin, leanZero, leanFalse, tlcZero, tlcNamed, verdict

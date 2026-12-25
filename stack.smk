@@ -149,6 +149,7 @@ if stack:
                 if entry.smoke is not None:
                     item["smoke"] = entry.smoke_hash
                 members.append(item)
+            # stderr carries filesystem paths. Python decodes those bytes with surrogateescape.
             ran = subprocess.run(
                 [
                     str(root / "zig-out" / "bin" / "stack-unverified"),
@@ -157,6 +158,7 @@ if stack:
                 ],
                 input=json.dumps({"members": members}),
                 cwd=root, env=env, capture_output=True, text=True,
+                errors="surrogateescape",
             )
             if ran.returncode:
                 raise WorkflowError(ran.stderr.strip() or f"stack-unverified exited {ran.returncode}.")

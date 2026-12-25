@@ -1,6 +1,10 @@
 ---- MODULE StackFix2 ----
 EXTENDS Naturals
 
+\* Snakefile StackEntry.
+\* zig/stack.zig pyJson, isFile and sha256File.
+\* zig/pyre.zig checkBehind.
+
 CONSTANTS LineModule, ByteKeys, AcceptTemplate, RawSlash
 
 VARIABLES moduleLine, keyOrder, templateOp, recipeFile

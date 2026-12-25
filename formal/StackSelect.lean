@@ -1,3 +1,6 @@
+-- Snakefile configuration checks.
+-- zig/stack.zig load, checkSmoke and order.
+
 structure Target where
   chars : List Char
   deriving DecidableEq, Repr

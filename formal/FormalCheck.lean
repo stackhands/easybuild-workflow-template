@@ -1,3 +1,5 @@
+-- formal/check.zig leanPin, leanAccepted and tlcAccepted.
+
 def pinAccepted (version : String) : Bool :=
   version == "4.34.1"
 

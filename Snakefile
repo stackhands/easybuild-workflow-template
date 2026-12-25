@@ -251,8 +251,8 @@ if not isinstance(ledger, dict) or set(ledger) - {"log", "key", "public_key", "a
     raise ValueError("ledger must be a mapping with log, key, public_key, actor and, optionally, stack.")
 
 
-# Stack mode builds several recipes into one shared prefix.
-# Without a stack mapping, the single-recipe rules below apply.
+# Stack mode: a `stack:` mapping builds several recipes into one shared prefix
+# (rules in stack.smk). Without it the single-recipe rules below apply.
 stack = None
 if config.get("stack"):
     import tempfile
@@ -334,7 +334,13 @@ if config.get("stack"):
     with tempfile.TemporaryDirectory(prefix="workflow-stack-") as scratch:
         request_file = Path(scratch) / "request.json"
         request_file.write_text(json.dumps(request))
-        done = subprocess.run([str(_stack_binary()), "load", str(request_file)], capture_output=True, text=True)
+        # stderr carries filesystem paths. Python decodes those bytes with surrogateescape.
+        done = subprocess.run(
+            [str(_stack_binary()), "load", str(request_file)],
+            capture_output=True,
+            text=True,
+            errors="surrogateescape",
+        )
     if done.returncode != 0:
         raise ValueError(done.stderr.strip())
     loaded = json.loads(done.stdout)

@@ -1,3 +1,7 @@
+-- Snakefile StackEntry.
+-- zig/stack.zig pyJson, isFile and sha256File.
+-- zig/pyre.zig checkBehind.
+
 inductive Lead where
   | moduleKw
   | lparen

@@ -5,6 +5,10 @@
 * Keep several versions and variants of a package in one prefix
 
 A group that maintains its own software keeps every version it needs in one owned prefix, builds only what is missing, and checks each module. Stack mode does this from one =stack:= mapping. The single-recipe keys and rules keep working when the mapping is absent.
+Stack mode needs Zig 0.17.1 on =PATH=.
+Pixi supplies Python and Snakemake, and Zig 0.17.1 comes from =PATH=.
+Snakefile runs =zig build stack= when =zig-out/bin/stack= is absent.
+=WORKFLOW_STACK= names another binary.
 
 ** Steps
 
@@ -61,6 +65,8 @@ stack:
 #+end_src
 
 5. Show what a run would do, then run it:
+
+   =pixi run build stack= runs the Snakemake rule =stack=, and that rule needs Zig 0.17.1 on =PATH= or a =WORKFLOW_STACK= binary.
 
 #+begin_src bash
 pixi run build stack_plan --configfile config.local.yaml stacks/mystack.yaml

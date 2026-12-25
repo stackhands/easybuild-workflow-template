@@ -1,5 +1,9 @@
+//! The stack executable expands, validates and hashes a stack manifest.
+//! stack load REQUEST writes the JSON report that Snakefile and stack.smk read.
+
 const std = @import("std");
 const pyre = @import("pyre.zig");
+const py_printable = @import("py_printable.zig");
 const linux = std.os.linux;
 
 const Allocator = std.mem.Allocator;
@@ -34,14 +38,15 @@ const Ctx = struct {
 
 const Error = error{ Stack, OutOfMemory };
 
-fn writeAll(fd: i32, bytes: []const u8) void {
+fn writeAll(fd: i32, bytes: []const u8) bool {
     var rest = bytes;
     while (rest.len > 0) {
         const n = linux.write(fd, rest.ptr, rest.len);
         if (linux.errno(n) == .INTR) continue;
-        if (linux.errno(n) != .SUCCESS) return;
+        if (linux.errno(n) != .SUCCESS or n == 0) return false;
         rest = rest[n..];
     }
+    return true;
 }
 
 fn objGet(v: Value, key: []const u8) ?Value {
@@ -120,57 +125,259 @@ fn strList(c: *Ctx, value: ?Value, where: []const u8, key: []const u8) Error![]c
     return out.items;
 }
 
-fn isFile(c: *Ctx, path: []const u8) Allocator.Error!bool {
-    const st = Io.Dir.cwd().statFile(c.io, try posix(c.a, path), .{}) catch return false;
-    return st.kind == .file;
-}
+const PathKind = enum { absent, denied, file, dir, link, loop, other };
 
-fn isDir(c: *Ctx, path: []const u8) bool {
-    const st = Io.Dir.cwd().statFile(c.io, path, .{}) catch return false;
-    return st.kind == .directory;
-}
-
-fn exists(c: *Ctx, path: []const u8) bool {
-    _ = Io.Dir.cwd().statFile(c.io, path, .{ .follow_symlinks = false }) catch return false;
-    return true;
-}
-
-fn expandUser(c: *Ctx, path: []const u8) Allocator.Error![]const u8 {
-    if (std.mem.eql(u8, path, "~")) return c.env.get("HOME") orelse path;
-    if (std.mem.startsWith(u8, path, "~/")) {
-        const home = c.env.get("HOME") orelse return path;
-        return std.fmt.allocPrint(c.a, "{s}{s}", .{ home, path[1..] });
+/// Io.Dir.statFile aborts on ENAMETOOLONG when a component is longer than NAME_MAX.
+/// Path.resolve treats that error as a missing path, so this calls statx directly.
+fn pathKind(path: []const u8, follow: bool) PathKind {
+    if (path.len >= std.posix.PATH_MAX or std.mem.indexOfScalar(u8, path, 0) != null) return .absent;
+    var path_buf: [std.posix.PATH_MAX]u8 = undefined;
+    @memcpy(path_buf[0..path.len], path);
+    path_buf[path.len] = 0;
+    var stx = std.mem.zeroes(linux.Statx);
+    const flags: u32 = linux.AT.NO_AUTOMOUNT | if (follow) @as(u32, 0) else linux.AT.SYMLINK_NOFOLLOW;
+    while (true) {
+        const rc = linux.statx(linux.AT.FDCWD, @ptrCast(&path_buf), flags, .{ .TYPE = true }, &stx);
+        switch (linux.errno(rc)) {
+            .SUCCESS => return switch (stx.mode & linux.S.IFMT) {
+                linux.S.IFLNK => .link,
+                linux.S.IFREG => .file,
+                linux.S.IFDIR => .dir,
+                else => .other,
+            },
+            .INTR => continue,
+            .LOOP => return .loop,
+            .ACCES, .PERM => return .denied,
+            else => return .absent,
+        }
     }
-    return path;
 }
 
-/// Absolute path with links resolved where the path exists, as Path.resolve does.
-fn resolve(c: *Ctx, path: []const u8) Allocator.Error![]const u8 {
-    var abs: []const u8 = path;
-    if (!std.fs.path.isAbsolute(path)) {
-        const cwd = std.process.currentPathAlloc(c.io, c.a) catch return path;
-        abs = try std.fmt.allocPrint(c.a, "{s}/{s}", .{ cwd, path });
+/// Python 3.12 Path.is_file raises PermissionError for EACCES and EPERM.
+/// A loop and a component longer than NAME_MAX stay absent.
+fn isFile(c: *Ctx, path: []const u8) Error!bool {
+    switch (pathKind(try posix(c.a, path), true)) {
+        .file => return true,
+        .denied => return readFailure(c, path, error.AccessDenied),
+        else => return false,
     }
-    var parts: Strs = .empty;
-    var it = std.mem.splitScalar(u8, abs, '/');
-    while (it.next()) |part| {
-        if (part.len == 0 or std.mem.eql(u8, part, ".")) continue;
-        try parts.append(c.a, part);
+}
+
+/// Python 3.12 Path.is_dir raises PermissionError for EACCES and EPERM.
+fn isDir(c: *Ctx, path: []const u8) Error!bool {
+    switch (pathKind(path, true)) {
+        .dir => return true,
+        .denied => return readFailure(c, path, error.AccessDenied),
+        else => return false,
     }
-    var current: []const u8 = "/";
-    for (parts.items) |part| {
-        if (std.mem.eql(u8, part, "..")) {
-            current = std.fs.path.dirname(current) orelse "/";
+}
+
+/// Python Path.expanduser. An unknown ~user, or a home that starts with ~, is "Could not determine home directory."
+fn expandUser(c: *Ctx, path: []const u8) Error![]const u8 {
+    try rejectNull(c, path);
+    const norm = try posix(c.a, path);
+    if (std.fs.path.isAbsolute(norm)) return norm;
+    const slash = std.mem.indexOfScalar(u8, norm, '/');
+    const first = if (slash) |i| norm[0..i] else norm;
+    const rest = if (slash) |i| norm[i..] else "";
+    if (first.len == 0 or first[0] != '~') return norm;
+    const home = (try tildeHome(c, first)) orelse return c.failRaw("Could not determine home directory.", .{});
+    if (home.len > 0 and home[0] == '~') return c.failRaw("Could not determine home directory.", .{});
+    if (rest.len == 0 or std.mem.eql(u8, home, "/")) {
+        if (rest.len == 0) return home;
+        return rest;
+    }
+    return std.fmt.allocPrint(c.a, "{s}{s}", .{ home, rest });
+}
+
+fn tildeHome(c: *Ctx, token: []const u8) Error!?[]const u8 {
+    const raw: ?[]const u8 = if (token.len == 1)
+        if (c.env.get("HOME")) |home| home else try homeFromPasswd(c.a, null)
+    else
+        try homeFromPasswd(c.a, token[1..]);
+    const home = raw orelse return null;
+    const trimmed = std.mem.trimEnd(u8, home, "/");
+    if (trimmed.len == 0) return "/";
+    return trimmed;
+}
+
+fn homeFromPasswd(a: Allocator, name: ?[]const u8) Allocator.Error!?[]const u8 {
+    if (name) |n| {
+        if (std.mem.indexOfScalar(u8, n, 0) != null) return null;
+    }
+    var cap: usize = 4096;
+    while (cap <= 1024 * 1024) : (cap *= 2) {
+        const buf = try a.alloc(u8, cap);
+        var pwd: std.c.passwd = undefined;
+        var result: ?*std.c.passwd = null;
+        const rc: c_int = if (name) |n| blk: {
+            const z = try a.allocSentinel(u8, n.len, 0);
+            @memcpy(z, n);
+            break :blk std.c.getpwnam_r(z, &pwd, buf.ptr, buf.len, &result);
+        } else std.c.getpwuid_r(linux.getuid(), &pwd, buf.ptr, buf.len, &result);
+        if (rc == @backingInt(std.c.E.RANGE)) continue;
+        if (rc != 0 or result == null) return null;
+        const dir = result.?.dir orelse return null;
+        return try a.dupe(u8, std.mem.span(dir));
+    }
+    return null;
+}
+
+/// Python raises ValueError for an embedded null byte.
+fn rejectNull(c: *Ctx, path: []const u8) Error!void {
+    if (std.mem.indexOfScalar(u8, path, 0) != null) return c.failRaw("embedded null byte", .{});
+}
+
+/// Python Path.resolve. A symlink loop is "Symlink loop from {path!r}".
+fn resolve(c: *Ctx, path: []const u8) Error![]const u8 {
+    try rejectNull(c, path);
+    var seen = std.StringHashMap(SeenLink).init(c.a);
+    const walked = try joinReal(c, "", path, &seen);
+    const out = try absNorm(c, walked.path);
+    if (pathKind(out, true) == .loop) {
+        const shown = try pyRepr(c.a, out);
+        return c.failRaw("Symlink loop from {s}", .{shown});
+    }
+    return out;
+}
+
+const SeenLink = struct { done: bool, path: []const u8 };
+const Walk = struct { path: []const u8, ok: bool };
+const LinkFrame = struct { path: []const u8, rest: []const u8, link: []const u8 };
+
+fn startFrame(start: []const u8, rest: []const u8, link: []const u8) LinkFrame {
+    if (rest.len > 0 and rest[0] == '/') return .{ .path = "/", .rest = rest[1..], .link = link };
+    return .{ .path = start, .rest = rest, .link = link };
+}
+
+fn unwindLoop(a: Allocator, frames: *std.ArrayList(LinkFrame), at: []const u8) Allocator.Error!Walk {
+    const top = frames.pop().?;
+    var failed = try pyJoin(a, at, top.rest);
+    while (frames.pop()) |parent| failed = try pyJoin(a, failed, parent.rest);
+    return .{ .path = failed, .ok = false };
+}
+
+/// os.path._joinrealpath on an explicit stack, so a long chain of links does not grow the call stack.
+fn joinReal(c: *Ctx, start: []const u8, rest_in: []const u8, seen: *std.StringHashMap(SeenLink)) Error!Walk {
+    var frames: std.ArrayList(LinkFrame) = .empty;
+    try frames.append(c.a, startFrame(start, rest_in, ""));
+    while (true) {
+        const index = frames.items.len - 1;
+        const rest = frames.items[index].rest;
+        if (rest.len == 0) {
+            const done = frames.pop().?;
+            if (frames.items.len == 0) return .{ .path = done.path, .ok = true };
+            try seen.put(done.link, .{ .done = true, .path = done.path });
+            frames.items[frames.items.len - 1].path = done.path;
             continue;
         }
-        const next = try joinPath(c.a, current, part);
-        if (exists(c, next)) {
-            current = Io.Dir.cwd().realPathFileAlloc(c.io, next, c.a) catch next;
-        } else {
-            current = next;
+        const slash = std.mem.indexOfScalar(u8, rest, '/');
+        const name = if (slash) |i| rest[0..i] else rest;
+        frames.items[index].rest = if (slash) |i| rest[i + 1 ..] else "";
+        if (name.len == 0 or std.mem.eql(u8, name, ".")) continue;
+        const path = frames.items[index].path;
+        if (std.mem.eql(u8, name, "..")) {
+            if (path.len == 0) {
+                frames.items[index].path = "..";
+            } else {
+                const sp = splitPath(path);
+                frames.items[index].path = if (std.mem.eql(u8, sp.name, "..")) try pyJoin(c.a, sp.dir, "../..") else sp.dir;
+            }
+            continue;
+        }
+        const newpath = try pyJoin(c.a, path, name);
+        if (!isSymlink(c, newpath)) {
+            frames.items[index].path = newpath;
+            continue;
+        }
+        if (seen.get(newpath)) |ent| {
+            if (ent.done) {
+                frames.items[index].path = ent.path;
+                continue;
+            }
+            return unwindLoop(c.a, &frames, newpath);
+        }
+        try seen.put(newpath, .{ .done = false, .path = "" });
+        const target = readLinkAlloc(c, newpath) catch |err| switch (err) {
+            error.Stack => return unwindLoop(c.a, &frames, newpath),
+            else => |e| return e,
+        };
+        try rejectNull(c, target);
+        try frames.append(c.a, startFrame(path, target, newpath));
+    }
+}
+
+fn readLinkAlloc(c: *Ctx, path: []const u8) Error![]const u8 {
+    var cap: usize = 256;
+    while (cap <= 1024 * 1024) : (cap *= 2) {
+        const buf = try c.a.alloc(u8, cap);
+        const n = Io.Dir.cwd().readLink(c.io, path, buf) catch return error.Stack;
+        if (n < buf.len) return buf[0..n];
+    }
+    return error.Stack;
+}
+
+fn isSymlink(_: *Ctx, path: []const u8) bool {
+    return pathKind(path, false) == .link;
+}
+
+const Pair = struct { dir: []const u8, name: []const u8 };
+
+fn splitPath(path: []const u8) Pair {
+    const slash = std.mem.lastIndexOfScalar(u8, path, '/') orelse return .{ .dir = "", .name = path };
+    var head = path[0 .. slash + 1];
+    for (head) |ch| {
+        if (ch != '/') {
+            head = std.mem.trimEnd(u8, head, "/");
+            break;
         }
     }
-    return current;
+    return .{ .dir = head, .name = path[slash + 1 ..] };
+}
+
+fn pyJoin(a: Allocator, dir: []const u8, name: []const u8) Allocator.Error![]const u8 {
+    if (name.len > 0 and name[0] == '/') return name;
+    if (dir.len == 0 or dir[dir.len - 1] == '/') return std.mem.concat(a, u8, &.{ dir, name });
+    return std.fmt.allocPrint(a, "{s}/{s}", .{ dir, name });
+}
+
+fn absNorm(c: *Ctx, path: []const u8) Error![]const u8 {
+    if (std.fs.path.isAbsolute(path)) return normPath(c.a, path);
+    const cwd = std.process.currentPathAlloc(c.io, c.a) catch return path;
+    return normPath(c.a, try pyJoin(c.a, cwd, path));
+}
+
+fn normPath(a: Allocator, path: []const u8) Allocator.Error![]const u8 {
+    if (path.len == 0) return ".";
+    var initial: []const u8 = "";
+    var rest: []const u8 = path;
+    if (path[0] == '/') {
+        if (path.len >= 2 and path[1] == '/' and (path.len == 2 or path[2] != '/')) {
+            initial = "//";
+            rest = path[2..];
+        } else {
+            initial = "/";
+            rest = path[1..];
+        }
+    }
+    var comps: Strs = .empty;
+    var it = std.mem.splitScalar(u8, rest, '/');
+    while (it.next()) |comp| {
+        if (comp.len == 0 or std.mem.eql(u8, comp, ".")) continue;
+        const dotdot = std.mem.eql(u8, comp, "..");
+        const keep = !dotdot or (initial.len == 0 and comps.items.len == 0) or (comps.items.len > 0 and std.mem.eql(u8, comps.items[comps.items.len - 1], ".."));
+        if (keep) {
+            try comps.append(a, comp);
+        } else if (comps.items.len > 0) {
+            _ = comps.pop();
+        }
+    }
+    if (initial.len == 0 and comps.items.len == 0) return ".";
+    const body = try std.mem.join(a, "/", comps.items);
+    if (initial.len == 0) return if (body.len == 0) "." else body;
+    if (body.len == 0) return initial;
+    if (std.mem.eql(u8, initial, "//")) return std.fmt.allocPrint(a, "//{s}", .{body});
+    return std.fmt.allocPrint(a, "/{s}", .{body});
 }
 
 fn joinPath(a: Allocator, dir: []const u8, name: []const u8) Allocator.Error![]const u8 {
@@ -178,8 +385,18 @@ fn joinPath(a: Allocator, dir: []const u8, name: []const u8) Allocator.Error![]c
     return std.fmt.allocPrint(a, "{s}/{s}", .{ dir, name });
 }
 
-fn lessStr(_: void, x: []const u8, y: []const u8) bool {
-    return std.mem.lessThan(u8, x, y);
+/// Python `sorted(Path)` compares `str(path).split("/")`.
+fn lessPath(_: void, x: []const u8, y: []const u8) bool {
+    var xs = std.mem.splitScalar(u8, x, '/');
+    var ys = std.mem.splitScalar(u8, y, '/');
+    while (true) {
+        const xp = xs.next();
+        const yp = ys.next();
+        if (xp == null and yp == null) return false;
+        if (xp == null) return true;
+        if (yp == null) return false;
+        if (!std.mem.eql(u8, xp.?, yp.?)) return lessPy({}, xp.?, yp.?);
+    }
 }
 
 fn lessPy(_: void, x: []const u8, y: []const u8) bool {
@@ -195,18 +412,32 @@ fn lessPy(_: void, x: []const u8, y: []const u8) bool {
     return i == x.len and j < y.len;
 }
 
-fn walkFiles(c: *Ctx, dir: []const u8, out: *Strs, depth: usize) Allocator.Error!void {
-    if (depth > 64) return;
-    var d = Io.Dir.cwd().openDir(c.io, dir, .{ .iterate = true }) catch return;
-    defer d.close(c.io);
-    var it = d.iterate();
-    while (true) {
-        const entry = (it.next(c.io) catch return) orelse return;
-        const full = try joinPath(c.a, dir, entry.name);
-        if (entry.kind == .directory) {
-            try walkFiles(c, full, out, depth + 1);
-        } else if (try isFile(c, full)) {
-            try out.append(c.a, full);
+fn descendsInto(_: *Ctx, kind: Io.File.Kind, path: []const u8) bool {
+    if (kind == .directory) return true;
+    if (kind != .unknown) return false;
+    return pathKind(path, false) == .dir;
+}
+
+/// Every directory under dir, on an explicit stack with no depth limit.
+/// Python stats each path that rglob yields, so a directory below an unsearchable one is a permission failure.
+/// A directory that cannot be listed is empty.
+fn walkFiles(c: *Ctx, dir: []const u8, out: *Strs) Error!void {
+    var pending: Strs = .empty;
+    try pending.append(c.a, dir);
+    while (pending.pop()) |current| {
+        visit: {
+            var d = Io.Dir.cwd().openDir(c.io, current, .{ .iterate = true }) catch break :visit;
+            defer d.close(c.io);
+            var it = d.iterate();
+            while (true) {
+                const entry = (it.next(c.io) catch break) orelse break;
+                const full = try joinPath(c.a, current, entry.name);
+                if (try isFile(c, full)) {
+                    try out.append(c.a, full);
+                } else if (descendsInto(c, entry.kind, full)) {
+                    try pending.append(c.a, full);
+                }
+            }
         }
     }
 }
@@ -220,11 +451,11 @@ fn readFailure(c: *Ctx, path: []const u8, err: anyerror) error{Stack} {
 
 fn sha256File(c: *Ctx, path: []const u8) Error![]const u8 {
     const normalized = try posix(c.a, path);
-    const before = Io.Dir.cwd().statFile(c.io, normalized, .{}) catch |err| switch (err) {
-        error.AccessDenied, error.PermissionDenied => return readFailure(c, path, err),
+    switch (pathKind(normalized, true)) {
+        .file => {},
+        .denied => return readFailure(c, path, error.AccessDenied),
         else => return c.failRaw("Required stack input does not exist: {s}", .{path}),
-    };
-    if (before.kind != .file) return c.failRaw("Required stack input does not exist: {s}", .{path});
+    }
     var file = Io.Dir.cwd().openFile(c.io, normalized, .{}) catch |err| switch (err) {
         error.FileNotFound, error.IsDir, error.NotDir => return c.failRaw("Required stack input does not exist: {s}", .{path}),
         else => return readFailure(c, path, err),
@@ -545,20 +776,64 @@ fn contains(list: []const []const u8, s: []const u8) bool {
     return false;
 }
 
+/// Python repr. Printable characters are Unicode 15.0.0 str.isprintable.
+fn pyRepr(a: Allocator, s: []const u8) Allocator.Error![]const u8 {
+    var squote = false;
+    var dquote = false;
+    var i: usize = 0;
+    while (i < s.len) {
+        const u = unitAt(s, i);
+        if (u.cp == '\'') squote = true;
+        if (u.cp == '"') dquote = true;
+        i += u.len;
+    }
+    const quote: u8 = if (squote and !dquote) '"' else '\'';
+    var out: std.ArrayList(u8) = .empty;
+    try out.append(a, quote);
+    i = 0;
+    while (i < s.len) {
+        const u = unitAt(s, i);
+        if (u.cp == quote or u.cp == '\\') {
+            try out.append(a, '\\');
+            try out.append(a, @intCast(u.cp));
+        } else if (u.cp == '\t') {
+            try out.appendSlice(a, "\\t");
+        } else if (u.cp == '\n') {
+            try out.appendSlice(a, "\\n");
+        } else if (u.cp == '\r') {
+            try out.appendSlice(a, "\\r");
+        } else if (py_printable.contains(u.cp)) {
+            var buf: [4]u8 = undefined;
+            const n = std.unicode.utf8Encode(u.cp, &buf) catch unreachable;
+            try out.appendSlice(a, buf[0..n]);
+        } else if (u.cp < 0x100) {
+            try out.print(a, "\\x{x:0>2}", .{u.cp});
+        } else if (u.cp < 0x10000) {
+            try out.print(a, "\\u{x:0>4}", .{u.cp});
+        } else {
+            try out.print(a, "\\U{x:0>8}", .{u.cp});
+        }
+        i += u.len;
+    }
+    try out.append(a, quote);
+    return out.items;
+}
+
 fn findRecipe(c: *Ctx, recipe: []const u8, robot: []const []const u8) Error!?[]const u8 {
     if (try isFile(c, recipe)) return recipe;
     if (std.mem.indexOfScalar(u8, recipe, '/') == null) {
         for (robot) |directory| {
             var files: Strs = .empty;
-            try walkFiles(c, directory, &files, 0);
+            try walkFiles(c, directory, &files);
             var hits: Strs = .empty;
             for (files.items) |f| {
                 if (std.mem.eql(u8, std.fs.path.basename(f), recipe)) try hits.append(c.a, f);
             }
-            std.mem.sort([]const u8, hits.items, {}, lessStr);
+            std.mem.sort([]const u8, hits.items, {}, lessPath);
             if (hits.items.len > 1) {
                 const names = try std.mem.join(c.a, ", ", hits.items);
-                return c.failRaw("Ambiguous recipe '{s}' under {s}: {s}", .{ recipe, directory, names });
+                const shown = try pyRepr(c.a, recipe);
+                return c.failRaw("Ambiguous recipe {s} under {s}: {s}", .{ shown, directory, names });
             }
             if (hits.items.len == 1) return hits.items[0];
         }
@@ -566,11 +841,11 @@ fn findRecipe(c: *Ctx, recipe: []const u8, robot: []const []const u8) Error!?[]c
     return null;
 }
 
-fn robotFiles(c: *Ctx, robot: []const []const u8) Allocator.Error![]const []const u8 {
+fn robotFiles(c: *Ctx, robot: []const []const u8) Error![]const []const u8 {
     var out: Strs = .empty;
     for (robot) |directory| {
         var files: Strs = .empty;
-        try walkFiles(c, directory, &files, 0);
+        try walkFiles(c, directory, &files);
         for (files.items) |f| {
             const suffix = robotSuffix(f);
             if (std.mem.eql(u8, suffix, ".eb") or std.mem.eql(u8, suffix, ".patch")) try out.append(c.a, f);
@@ -705,15 +980,33 @@ const Stack = struct {
     lock_wait: i64,
 };
 
+fn jsonInteger(s: []const u8) bool {
+    if (s.len == 0) return false;
+    const body = if (s[0] == '-') s[1..] else s;
+    if (body.len == 0) return false;
+    for (body) |byte| if (byte < '0' or byte > '9') return false;
+    return true;
+}
+
+fn lockFromFloat(c: *Ctx, f: f64) Error!i64 {
+    // @intFromFloat panics outside i64, which would abort stack load instead of exiting 1.
+    const above: f64 = @floatFromInt(@as(u64, 1) << 63);
+    const below: f64 = @floatFromInt(std.math.minInt(i64));
+    if (!std.math.isFinite(f) or f >= above or f < below) return c.fail("config", "lock_wait must be -1 or more (seconds).", .{});
+    return @intFromFloat(f);
+}
+
 fn lockWait(c: *Ctx, v: ?Value) Error!i64 {
     const x = v orelse return 7200;
     switch (x) {
         .integer => |i| return i,
-        .float => |f| return @intFromFloat(f),
+        .float => |f| return lockFromFloat(c, f),
         .number_string => |s| {
             if (std.fmt.parseInt(i64, s, 10)) |i| return i else |_| {
+                // f64 rounds -9223372036854775809 to the i64 minimum, so an integer outside i64 must fail before parseFloat.
+                if (jsonInteger(s)) return c.fail("config", "lock_wait must be -1 or more (seconds).", .{});
                 const f = std.fmt.parseFloat(f64, s) catch return c.fail("config", "lock_wait must be -1 or more (seconds).", .{});
-                return @intFromFloat(f);
+                return lockFromFloat(c, f);
             }
         },
         .string => |s| return std.fmt.parseInt(i64, std.mem.trim(u8, s, " "), 10) catch c.fail("config", "lock_wait must be -1 or more (seconds).", .{}),
@@ -829,14 +1122,14 @@ fn load(c: *Ctx, req: Value) Error!Stack {
         var own_robot: Strs = .empty;
         for (try strList(c, objGet(item, "robot_paths"), where, "robot_paths")) |r| {
             const dir = try resolve(c, r);
-            if (!isDir(c, dir)) return c.fail(where, "robot_paths entry is not a directory: {s}", .{dir});
+            if (!try isDir(c, dir)) return c.fail(where, "robot_paths entry is not a directory: {s}", .{dir});
             try own_robot.append(c.a, dir);
         }
         var robot: Strs = .empty;
         try robot.appendSlice(c.a, shared_robot.items);
         for (own_robot.items) |r| if (!contains(shared_robot.items, r)) try robot.append(c.a, r);
         for (robot.items) |directory| {
-            if (std.mem.indexOfScalar(u8, directory, ':') != null or !isDir(c, directory)) return c.fail(where, "robot path is not a directory without ':': {s}", .{directory});
+            if (std.mem.indexOfScalar(u8, directory, ':') != null or !try isDir(c, directory)) return c.fail(where, "robot path is not a directory without ':': {s}", .{directory});
         }
         const sources = try strList(c, objGet(item, "sources"), where, "sources");
         for (sources) |source| {
@@ -996,13 +1289,29 @@ fn inside(path: []const u8, dir: []const u8) bool {
 
 const Sentinels = struct { ids: Strs, hashes: std.ArrayList(Strs) };
 
-fn present(c: *Ctx, directory: []const u8) Allocator.Error!Sentinels {
+/// Python 3.12 words a PermissionError from Path.is_dir or Path.iterdir as [Errno 13] Permission denied and the repr of the path.
+fn sentinelDenied(c: *Ctx, directory: []const u8) Error!Sentinels {
+    const shown = try pyRepr(c.a, directory);
+    return c.failRaw("[Errno 13] Permission denied: {s}", .{shown});
+}
+
+/// A missing path is an empty listing.
+/// A sentinel directory behind an unsearchable parent, or one that cannot be listed, is Python's PermissionError.
+fn present(c: *Ctx, directory: []const u8) Error!Sentinels {
     var out: Sentinels = .{ .ids = .empty, .hashes = .empty };
-    var d = Io.Dir.cwd().openDir(c.io, directory, .{ .iterate = true }) catch return out;
+    switch (pathKind(directory, true)) {
+        .dir => {},
+        .denied => return sentinelDenied(c, directory),
+        else => return out,
+    }
+    var d = Io.Dir.cwd().openDir(c.io, directory, .{ .iterate = true }) catch |err| switch (err) {
+        error.FileNotFound, error.NotDir => return out,
+        else => return sentinelDenied(c, directory),
+    };
     defer d.close(c.io);
     var it = d.iterate();
     while (true) {
-        const entry = (it.next(c.io) catch return out) orelse return out;
+        const entry = (it.next(c.io) catch return sentinelDenied(c, directory)) orelse return out;
         const name = entry.name;
         if (name.len < 18) continue;
         if (name[name.len - 17] != '.') continue;
@@ -1043,7 +1352,7 @@ const Row = struct {
     note: []const u8,
 };
 
-fn statusRows(c: *Ctx, st: Stack) Allocator.Error![]Row {
+fn statusRows(c: *Ctx, st: Stack) Error![]Row {
     const installed = try present(c, try joinPath(c.a, st.prefix, ".stack/installed"));
     const verified = try present(c, try joinPath(c.a, st.prefix, ".stack/verified"));
     var rows: std.ArrayList(Row) = .empty;
@@ -1105,7 +1414,7 @@ fn writeRow(a: Allocator, out: *std.ArrayList(u8), row: [6][]const u8, widths: [
     try out.append(a, '\n');
 }
 
-fn plan(c: *Ctx, st: Stack) Allocator.Error![]const u8 {
+fn plan(c: *Ctx, st: Stack) Error![]const u8 {
     const installed = try present(c, try joinPath(c.a, st.prefix, ".stack/installed"));
     var out: std.ArrayList(u8) = .empty;
     try out.print(c.a, "prefix: {s}\n", .{st.prefix});
@@ -1130,7 +1439,7 @@ fn plan(c: *Ctx, st: Stack) Allocator.Error![]const u8 {
     return out.items;
 }
 
-fn report(c: *Ctx, st: Stack) Allocator.Error!Value {
+fn report(c: *Ctx, st: Stack) Error!Value {
     var o = newObject();
     try put(c.a, &o, "prefix", strValue(st.prefix));
     try put(c.a, &o, "serial", .{ .bool = st.serial });
@@ -1335,43 +1644,53 @@ fn unmarkValue(a: Allocator, v: *Value) Allocator.Error!void {
     }
 }
 
+/// Runs stack load REQUEST and writes the JSON report.
+/// A stack failure goes to stderr and exits 1.
 pub fn main(init: std.process.Init) u8 {
     var arena_state = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     const a = arena_state.allocator();
     var c: Ctx = .{ .a = a, .io = init.io, .env = init.environ_map };
     const args = init.minimal.args.toSlice(a) catch return 1;
     if (args.len != 3 or !std.mem.eql(u8, args[1], "load")) {
-        writeAll(2, "usage: stack load REQUEST\n");
+        _ = writeAll(2, "usage: stack load REQUEST\n");
         return 2;
     }
     const text = Io.Dir.cwd().readFileAlloc(init.io, args[2], a, .limited(16 << 20)) catch {
-        writeAll(2, "stack: cannot read the request\n");
+        _ = writeAll(2, "stack: cannot read the request\n");
         return 1;
     };
     const marked = markSurrogates(a, text) catch {
-        writeAll(2, "stack: out of memory\n");
+        _ = writeAll(2, "stack: out of memory\n");
         return 1;
     };
     var req = std.json.parseFromSliceLeaky(Value, a, marked, .{ .parse_numbers = false }) catch {
-        writeAll(2, "stack: the request is not JSON\n");
+        _ = writeAll(2, "stack: the request is not JSON\n");
         return 1;
     };
     unmarkValue(a, &req) catch {
-        writeAll(2, "stack: out of memory\n");
+        _ = writeAll(2, "stack: out of memory\n");
         return 1;
     };
     const st = load(&c, req) catch |err| {
         if (err == error.Stack) {
-            writeAll(2, c.err);
-            writeAll(2, "\n");
-        } else writeAll(2, "stack: out of memory\n");
+            _ = writeAll(2, c.err);
+            _ = writeAll(2, "\n");
+        } else _ = writeAll(2, "stack: out of memory\n");
         return 1;
     };
-    const out = report(&c, st) catch return 1;
+    const out = report(&c, st) catch |err| {
+        if (err == error.Stack) {
+            _ = writeAll(2, c.err);
+            _ = writeAll(2, "\n");
+        }
+        return 1;
+    };
     var buf: std.ArrayList(u8) = .empty;
     pyJson(a, &buf, out) catch return 1;
-    writeAll(1, buf.items);
-    writeAll(1, "\n");
+    if (!writeAll(1, buf.items) or !writeAll(1, "\n")) {
+        _ = writeAll(2, "stack: cannot write the report\n");
+        return 1;
+    }
     return 0;
 }
 
@@ -1474,12 +1793,184 @@ test "a leading double slash stays in a files key" {
     try std.testing.expectEqualStrings("/", try posix(a, "///"));
 }
 
+test "an ambiguous recipe lists paths in Python order" {
+    try std.testing.expect(lessPath({}, "/tmp/a/c/extra.eb", "/tmp/a-b/extra.eb"));
+    try std.testing.expect(lessPath({}, "/", "//"));
+    try std.testing.expect(lessPath({}, "//tmp/a", "/a"));
+    try std.testing.expect(lessPath({}, "/a", "/a/b"));
+    try std.testing.expect(!lessPath({}, "a", "a"));
+
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const io = std.testing.io;
+    var env = std.process.Environ.Map.init(a);
+    var c: Ctx = .{ .a = a, .io = io, .env = &env };
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const cwd = try std.process.currentPathAlloc(io, a);
+    const root = try std.fmt.allocPrint(a, "{s}/.zig-cache/tmp/{s}", .{ cwd, &tmp.sub_path });
+    try tmp.dir.createDirPath(io, "a/c");
+    try tmp.dir.createDirPath(io, "a-b");
+    try tmp.dir.writeFile(io, .{ .sub_path = "a/c/extra.eb", .data = "1" });
+    try tmp.dir.writeFile(io, .{ .sub_path = "a-b/extra.eb", .data = "2" });
+    const first = try std.fmt.allocPrint(a, "{s}/a/c/extra.eb", .{root});
+    const second = try std.fmt.allocPrint(a, "{s}/a-b/extra.eb", .{root});
+    try std.testing.expectError(error.Stack, findRecipe(&c, "extra.eb", &.{root}));
+    const message = try std.fmt.allocPrint(a, "Ambiguous recipe 'extra.eb' under {s}: {s}, {s}", .{ root, first, second });
+    try std.testing.expectEqualStrings(message, c.err);
+
+    try tmp.dir.createDirPath(io, "q/a");
+    try tmp.dir.createDirPath(io, "q/b");
+    try tmp.dir.writeFile(io, .{ .sub_path = "q/a/it's.eb", .data = "1" });
+    try tmp.dir.writeFile(io, .{ .sub_path = "q/b/it's.eb", .data = "2" });
+    const qroot = try std.fmt.allocPrint(a, "{s}/q", .{root});
+    const qfirst = try std.fmt.allocPrint(a, "{s}/a/it's.eb", .{qroot});
+    const qsecond = try std.fmt.allocPrint(a, "{s}/b/it's.eb", .{qroot});
+    try std.testing.expectError(error.Stack, findRecipe(&c, "it's.eb", &.{qroot}));
+    const quoted = try std.fmt.allocPrint(a, "Ambiguous recipe \"it's.eb\" under {s}: {s}, {s}", .{ qroot, qfirst, qsecond });
+    try std.testing.expectEqualStrings(quoted, c.err);
+}
+
+test "a prefix expands like Python Path.expanduser" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var env = std.process.Environ.Map.init(a);
+    try env.put("HOME", "/var/stack-home/");
+    var c: Ctx = .{ .a = a, .io = std.testing.io, .env = &env };
+    try std.testing.expectEqualStrings("/var/stack-home", try expandUser(&c, "~"));
+    try std.testing.expectEqualStrings("/var/stack-home/x", try expandUser(&c, "~/x"));
+    try std.testing.expectEqualStrings("/var/stack-home/x", try expandUser(&c, "./~/x"));
+    try std.testing.expectEqualStrings("/var/stack-home/../x", try expandUser(&c, "~/../x"));
+    try std.testing.expectEqualStrings("/~root", try expandUser(&c, "/~root"));
+    try std.testing.expectEqualStrings("foo/~root", try expandUser(&c, "foo/~root"));
+    try env.put("HOME", "");
+    try std.testing.expectEqualStrings("/", try expandUser(&c, "~"));
+    try std.testing.expectEqualStrings("/x", try expandUser(&c, "~/x"));
+    try env.put("HOME", "/var/not-root");
+    if (try homeFromPasswd(a, "root")) |dir| {
+        const trimmed = std.mem.trimEnd(u8, dir, "/");
+        const home = if (trimmed.len == 0) "/" else trimmed;
+        const expect = try std.fmt.allocPrint(a, "{s}/y", .{home});
+        try std.testing.expectEqualStrings(expect, try expandUser(&c, "~root/y"));
+        try std.testing.expectEqualStrings(expect, try expandUser(&c, "./~root/y"));
+    } else {
+        try std.testing.expectError(error.Stack, expandUser(&c, "~root/y"));
+        try std.testing.expectEqualStrings("Could not determine home directory.", c.err);
+    }
+    try std.testing.expectError(error.Stack, expandUser(&c, "~nosuchuserzzz/y"));
+    try std.testing.expectEqualStrings("Could not determine home directory.", c.err);
+    try env.put("HOME", "~var-not-a-home");
+    try std.testing.expectError(error.Stack, expandUser(&c, "~"));
+    try std.testing.expectEqualStrings("Could not determine home directory.", c.err);
+    try std.testing.expectError(error.Stack, expandUser(&c, "~/x"));
+    try std.testing.expectEqualStrings("Could not determine home directory.", c.err);
+    try std.testing.expectError(error.Stack, expandUser(&c, "./~/x"));
+    try std.testing.expectEqualStrings("Could not determine home directory.", c.err);
+    try env.put("HOME", "/~kept");
+    try std.testing.expectEqualStrings("/~kept", try expandUser(&c, "~"));
+    try std.testing.expectEqualStrings("/~kept/x", try expandUser(&c, "~/x"));
+    try std.testing.expectError(error.Stack, expandUser(&c, "~\x00"));
+    try std.testing.expectEqualStrings("embedded null byte", c.err);
+    try std.testing.expectError(error.Stack, expandUser(&c, "~root\x00/y"));
+    try std.testing.expectEqualStrings("embedded null byte", c.err);
+    try std.testing.expectError(error.Stack, expandUser(&c, "~/\x00"));
+    try std.testing.expectEqualStrings("embedded null byte", c.err);
+
+    var bare = std.process.Environ.Map.init(a);
+    var c2: Ctx = .{ .a = a, .io = std.testing.io, .env = &bare };
+    const uid_home = (try homeFromPasswd(a, null)).?;
+    const trimmed_uid = std.mem.trimEnd(u8, uid_home, "/");
+    const uid_expect = if (trimmed_uid.len == 0) "/" else trimmed_uid;
+    try std.testing.expectEqualStrings(uid_expect, try expandUser(&c2, "~"));
+}
+
+test "resolve follows Python Path.resolve" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const io = std.testing.io;
+    var env = std.process.Environ.Map.init(a);
+    var c: Ctx = .{ .a = a, .io = io, .env = &env };
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const cwd = try std.process.currentPathAlloc(io, a);
+    const root = try std.fmt.allocPrint(a, "{s}/.zig-cache/tmp/{s}", .{ cwd, &tmp.sub_path });
+    const loop = try std.fmt.allocPrint(a, "{s}/loop", .{root});
+    try tmp.dir.symLink(io, loop, "loop", .{});
+    try std.testing.expectError(error.Stack, resolve(&c, loop));
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "Symlink loop from '{s}'", .{loop}), c.err);
+    try tmp.dir.symLink(io, try std.fmt.allocPrint(a, "{s}/d", .{root}), "b", .{});
+    try tmp.dir.symLink(io, try std.fmt.allocPrint(a, "{s}/b", .{root}), "d", .{});
+    const b = try std.fmt.allocPrint(a, "{s}/b", .{root});
+    try std.testing.expectError(error.Stack, resolve(&c, b));
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "Symlink loop from '{s}'", .{b}), c.err);
+    try tmp.dir.symLink(io, "missing", "dang", .{});
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "{s}/missing", .{root}), try resolve(&c, try std.fmt.allocPrint(a, "{s}/dang", .{root})));
+    try tmp.dir.createDir(io, "real", .default_dir);
+    const real = try std.fmt.allocPrint(a, "{s}/real", .{root});
+    try tmp.dir.symLink(io, real, "lnk", .{});
+    try std.testing.expectEqualStrings(real, try resolve(&c, try std.fmt.allocPrint(a, "{s}/lnk", .{root})));
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "{s}/no/x", .{root}), try resolve(&c, try std.fmt.allocPrint(a, "{s}/no/such/../x", .{root})));
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "{s}/x", .{root}), try resolve(&c, try std.fmt.allocPrint(a, "{s}/lnk/../x", .{root})));
+    try tmp.dir.createDir(io, "real/inner", .default_dir);
+    try tmp.dir.symLink(io, "real/inner", "deep", .{});
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "{s}/real/x", .{root}), try resolve(&c, try std.fmt.allocPrint(a, "{s}/deep/../x", .{root})));
+    try tmp.dir.symLink(io, "loop", "into", .{});
+    try std.testing.expectError(error.Stack, resolve(&c, try std.fmt.allocPrint(a, "{s}/into", .{root})));
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "Symlink loop from '{s}'", .{loop}), c.err);
+    try std.testing.expectEqualStrings(real, try resolve(&c, try std.fmt.allocPrint(a, "{s}/b/../real", .{root})));
+    try tmp.dir.createDir(io, "it's", .default_dir);
+    const quoted = try std.fmt.allocPrint(a, "{s}/it's/q", .{root});
+    try tmp.dir.symLink(io, quoted, "it's/q", .{});
+    try std.testing.expectError(error.Stack, resolve(&c, quoted));
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "Symlink loop from \"{s}\"", .{quoted}), c.err);
+    try std.testing.expectEqualStrings(real, try resolve(&c, try std.fmt.allocPrint(a, "/{s}/real", .{root})));
+    try std.testing.expectError(error.Stack, resolve(&c, try std.fmt.allocPrint(a, "{s}/pre\x00fix", .{root})));
+    try std.testing.expectEqualStrings("embedded null byte", c.err);
+    var long_buf: [301]u8 = undefined;
+    long_buf[0] = 'L';
+    @memset(long_buf[1..], 'a');
+    const long_name = long_buf[0..];
+    try tmp.dir.symLink(io, long_name, "long", .{});
+    const long_abs = try std.fmt.allocPrint(a, "{s}/{s}", .{ root, long_name });
+    try std.testing.expectEqualStrings(long_abs, try resolve(&c, try std.fmt.allocPrint(a, "{s}/long", .{root})));
+    try std.testing.expectEqualStrings(long_abs, try resolve(&c, long_abs));
+    try std.testing.expect(!try isFile(&c, long_abs));
+    try std.testing.expect(!try isDir(&c, long_abs));
+    try std.testing.expectError(error.Stack, sha256File(&c, long_abs));
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "Required stack input does not exist: {s}", .{long_abs}), c.err);
+}
+
+test "Python repr names an ambiguous recipe" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    try std.testing.expectEqualStrings("'extra.eb'", try pyRepr(a, "extra.eb"));
+    try std.testing.expectEqualStrings("\"it's.eb\"", try pyRepr(a, "it's.eb"));
+    try std.testing.expectEqualStrings("'it\"s.eb'", try pyRepr(a, "it\"s.eb"));
+    try std.testing.expectEqualStrings("'it\\'s \"x\"'", try pyRepr(a, "it's \"x\""));
+    try std.testing.expectEqualStrings("'a\\\\b'", try pyRepr(a, "a\\b"));
+    try std.testing.expectEqualStrings("'a\\nb'", try pyRepr(a, "a\nb"));
+    try std.testing.expectEqualStrings("'\\x7f'", try pyRepr(a, "\x7f"));
+    try std.testing.expectEqualStrings("'é.eb'", try pyRepr(a, "é.eb"));
+    try std.testing.expectEqualStrings("'🙂'", try pyRepr(a, "🙂"));
+    try std.testing.expectEqualStrings("'\\xa0'", try pyRepr(a, "\xc2\xa0"));
+    try std.testing.expectEqualStrings("'\\udc80'", try pyRepr(a, "\x80"));
+    try std.testing.expectEqualStrings("'\\ue000'", try pyRepr(a, "\u{e000}"));
+}
+
 test "a robot file is kept by its suffix" {
     try std.testing.expectEqualStrings("", robotSuffix("dir/.eb"));
     try std.testing.expectEqualStrings("", robotSuffix("dir/.patch"));
     try std.testing.expectEqualStrings(".eb", robotSuffix("dir/a.eb"));
     try std.testing.expectEqualStrings(".eb", robotSuffix("dir/.hidden.eb"));
     try std.testing.expectEqualStrings("", robotSuffix("dir/a."));
+}
+
+test "pyre names parts stay under the large-file audit limit" {
+    try std.testing.expect(pyre.namesPartsFit());
 }
 
 test "expect_regex follows Python re.compile" {
@@ -1606,4 +2097,196 @@ test "emitted input_hashes pairs keep insertion order" {
     buf.clearRetainingCapacity();
     try pyJson(a, &buf, identity);
     try std.testing.expectEqualStrings("{\"a-fix\": \"patch\", \"recipe\": \"recipe\"}", buf.items);
+}
+
+test "writeAll reports a closed descriptor" {
+    var fds: [2]i32 = undefined;
+    try std.testing.expectEqual(linux.E.SUCCESS, linux.errno(linux.pipe(&fds)));
+    _ = linux.close(fds[0]);
+    _ = linux.close(fds[1]);
+    try std.testing.expect(!writeAll(fds[1], "x"));
+    var open: [2]i32 = undefined;
+    try std.testing.expectEqual(linux.E.SUCCESS, linux.errno(linux.pipe(&open)));
+    defer _ = linux.close(open[0]);
+    defer _ = linux.close(open[1]);
+    try std.testing.expect(writeAll(open[1], "x"));
+}
+
+test "a robot tree deeper than 64 directories still finds the recipe" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const io = std.testing.io;
+    var env = std.process.Environ.Map.init(a);
+    var c: Ctx = .{ .a = a, .io = io, .env = &env };
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var rel: std.ArrayList(u8) = .empty;
+    try rel.append(a, 'd');
+    for (0..69) |_| try rel.appendSlice(a, "/d");
+    try tmp.dir.createDirPath(io, rel.items);
+    const file_rel = try std.fmt.allocPrint(a, "{s}/deep.eb", .{rel.items});
+    try tmp.dir.writeFile(io, .{ .sub_path = file_rel, .data = "D" });
+    const cwd = try std.process.currentPathAlloc(io, a);
+    const root = try std.fmt.allocPrint(a, "{s}/.zig-cache/tmp/{s}", .{ cwd, &tmp.sub_path });
+    const found = (try findRecipe(&c, "deep.eb", &.{root})).?;
+    const expect = try std.fmt.allocPrint(a, "{s}/{s}", .{ root, file_rel });
+    try std.testing.expectEqualStrings(expect, found);
+    try tmp.dir.symLink(io, root, "again", .{});
+    const listed = try robotFiles(&c, &.{root});
+    try std.testing.expectEqual(@as(usize, 1), listed.len);
+    try std.testing.expectEqualStrings(expect, listed[0]);
+}
+
+test "a permission denied stack input is not treated as absent" {
+    if (linux.geteuid() == 0) return error.SkipZigTest;
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const io = std.testing.io;
+    var env = std.process.Environ.Map.init(a);
+    var c: Ctx = .{ .a = a, .io = io, .env = &env };
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const cwd = try std.process.currentPathAlloc(io, a);
+    const root = try std.fmt.allocPrint(a, "{s}/.zig-cache/tmp/{s}", .{ cwd, &tmp.sub_path });
+    try tmp.dir.createDirPath(io, "secret");
+    try tmp.dir.writeFile(io, .{ .sub_path = "secret/real.eb", .data = "SECRET" });
+    try tmp.dir.createDirPath(io, "robot/nested");
+    try tmp.dir.writeFile(io, .{ .sub_path = "robot/ok.eb", .data = "ok" });
+    try tmp.dir.writeFile(io, .{ .sub_path = "robot/nested/link.eb", .data = "OTHER" });
+    const secret_file = try std.fmt.allocPrint(a, "{s}/secret/real.eb", .{root});
+    const link = try std.fmt.allocPrint(a, "{s}/link.eb", .{root});
+    const patch = try std.fmt.allocPrint(a, "{s}/robot/secret.patch", .{root});
+    try tmp.dir.symLink(io, secret_file, "link.eb", .{});
+    try tmp.dir.symLink(io, secret_file, "robot/secret.patch", .{});
+    const secret = try std.fmt.allocPrint(a, "{s}/secret", .{root});
+    const secret_z = try a.printSentinel("{s}", .{secret}, 0);
+    try std.testing.expectEqual(linux.E.SUCCESS, linux.errno(linux.chmod(secret_z.ptr, 0)));
+    defer _ = linux.chmod(secret_z.ptr, 0o755);
+
+    const denied = try std.fmt.allocPrint(a, "Cannot read required stack input {s}: permission denied", .{link});
+    try std.testing.expectError(error.Stack, isFile(&c, link));
+    try std.testing.expectEqualStrings(denied, c.err);
+    const robot = try std.fmt.allocPrint(a, "{s}/robot", .{root});
+    try std.testing.expectError(error.Stack, findRecipe(&c, link, &.{robot}));
+    try std.testing.expectEqualStrings(denied, c.err);
+    try std.testing.expectError(error.Stack, robotFiles(&c, &.{robot}));
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "Cannot read required stack input {s}: permission denied", .{patch}), c.err);
+    try std.testing.expectError(error.Stack, isDir(&c, secret_file));
+    try std.testing.expectEqualStrings(try std.fmt.allocPrint(a, "Cannot read required stack input {s}: permission denied", .{secret_file}), c.err);
+    var long_buf: [301]u8 = undefined;
+    long_buf[0] = 'L';
+    @memset(long_buf[1..], 'a');
+    const long_abs = try std.fmt.allocPrint(a, "{s}/{s}", .{ root, long_buf[0..] });
+    try std.testing.expect(!try isFile(&c, long_abs));
+    try std.testing.expect(!try isDir(&c, long_abs));
+    const loop = try std.fmt.allocPrint(a, "{s}/loop.eb", .{root});
+    try tmp.dir.symLink(io, loop, "loop.eb", .{});
+    try std.testing.expect(!try isFile(&c, loop));
+    try std.testing.expect(!try isDir(&c, loop));
+    try std.testing.expectEqual(@as(?[]const u8, null), try findRecipe(&c, loop, &.{robot}));
+
+    try tmp.dir.createDirPath(io, "listed/inner");
+    const listed = try std.fmt.allocPrint(a, "{s}/listed", .{root});
+    const listed_z = try a.printSentinel("{s}", .{listed}, 0);
+    defer _ = linux.chmod(listed_z.ptr, 0o755);
+    try std.testing.expectEqual(linux.E.SUCCESS, linux.errno(linux.chmod(listed_z.ptr, 0o444)));
+    const inner = try std.fmt.allocPrint(a, "Cannot read required stack input {s}/inner: permission denied", .{listed});
+    try std.testing.expectError(error.Stack, findRecipe(&c, "leaf.eb", &.{listed}));
+    try std.testing.expectEqualStrings(inner, c.err);
+    try std.testing.expectError(error.Stack, robotFiles(&c, &.{listed}));
+    try std.testing.expectEqualStrings(inner, c.err);
+    try std.testing.expectEqual(linux.E.SUCCESS, linux.errno(linux.chmod(listed_z.ptr, 0)));
+    try std.testing.expectEqual(@as(usize, 0), (try robotFiles(&c, &.{listed})).len);
+}
+
+test "an unreadable sentinel directory is an error" {
+    if (linux.geteuid() == 0) return error.SkipZigTest;
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const io = std.testing.io;
+    var env = std.process.Environ.Map.init(a);
+    var c: Ctx = .{ .a = a, .io = io, .env = &env };
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.createDirPath(io, ".stack/installed");
+    try tmp.dir.createDirPath(io, ".stack/verified");
+    const cwd = try std.process.currentPathAlloc(io, a);
+    const prefix = try std.fmt.allocPrint(a, "{s}/.zig-cache/tmp/{s}", .{ cwd, &tmp.sub_path });
+    const installed = try joinPath(a, prefix, ".stack/installed");
+    var zbuf: [std.posix.PATH_MAX]u8 = undefined;
+    @memcpy(zbuf[0..installed.len], installed);
+    zbuf[installed.len] = 0;
+    const zpath: [*:0]const u8 = @ptrCast(&zbuf);
+    defer _ = linux.chmod(zpath, 0o755);
+    try std.testing.expectEqual(linux.E.SUCCESS, linux.errno(linux.chmod(zpath, 0)));
+    var entries = [_]Entry{
+        .{ .id = "hello", .recipe = "leaf.eb", .recipe_file = null, .module = "hello/1.0", .robot = &.{}, .robot_files = &.{}, .eb_options = &.{}, .needs = &.{}, .smoke = null, .targets = null, .sources = &.{}, .hash = "abcd", .smoke_hash = "abcd", .input_hashes = newObject() },
+    };
+    const st: Stack = .{ .prefix = prefix, .entries = &entries, .skipped = &.{}, .serial = true, .lock_wait = 7200 };
+    try std.testing.expectError(error.Stack, present(&c, installed));
+    const message = try std.fmt.allocPrint(a, "[Errno 13] Permission denied: '{s}'", .{installed});
+    try std.testing.expectEqualStrings(message, c.err);
+    try std.testing.expectError(error.Stack, statusRows(&c, st));
+    try std.testing.expectError(error.Stack, plan(&c, st));
+    try std.testing.expectEqual(linux.E.SUCCESS, linux.errno(linux.chmod(zpath, 0o755)));
+    const listed = try present(&c, installed);
+    try std.testing.expectEqual(@as(usize, 0), listed.ids.items.len);
+    const rows = try statusRows(&c, st);
+    try std.testing.expectEqualStrings("missing", rows[0].state);
+    const absent = try joinPath(a, prefix, ".stack/absent");
+    const none = try present(&c, absent);
+    try std.testing.expectEqual(@as(usize, 0), none.ids.items.len);
+    const parent = try joinPath(a, prefix, ".stack");
+    const parent_z = try a.printSentinel("{s}", .{parent}, 0);
+    try std.testing.expectEqual(linux.E.SUCCESS, linux.errno(linux.chmod(parent_z.ptr, 0)));
+    defer _ = linux.chmod(parent_z.ptr, 0o755);
+    try std.testing.expectError(error.Stack, present(&c, installed));
+    try std.testing.expectEqualStrings(message, c.err);
+    try std.testing.expectError(error.Stack, report(&c, st));
+}
+
+test "a lock_wait outside i64 is the lock_wait error" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var env = std.process.Environ.Map.init(a);
+    var c: Ctx = .{ .a = a, .io = std.testing.io, .env = &env };
+    const huge = try std.json.parseFromSliceLeaky(Value, a, "100000000000000000000", .{ .parse_numbers = false });
+    try std.testing.expect(huge == .number_string);
+    try std.testing.expectError(error.Stack, lockWait(&c, huge));
+    try std.testing.expectEqualStrings("stack config: lock_wait must be -1 or more (seconds).", c.err);
+    const huge_parsed = try std.json.parseFromSliceLeaky(Value, a, "100000000000000000000", .{ .parse_numbers = true });
+    try std.testing.expect(huge_parsed == .number_string);
+    try std.testing.expectError(error.Stack, lockWait(&c, huge_parsed));
+    try std.testing.expectEqualStrings("stack config: lock_wait must be -1 or more (seconds).", c.err);
+    const neg = try std.json.parseFromSliceLeaky(Value, a, "-100000000000000000000", .{ .parse_numbers = false });
+    try std.testing.expect(neg == .number_string);
+    try std.testing.expectError(error.Stack, lockWait(&c, neg));
+    try std.testing.expectEqualStrings("stack config: lock_wait must be -1 or more (seconds).", c.err);
+    const parsed = try std.json.parseFromSliceLeaky(Value, a, "9223372036854775808", .{ .parse_numbers = true });
+    try std.testing.expect(parsed == .number_string);
+    try std.testing.expectError(error.Stack, lockWait(&c, parsed));
+    try std.testing.expectEqualStrings("stack config: lock_wait must be -1 or more (seconds).", c.err);
+    const low = try std.json.parseFromSliceLeaky(Value, a, "-9223372036854775809", .{ .parse_numbers = true });
+    try std.testing.expect(low == .number_string);
+    try std.testing.expectError(error.Stack, lockWait(&c, low));
+    try std.testing.expectEqualStrings("stack config: lock_wait must be -1 or more (seconds).", c.err);
+    const inf = try std.json.parseFromSliceLeaky(Value, a, "1e309", .{ .parse_numbers = false });
+    try std.testing.expectError(error.Stack, lockWait(&c, inf));
+    try std.testing.expectEqualStrings("stack config: lock_wait must be -1 or more (seconds).", c.err);
+    const scaled = try std.json.parseFromSliceLeaky(Value, a, "100000000000000000000e-20", .{ .parse_numbers = false });
+    try std.testing.expect(scaled == .number_string);
+    try std.testing.expectEqual(@as(i64, 1), try lockWait(&c, scaled));
+    const scaled_neg = try std.json.parseFromSliceLeaky(Value, a, "-100000000000000000000e-20", .{ .parse_numbers = false });
+    try std.testing.expect(scaled_neg == .number_string);
+    try std.testing.expectEqual(@as(i64, -1), try lockWait(&c, scaled_neg));
+    const frac = try std.json.parseFromSliceLeaky(Value, a, "15.9", .{ .parse_numbers = false });
+    try std.testing.expectEqual(@as(i64, 15), try lockWait(&c, frac));
+    const whole = try std.json.parseFromSliceLeaky(Value, a, "-1.2", .{ .parse_numbers = false });
+    try std.testing.expectEqual(@as(i64, -1), try lockWait(&c, whole));
+    try std.testing.expectError(error.Stack, lockWait(&c, .{ .float = std.math.inf(f64) }));
+    try std.testing.expectEqualStrings("stack config: lock_wait must be -1 or more (seconds).", c.err);
 }

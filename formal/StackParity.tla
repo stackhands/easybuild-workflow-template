@@ -1,6 +1,8 @@
 ---- MODULE StackParity ----
 EXTENDS Naturals
 
+\* zig/stack.zig sha256File, pyJson, posix, robotFiles, checkSmoke and fnmatch.
+
 CONSTANTS CapHash, RawDel, CollapseSlash, KeepDotEb, RefusePythonRegex, ByteStep
 
 VARIABLES hashed, delEscaped, leadSlash, robotKept, regexOk, step
