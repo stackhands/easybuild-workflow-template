@@ -102,6 +102,32 @@ Installs into one prefix run one at a time (=serial: true=). Two EasyBuild runs 
 
 Set =serial: false= when the entries share no new dependency. Installs then overlap wherever =needs= permits, and each waits up to =lock_wait= seconds for EasyBuild's lock. With the submit profile, raise =jobs= in =profiles/submit/config.yaml= to let Snakemake submit more than one job at a time.
 
+** Fill one allocation
+
+=stack_fill= builds the missing entries inside one allocation and sizes each build as it starts:
+
+#+begin_src bash
+sbatch --partition=P --cpus-per-task=32 --mem=64G --time=T \
+  --wrap "pixi run build --cores 32 stack_fill --configfile config.local.yaml stacks/mystack.yaml"
+#+end_src
+
+After each build ends, =eb-stack stack fill= reads which entries are ready and how many cores are free.
+It answers with the entries to start and a core count for each.
+Many ready entries get narrow builds, and few get wide ones.
+=needs= is the order; an entry starts after the entries it needs are installed.
+
+| Setting | Value |
+|---------+-------|
+| Cores of the allocation | =--cores= |
+| Memory of the allocation | =SLURM_MEM_PER_NODE=, when Slurm sets it |
+| Cores of one build | =--max-parallel= of that =eb-local= call, from the answer |
+| Lock | =--wait-on-lock-limit= of =lock_wait= seconds, as with =serial: false= |
+
+=eb-stack= sets aside 2048 MiB and 1024 MiB per core for a build, so an allocation with little memory runs one build at a time.
+The same builds by hand are one =eb-local= call per entry with =--max-parallel=, started in the order of =needs=.
+A failed build stops the entries that need it; the others finish, and the rule then fails with the names.
+Run =stack= afterwards for the smoke checks.
+
 ** See also
 
 - [[file:../reference/stack.org][Stack reference]] for every key, rule and status column.
