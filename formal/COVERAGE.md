@@ -1,9 +1,9 @@
 # Formal coverage
 
-The sync commit is easybuild-workflow-template develop `f832930c745d0a89de8bf31c0ead3c1e4ec2f042`.
+These models cover the sources named in this file.
 
 `formal/StackSelect.lean` covers the configuration checks in `Snakefile`.
-It covers `load`, `_check_smoke` and `_order` in `scripts/stack.py`.
+It covers `load`, `checkSmoke` and `order` in `zig/stack.zig`.
 The Lean 4 checks cover at most four stack entries and four targets.
 `target_accepted` covers an accepted target in `Snakefile`.
 `empty_target_refused` covers an empty target.
@@ -20,7 +20,7 @@ The Lean 4 checks cover at most four stack entries and four targets.
 `smoke_command_nonempty` covers `smoke_command`.
 `sources_inside` covers source containment.
 `lock_wait_floor` covers `lock_wait`.
-`smoke_one_expectation` covers `_check_smoke`.
+`smoke_one_expectation` covers `checkSmoke`.
 `targets_select_matching` covers the `targets` selection of `load`.
 `empty_target_list_skips` covers an empty `targets` list.
 `needs_of_kept_are_kept` covers the need checks of `load`.
@@ -28,10 +28,10 @@ The Lean 4 checks cover at most four stack entries and four targets.
 `self_need_refused` covers an entry that needs itself.
 `missing_need_refused` covers a need that is not an entry.
 `skipped_self_need_refused` covers a skipped entry that needs itself.
-`order_needs_first` covers the needs-first order of `_order`.
+`order_needs_first` covers the needs-first order of `order`.
 `order_shared` covers a shared need.
 `order_keeps_manifest` covers manifest order.
-`order_refuses_cycle` covers a cycle in `_order`.
+`order_refuses_cycle` covers a cycle in `order`.
 `identity_ignores_smoke` covers the prefix identity in `Snakefile`.
 `identity_ignores_threads` covers that same prefix identity.
 `identity_follows_target` and `identity_follows_module` cover its fields.
@@ -51,6 +51,16 @@ Each file in `formal/broken/` mutates one definition and keeps the theorems.
 `formal/broken/Order.lean` places an entry before its needs.
 `formal/broken/Modules.lean` accepts a repeated module.
 `formal/broken/Identity.lean` puts `smoke_command` and `threads` into the prefix identity.
+`formal/broken/TargetOk.lean` refuses the target x86_64/amd/zen2.
+`formal/broken/EmptyTarget.lean` accepts an empty target.
+`formal/broken/AbsoluteTarget.lean` accepts a leading slash.
+`formal/broken/SpacedTarget.lean` accepts a space inside the target.
+`formal/broken/WhitespaceCount.lean` repeats one Python space code point.
+`formal/broken/WhitespaceMatch.lean` treats U+0021 as Python whitespace.
+`formal/broken/SelfNeed.lean` accepts an entry that needs itself.
+`formal/broken/MissingNeed.lean` accepts a need for an unknown entry.
+`formal/broken/SkippedSelf.lean` accepts a skipped entry that needs itself.
+`formal/broken/IdentityTarget.lean` drops the target from the prefix identity.
 Lean 4 must reject each broken file, and the output contains "is false".
 
 `formal/WorkflowSteps.tla` covers `tools` in `tools.smk`.
@@ -95,11 +105,187 @@ A patch number such as 4.34.10 is refused.
 A bare `4.34.1` with no version mark is refused.
 A broken Lean file passes only when Lean fails and the output contains "is false".
 A broken Temporal Logic of Actions config passes only when the named invariant is violated.
+The violation may be in an initial state or in a later state.
 `formal/FormalCheck-broken-pin.lean` accepts Lean 4.33.0 in place of Lean 4.34.1.
 `formal/FormalCheck-broken-lean.lean` accepts a broken Lean file that exits 0.
 `formal/FormalCheck-broken-tlc.lean` accepts a failure that does not name the invariant.
+`formal/FormalCheck-broken-patch.lean` accepts Lean 4.34.10 as Lean 4.34.1.
+`formal/FormalCheck-broken-bare.lean` accepts a bare 4.34.1 version line.
+`formal/FormalCheck-broken-refused.lean` rejects a broken Lean file that says the proposition is false.
+`formal/FormalCheck-broken-silent.lean` accepts a broken Lean file whose output is silent.
+`formal/FormalCheck-broken-violated.lean` rejects a config whose named invariant is violated.
+`formal/FormalCheck-broken-accepted.lean` accepts a broken config that exits 0.
 `formal/FormalCheck.tla` covers the same verdicts.
 `formal/FormalCheck.cfg` checks `PinHolds`, `BrokenLeanRefused` and `BrokenTlcRefused`.
 `formal/FormalCheck-broken-pin.cfg` accepts a Lean version other than 4.34.1.
 `formal/FormalCheck-broken-lean.cfg` accepts a broken Lean file that exits 0.
 `formal/FormalCheck-broken-tlc.cfg` accepts a failure that does not name the invariant.
+
+`formal/StackNative.lean` covers `load` and `plan` in `zig/stack.zig`.
+The stack manifest is expanded, hashed and reported in Zig.
+A needed entry comes before the entry that needs it.
+A missing or changed sentinel is planned as a build.
+A current verified entry is reported as ok.
+The identity object uses Python `json.dumps` with sorted keys.
+`formal/StackNative-broken-engine.lean` expands the stack manifest in Python.
+`formal/StackNative-broken-order.lean` puts a needed entry after the entry that needs it.
+`formal/StackNative-broken-plan.lean` keeps a changed sentinel.
+`formal/StackNative-broken-keys.lean` writes those keys in source order.
+`formal/StackNative-broken-missing.lean` keeps a missing sentinel.
+`formal/StackNative-broken-current.lean` builds a current sentinel.
+`formal/StackNative-broken-verified.lean` reports a current verified entry as not ok.
+`formal/StackNative-broken-stale.lean` reports a stale verified entry as ok.
+`formal/StackNative.tla` covers the same engine, order, plan and sorted identity keys.
+`formal/StackNative.cfg` keeps those invariants.
+`formal/StackNative-broken-engine.cfg` expands the stack manifest in Python.
+`formal/StackNative-broken-order.cfg` puts a needed entry after the entry that needs it.
+`formal/StackNative-broken-plan.cfg` keeps a changed sentinel.
+`formal/StackNative-broken-keys.cfg` writes those keys in source order.
+
+`formal/StackParity.lean` covers the input hash, the identity encoding, the files key, the robot files, `expect_regex` and the target patterns in `zig/stack.zig`.
+`hashInput` hashes the whole file in chunks and reports a read failure as that failure.
+`encodeByte` writes the delete character as an escape and a byte that is not UTF-8 as a surrogate escape.
+`leadingSlashes` keeps a leading double slash.
+`robotKeeps` leaves out a file whose only dot is the leading dot.
+`regexAccepted` follows Python `re.compile`.
+`fnmatchStep` advances one UTF-8 code point.
+Each broken `StackParity` Lean file keeps the theorems of `formal/StackParity.lean` word for word and mutates the model.
+`formal/StackParity-broken-absent.lean` hashes an absent input.
+`formal/StackParity-broken-unreadable.lean` hashes an unreadable input.
+`formal/StackParity-broken-short.lean` reports a short read as a missing input.
+`formal/StackParity-broken-surrogate.lean` leaves a byte that is not UTF-8 raw.
+`formal/StackParity-broken-slashes.lean` keeps three leading slashes as a double slash.
+`formal/StackParity-broken-suffix.lean` leaves out a file whose suffix is .eb.
+`formal/StackParity-broken-regexok.lean` refuses a pattern Python accepts.
+`formal/StackParity.tla` covers the same checks.
+`formal/StackParity.cfg` keeps those invariants.
+`formal/StackParity-broken-hash.cfg` caps the input hash.
+`formal/StackParity-broken-del.cfg` leaves the delete character raw.
+`formal/StackParity-broken-slash.cfg` collapses a leading double slash.
+`formal/StackParity-broken-robot.cfg` keeps a file whose only dot is the leading dot.
+`formal/StackParity-broken-regex.cfg` accepts a pattern Python `re.compile` refuses.
+`formal/StackParity-broken-fnmatch.cfg` steps one byte.
+
+`formal/StackFix2.lean` covers the `StackEntry` field `module` in `Snakefile`, the identity-key order of `pyJson`, the template repeats of `expect_regex` and the recipe file of `isFile` and `sha256File`.
+`snakemakeLine` reads a line-leading `module` as the Snakemake module directive and a line-leading `(` as a field.
+`keyBefore` orders Python 3 code points, with each invalid UTF-8 byte as U+DC00 plus that byte.
+`compile` refuses a template repeat in `_compile` order and keeps a look-behind width check first.
+`recipeIsFile` stats the normalized recipe path.
+Each broken `StackFix2` Lean file keeps the theorems of `formal/StackFix2.lean` word for word and mutates the model.
+`formal/StackFix2-broken-module.lean` starts the `StackEntry` field line with `module`.
+`formal/StackFix2-broken-keys.lean` orders identity keys as raw bytes.
+`formal/StackFix2-broken-template.lean` accepts a template repeat.
+`formal/StackFix2-broken-slash.lean` stats the raw recipe path.
+`formal/StackFix2-broken-literal.lean` refuses a template literal.
+`formal/StackFix2-broken-behind.lean` compiles a variable look-behind.
+`formal/StackFix2-broken-notemplate.lean` refuses a repeat outside a template.
+`formal/StackFix2-broken-missing.lean` keeps a recipe that is not present.
+`formal/StackFix2.tla` covers the same checks.
+`formal/StackFix2.cfg` keeps those invariants.
+`formal/StackFix2-broken-module.cfg` starts the `StackEntry` field line with `module`.
+`formal/StackFix2-broken-keys.cfg` orders identity keys as raw bytes.
+`formal/StackFix2-broken-template.cfg` accepts a template repeat.
+`formal/StackFix2-broken-slash.cfg` stats the raw recipe path.
+
+`formal/StackFix3.lean` covers `load` and `report` in `zig/stack.zig`.
+It covers `StackEntry` in `Snakefile` and `stack_install` in `stack.smk`.
+`emitHashes` writes `input_hashes` as ordered [path, digest] pairs in the insertion order of `load`.
+`rebuildHashes` keeps that order for `StackEntry.input_hashes`.
+`identityEncoding` keeps the sorted keys of the identity JSON.
+Each broken `StackFix3` Lean file keeps the theorems of `formal/StackFix3.lean` word for word and mutates the model.
+`formal/StackFix3-broken-pairs.lean` writes `input_hashes` as a sorted object.
+`formal/StackFix3-broken-identity.lean` writes the identity keys in insertion order.
+`formal/StackFix3.tla` covers the same checks.
+`formal/StackFix3.cfg` keeps those invariants.
+`formal/StackFix3-broken-pairs.cfg` writes `input_hashes` as a sorted object.
+`formal/StackFix3-broken-identity.cfg` writes the identity keys in insertion order.
+
+`formal/PyreNames.lean` covers `names_blob` and `lookupName` in `zig/pyre.zig`.
+`namesBlob` joins `namesA` and `namesB` in that order.
+`first_names_part_is_under_the_audit_limit` and `second_names_part_is_under_the_audit_limit` keep each part at most 1000000 bytes.
+Each broken `PyreNames` Lean file keeps the theorems of `formal/PyreNames.lean` word for word and mutates the model.
+`formal/PyreNames-broken-order.lean` joins the second part before the first.
+`formal/PyreNames-broken-limit.lean` stores the whole table in the first part.
+`formal/PyreNames-broken-sizeb.lean` stores a second part above the audit limit.
+`formal/PyreNames.tla` covers the same checks.
+`formal/PyreNames.cfg` keeps those invariants.
+`formal/PyreNames-broken-order.cfg` joins the second part before the first.
+`formal/PyreNames-broken-limit.cfg` stores the whole table in the first part.
+
+`formal/StackExpand.lean` covers `expandUser`, `tildeHome`, `rejectNull` and `pyRepr` in `zig/stack.zig`.
+`expandUser` refuses a home that starts with `~` and keeps a home of `/~kept`.
+`expandUser` refuses an embedded null byte.
+`pyRepr` chooses double quotes when the text holds a single quote and no double quote.
+`pyRepr` writes the delete character as `\x7f`.
+`expandUser` keeps the rest after a plain home.
+`pyRepr` escapes a single quote beside a double quote.
+`pyRepr` escapes a backslash.
+`pyRepr` writes a newline as `\n`.
+Each broken `StackExpand` Lean file keeps the theorems of `formal/StackExpand.lean` word for word and mutates the model.
+`formal/StackExpand-broken-home.lean` accepts a home that starts with `~`.
+`formal/StackExpand-broken-kept.lean` refuses a home of `/~kept`.
+`formal/StackExpand-broken-null.lean` keeps an embedded null byte.
+`formal/StackExpand-broken-unknown.lean` keeps an unknown `~user`.
+`formal/StackExpand-broken-empty.lean` doubles the slash of an empty home.
+`formal/StackExpand-broken-quote.lean` keeps single quotes around a single quote.
+`formal/StackExpand-broken-escape.lean` leaves the delete character raw.
+`formal/StackExpand-broken-rest.lean` drops the slash between the home and the rest of the path.
+`formal/StackExpand-broken-both.lean` leaves a single quote raw beside a double quote.
+`formal/StackExpand-broken-slash.lean` leaves a backslash raw.
+`formal/StackExpand-broken-newline.lean` leaves a newline raw.
+`formal/StackExpand.tla` covers the same checks.
+`formal/StackExpand.cfg` keeps those invariants.
+Each broken `StackExpand` config violates one invariant of `formal/StackExpand.tla`.
+
+`formal/StackFix7.lean` covers `resolve`, `joinReal`, `pathKind`, `isFile`, `isDir`, `walkFiles`, `present`, `writeAll` and `main` in `zig/stack.zig`.
+It covers the `stack load` decode in `Snakefile`.
+`resolve` returns the target of a dangling link and reports a loop when the final stat reports a loop.
+`pathKind` treats a component longer than NAME_MAX as absent.
+`walkFiles` drains every directory of a 70-directory chain.
+`walkFiles` reports a directory below an unsearchable one as a permission failure.
+`main` exits 1 when the report write fails.
+`present` reports an unreadable sentinel directory with Python's permission error.
+`isFile` and `isDir` report a permission denial as a permission failure.
+`isFile` and `isDir` keep a loop and a component longer than NAME_MAX absent.
+`Snakefile` decodes `stack load` stderr with `surrogateescape`, and the JSON report stays ASCII.
+Each broken `StackFix7` Lean file keeps the theorems of `formal/StackFix7.lean` word for word and mutates the model.
+`formal/StackFix7-broken-links.lean` leaves links unresolved.
+`formal/StackFix7-broken-loop.lean` skips the final stat.
+`formal/StackFix7-broken-null.lean` keeps an embedded null byte.
+`formal/StackFix7-broken-depth.lean` stops the walk after 64 directories.
+`formal/StackFix7-broken-write.lean` exits 0 after a failed report write.
+`formal/StackFix7-broken-stderr.lean` decodes stderr strictly.
+`formal/StackFix7-broken-ascii.lean` leaves a byte above 127 raw in the JSON report.
+`formal/StackFix7-broken-norm.lean` leaves a `..` after a loop in the walked path.
+`formal/StackFix7-broken-success.lean` exits 1 after a written report.
+`formal/StackFix7-broken-long.lean` aborts on a component longer than NAME_MAX.
+`formal/StackFix7-broken-list.lean` treats an unreadable sentinel directory as readable.
+`formal/StackFix7-broken-denied.lean` treats a denied stack input as absent.
+`formal/StackFix7-broken-subdir.lean` skips a directory below an unsearchable one.
+`formal/StackFix7.tla` covers the same checks.
+`formal/StackFix7.cfg` keeps those invariants.
+Each broken `StackFix7` config violates one invariant of `formal/StackFix7.tla`.
+
+`formal/StackFix9.lean` covers `lockFromFloat`, `lockWait` and `load` in `zig/stack.zig`.
+A JSON integer outside i64 is the `lock_wait` error.
+f64 rounds the next integer below i64 min onto that min, and `lockWait` rejects that integer before `parseFloat`.
+A float outside i64 is the `lock_wait` error.
+A float that is not finite is the `lock_wait` error.
+A fraction inside i64 truncates toward zero.
+A JSON integer inside i64 is kept, and `load` refuses a value below -1.
+Each broken `StackFix9` Lean 4 file keeps the theorems of `formal/StackFix9.lean` word for word and mutates the model.
+`formal/StackFix9-broken-integer.lean` sends a JSON integer outside i64 through `lockFromFloat` after f64 rounding.
+`formal/StackFix9-broken-range.lean` aborts on a float outside i64.
+`formal/StackFix9-broken-finite.lean` aborts on a float that is not finite.
+`formal/StackFix9-broken-trunc.lean` rounds a negative fraction down.
+`formal/StackFix9-broken-keep.lean` changes a JSON integer inside i64.
+`formal/StackFix9.tla` covers the same checks.
+`formal/StackFix9.tla` scales the i64 bounds, because the checker holds 32-bit integers.
+`formal/StackFix9.cfg` keeps those invariants.
+Each broken `StackFix9` config violates one invariant of `formal/StackFix9.tla`.
+
+On develop 73b588a0c39d3327aa70c8a21a3a5c98ae85c5de, 54 Lean 4 theorems in FormalCheck, PyreNames, StackSelect, StackNative, StackParity and StackFix2 had no rejecting broken file.
+Each of those 54 theorems now stays word for word in a broken Lean 4 file that changes the model.
+Lean 4.34.1 reports that theorem false in that file.
+37 of those theorems have a broken file whose only failing theorem is that one.
+The other 17 are rejected only together with another theorem.

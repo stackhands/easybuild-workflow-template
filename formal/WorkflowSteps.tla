@@ -1,6 +1,10 @@
 ---- MODULE WorkflowSteps ----
 EXTENDS Naturals, FiniteSets
 
+\* tools.smk tools.
+\* Snakefile install, smoke, export_closure, ledger and publish.
+\* stack.smk stack_install and stack_smoke.
+
 CONSTANTS
   ToolsFirstGate,
   SmokeNeedsInstall,

@@ -26,7 +26,15 @@ Running `eb-local RECIPE.eb` directly is enough for an exploratory build. When a
 
 Create a repository from this template. Check it out on a filesystem accessible from your compute nodes. Set `install_root` to durable storage approved by your site.
 
-You need an EESSI environment supported by your site and [Pixi](https://pixi.sh/). The committed Pixi lockfile supplies Python and Snakemake. `pixi run tools` downloads the stackhands tools pinned in `tools.yaml` (`eb-local`, `eb-stack`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-rebuild`) into `.tools/bin` (or `WORKFLOW_TOOLS`) and checks each against its SHA-256. It also fetches the `config.guess` EasyBuild wants for recipes built with `configure` or CMake, and a build copies it below `source_dir`, so the build does not wait a minute per try on a download host that often does not answer. It needs the network, so run it on a login node; jobs only read the tools. Every rule puts that directory first on `PATH`.
+You need an EESSI environment supported by your site and [Pixi](https://pixi.sh/).
+The committed Pixi lockfile supplies Python and Snakemake.
+Stack mode needs Zig 0.17.1 on `PATH`.
+Pixi supplies Python and Snakemake, and Zig 0.17.1 comes from `PATH`.
+Snakefile runs `zig build stack` when `zig-out/bin/stack` is absent, and `WORKFLOW_STACK` names another binary.
+`pixi run tools` downloads the stackhands tools pinned in `tools.yaml` (`eb-local`, `eb-stack`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-rebuild`) into `.tools/bin` (or `WORKFLOW_TOOLS`) and checks each against its SHA-256.
+It also fetches the `config.guess` EasyBuild wants for recipes built with `configure` or CMake, and a build copies it below `source_dir`, so the build does not wait a minute per try on a download host that often does not answer.
+It needs the network, so run it on a login node; jobs only read the tools.
+Every rule puts that directory first on `PATH`.
 
 ```bash
 pixi install --locked
@@ -90,6 +98,8 @@ stack:
         command: [workflow-hello]
         expect: Hello from the owned prefix
 ```
+
+`pixi run build stack` runs the Snakemake rule `stack`, and that rule needs Zig 0.17.1 on `PATH` or a `WORKFLOW_STACK` binary.
 
 ```bash
 files="config.local.yaml stacks/mystack.yaml"
