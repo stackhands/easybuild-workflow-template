@@ -204,3 +204,40 @@ jobs:
           sed -i 's/\["1.0", "1.1"\]/["1.0"]/' "$tmp/stack.yaml"
           stack stack_status --quiet | grep -E '^workflow-hello-1.1 .*not in manifest'
           ls "$tmp"/prefix/.stack/installed/workflow-hello-1.1.* > /dev/null
+
+          # stack_fill builds the missing entries in this process; eb-stack
+          # names the entries to start and the cores of each.
+          cat > "$tmp/fill.yaml" <<EOF
+          stack:
+            prefix: $tmp/prefix-fill
+            robot_paths: [$tmp/ec]
+            entries:
+              - id: hello-a
+                recipe: workflow-hello-1.0.eb
+                module: workflow-hello/1.0
+                sources: [sources/workflow-hello-1.0.tar.gz]
+              - id: hello-b
+                recipe: workflow-hello-1.1.eb
+                module: workflow-hello/1.1
+                sources: [sources/workflow-hello-1.1.tar.gz]
+                needs: [hello-a]
+              - id: hello-c
+                recipe: workflow-hello-1.2.eb
+                module: workflow-hello/1.2
+                sources: [sources/workflow-hello-1.2.tar.gz]
+          EOF
+          fill() { pixi run build --cores 4 "$@" --configfile config.local.yaml "$tmp/fill.yaml" 2>&1; }
+          : > "$STUB_LOG"
+          : > "$STUB_LOG.args"
+          fill stack_fill | tee "$tmp/fill.txt"
+          test "$(wc -l < "$STUB_LOG")" -eq 3
+          test "$(find "$tmp/prefix-fill/.stack/installed" -type f | wc -l)" -eq 3
+          # hello-b starts after hello-a is installed.
+          done_a=$(grep -n -F 'stack_fill: hello-a installed' "$tmp/fill.txt" | cut -d: -f1)
+          start_b=$(grep -n -F 'stack_fill: start hello-b ' "$tmp/fill.txt" | cut -d: -f1)
+          test "$done_a" -lt "$start_b"
+          # Each build gets the core count of its answer, and four cores are never exceeded.
+          test "$(grep -c -E -- '--max-parallel=[1-4]( |$)' "$STUB_LOG.args")" -eq 3
+          fill stack_fill | grep -F 'every entry is installed'
+          test "$(wc -l < "$STUB_LOG")" -eq 3
+          fill stack | grep -F 'Nothing to be done'

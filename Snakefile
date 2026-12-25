@@ -139,12 +139,13 @@ def _format_robot_arg(robot_dirs):
     return "--robot=" + ":".join(resolved)
 
 
-def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log, expected_hashes=None):
+def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log, expected_hashes=None, parallel=None):
     """Build recipe into prefix for the target under eb-keep-logs run.
 
     eb-local builds natively on a node of the target and behind a CPU mask
     elsewhere, and audits what it installed. eb-keep-logs keeps the output in
     logdir/<name>.stdout.log and, when the build fails, its EasyBuild logs.
+    parallel is the core count of this build; threads applies without it.
     """
     check_eb_local()
     _verify_input_hashes(expected_hashes)
@@ -152,7 +153,7 @@ def eb_local_build(*, prefix, recipe, name, logdir, robot, options, log, expecte
     build = (["--workstation"] if workstation else []) + ["--cpu-target", target]
     if audit_allow:
         build += ["--audit-allow", str(Path(audit_allow).resolve())]
-    build += [recipe, f"--sourcepath={source_dir}", f"--max-parallel={threads}"]
+    build += [recipe, f"--sourcepath={source_dir}", f"--max-parallel={parallel or threads}"]
     if robot:
         build.append(_format_robot_arg(robot))
     env = tool_env()

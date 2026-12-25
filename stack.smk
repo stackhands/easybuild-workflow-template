@@ -11,7 +11,7 @@ if stack:
     if stack.serial:
         workflow.global_resources.setdefault("eb_prefix", 1)
 
-    localrules: stack, stack_status, stack_plan, stack_unverified
+    localrules: stack, stack_status, stack_plan, stack_unverified, stack_fill
 
     wildcard_constraints:
         eid=r"[A-Za-z0-9][A-Za-z0-9_.+-]*",
@@ -116,6 +116,122 @@ if stack:
     rule stack:
         input:
             stack_goal
+
+    def _fill_pending():
+        return [e for e in stack.entries if not stack.installed_path(e).exists()]
+
+    def _fill_plan_dir(pending):
+        """A directory per set of pending builds, so one state file serves one graph."""
+        key = sha256("\n".join(f"{e.id}.{e.hash}" for e in pending).encode()).hexdigest()[:16]
+        return stack_work.resolve() / "fill" / key
+
+    def _fill_write_schedule(plan_dir, pending):
+        """The pending entries as the task graph `eb-stack stack fill` reads."""
+        ids = {e.id for e in pending}
+        tasks = [
+            {
+                "id": e.id,
+                "kind": "line",
+                "line": number,
+                "module": e.module,
+                "text": e.build_name,
+                "modules": [e.module],
+                "weight": 1,
+                "inodes": 0,
+                "needs": [n for n in e.needs if n in ids],
+            }
+            for number, e in enumerate(pending, start=1)
+        ]
+        plan_dir.mkdir(parents=True, exist_ok=True)
+        schedule = plan_dir / "schedule.json"
+        if not schedule.exists():
+            schedule.write_text(json.dumps({"schema_version": 1, "tasks": tasks}, indent=2) + "\n")
+
+    def _fill_install(entry, cores):
+        """Build one entry on cores cores and mark it installed, as rule stack_install does."""
+        sentinel = stack.installed_path(entry)
+        sentinel_pat = re.compile(rf"^{re.escape(entry.id)}\.[0-9a-f]{{16}}$")
+        older = (
+            [p for p in sentinel.parent.iterdir() if p != sentinel and sentinel_pat.fullmatch(p.name)]
+            if sentinel.parent.is_dir()
+            else []
+        )
+        # Builds overlap here, so a second run waits for EasyBuild's lock on a
+        # shared dependency instead of failing at once.
+        options = list(entry.eb_options) + [f"--wait-on-lock-limit={stack.lock_wait}", "--wait-on-lock-interval=30"]
+        if not {"--rebuild", "--force", "-f"} & set(options):
+            options.append("--rebuild")
+        name = f"{entry.id}.{entry.hash}"
+        eb_local_build(prefix=str(stack.prefix), recipe=entry.build_name, name=name,
+            logdir=str(stack_work.resolve() / "logs"), robot=entry.robot, options=options,
+            log=str(stack_work / f"{name}.install.log"),
+            expected_hashes=dict(entry.input_hashes), parallel=cores)
+        sentinel.parent.mkdir(parents=True, exist_ok=True)
+        sentinel.write_text(f"{stack.prefix}\n")
+        for p in older:
+            p.unlink(missing_ok=True)
+
+    rule stack_fill:
+        # Builds the entries that are not installed, in this process, on the
+        # cores of --cores. `eb-stack stack fill` names the entries to start
+        # and the cores of each, every time a build ends.
+        input:
+            tools=tools_stamp
+        run:
+            from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+            import socket
+            import time
+
+            verify_pinned_tools(["eb-stack", "eb-local", "eb-keep-logs"])
+            pending = _fill_pending()
+            if not pending:
+                print("stack_fill: every entry is installed.")
+            else:
+                by_id = {e.id: e for e in pending}
+                plan_dir = _fill_plan_dir(pending)
+                _fill_write_schedule(plan_dir, pending)
+                ask = [
+                    "eb-stack", "stack", "fill", "--json", "--plan-dir", str(plan_dir),
+                    "--worker", f"{socket.gethostname()}-{os.getpid()}",
+                    "--cores", str(workflow.cores), "--lease", "600",
+                ]
+                mem = os.environ.get("SLURM_MEM_PER_NODE", "")
+                if mem.isdigit() and int(mem) > 0:
+                    ask += ["--mem-mb", mem]
+                running, reports, failed = {}, [], []
+                with ThreadPoolExecutor(max_workers=max(1, int(workflow.cores))) as pool:
+                    while True:
+                        ran = subprocess.run(ask + reports, env=tool_env(), capture_output=True, text=True)
+                        reports = []
+                        if ran.returncode == 76:
+                            break
+                        if ran.returncode == 77 and not running:
+                            raise WorkflowError(f"stack_fill: {', '.join(failed) or 'a task'} failed and the entries left wait for it; logs are in {stack_work}.")
+                        if ran.returncode not in (0, 75, 77):
+                            raise WorkflowError(ran.stderr.strip() or f"eb-stack stack fill exited {ran.returncode}.")
+                        answer = json.loads(ran.stdout.splitlines()[0])
+                        for task in answer.get("start", []):
+                            print(f"stack_fill: start {task['id']} on {task['cores']} cores")
+                            future = pool.submit(_fill_install, by_id[task["id"]], int(task["cores"]))
+                            running[future] = (task["id"], time.monotonic())
+                        if not running:
+                            time.sleep(30)
+                            continue
+                        # The wait ends after 240 s without a finished build, so
+                        # the next call renews the lease of the builds that run.
+                        finished, _ = wait(running, timeout=240, return_when=FIRST_COMPLETED)
+                        for future in finished:
+                            eid, began = running.pop(future)
+                            if future.exception() is None:
+                                seconds = max(1, int(time.monotonic() - began))
+                                print(f"stack_fill: {eid} installed in {seconds} s")
+                                reports += ["--done", f"{eid}={seconds}"]
+                            else:
+                                print(f"stack_fill: {eid} failed: {future.exception()}")
+                                failed.append(eid)
+                                reports += ["--failed", eid]
+                if failed:
+                    raise WorkflowError(f"stack_fill: {', '.join(failed)} failed; logs are in {stack_work}.")
 
     rule stack_status:
         run:
