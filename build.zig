@@ -3,21 +3,35 @@ const std = @import("std");
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
-    const mod = b.createModule(.{
+
+    const check_mod = b.createModule(.{
         .root_source_file = b.path("formal/check.zig"),
         .target = target,
         .optimize = optimize,
     });
-    const exe = b.addExecutable(.{ .name = "formal-check", .root_module = mod });
-    const run = b.addRunArtifact(exe);
-    run.setCwd(b.path("."));
-    run.has_side_effects = true;
-    b.step("formal", "Check the Lean 4 proofs and the Temporal Logic of Actions models in formal/").dependOn(&run.step);
-    const unit = b.addTest(.{ .root_module = mod });
-    const unit_run = b.addRunArtifact(unit);
-    unit_run.has_side_effects = true;
+    const check_exe = b.addExecutable(.{ .name = "formal-check", .root_module = check_mod });
+    const check_run = b.addRunArtifact(check_exe);
+    check_run.setCwd(b.path("."));
+    check_run.has_side_effects = true;
+    b.step("formal", "Check the Lean 4 proofs and the Temporal Logic of Actions models in formal/").dependOn(&check_run.step);
+
+    const listing_mod = b.createModule(.{
+        .root_source_file = b.path("src/stack_unverified.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const listing_exe = b.addExecutable(.{ .name = "stack-unverified", .root_module = listing_mod });
+    b.installArtifact(listing_exe);
+
+    const check_test = b.addTest(.{ .root_module = check_mod });
+    const check_test_run = b.addRunArtifact(check_test);
+    check_test_run.has_side_effects = true;
+    const listing_test = b.addTest(.{ .root_module = listing_mod });
+    const listing_test_run = b.addRunArtifact(listing_test);
+    listing_test_run.has_side_effects = true;
     const test_step = b.step("test", "Run the Zig unit tests");
-    test_step.dependOn(&unit_run.step);
+    test_step.dependOn(&check_test_run.step);
+    test_step.dependOn(&listing_test_run.step);
     const stack_mod = b.createModule(.{
         .root_source_file = b.path("zig/stack.zig"),
         .target = target,

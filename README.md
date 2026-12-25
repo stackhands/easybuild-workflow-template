@@ -97,7 +97,11 @@ pixi run build stack_plan --configfile $files   # what would build, in order
 sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 \
     --wrap "pixi run build stack --configfile $files"   # build what is missing, check each module
 pixi run build stack_status --quiet --configfile $files
+pixi run build stack_unverified --quiet --configfile $files
 ```
+
+`stack_unverified` lists each installed entry whose smoke check has not run for the current recipe.
+The command writes no status file.
 
 `stack_status` prints:
 
