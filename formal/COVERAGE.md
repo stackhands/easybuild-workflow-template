@@ -3,7 +3,7 @@
 The sync commit is easybuild-workflow-template develop `f832930c745d0a89de8bf31c0ead3c1e4ec2f042`.
 
 `formal/StackSelect.lean` covers the configuration checks in `Snakefile`.
-It covers `load`, `_check_smoke` and `_order` in `scripts/stack.py`.
+It covers `load`, `checkSmoke` and `order` in `zig/stack.zig`.
 The Lean 4 checks cover at most four stack entries and four targets.
 `target_accepted` covers an accepted target in `Snakefile`.
 `empty_target_refused` covers an empty target.
@@ -20,7 +20,7 @@ The Lean 4 checks cover at most four stack entries and four targets.
 `smoke_command_nonempty` covers `smoke_command`.
 `sources_inside` covers source containment.
 `lock_wait_floor` covers `lock_wait`.
-`smoke_one_expectation` covers `_check_smoke`.
+`smoke_one_expectation` covers `checkSmoke`.
 `targets_select_matching` covers the `targets` selection of `load`.
 `empty_target_list_skips` covers an empty `targets` list.
 `needs_of_kept_are_kept` covers the need checks of `load`.
@@ -28,10 +28,10 @@ The Lean 4 checks cover at most four stack entries and four targets.
 `self_need_refused` covers an entry that needs itself.
 `missing_need_refused` covers a need that is not an entry.
 `skipped_self_need_refused` covers a skipped entry that needs itself.
-`order_needs_first` covers the needs-first order of `_order`.
+`order_needs_first` covers the needs-first order of `order`.
 `order_shared` covers a shared need.
 `order_keeps_manifest` covers manifest order.
-`order_refuses_cycle` covers a cycle in `_order`.
+`order_refuses_cycle` covers a cycle in `order`.
 `identity_ignores_smoke` covers the prefix identity in `Snakefile`.
 `identity_ignores_threads` covers that same prefix identity.
 `identity_follows_target` and `identity_follows_module` cover its fields.
@@ -103,6 +103,70 @@ A broken Temporal Logic of Actions config passes only when the named invariant i
 `formal/FormalCheck-broken-pin.cfg` accepts a Lean version other than 4.34.1.
 `formal/FormalCheck-broken-lean.cfg` accepts a broken Lean file that exits 0.
 `formal/FormalCheck-broken-tlc.cfg` accepts a failure that does not name the invariant.
+
+`formal/StackNative.lean` covers `load` and `plan` in `zig/stack.zig`.
+The stack manifest is expanded, hashed and reported in Zig.
+A needed entry comes before the entry that needs it.
+A missing or changed sentinel is planned as a build.
+A current verified entry is reported as ok.
+The identity object uses Python `json.dumps` with sorted keys.
+`formal/StackNative-broken-engine.lean` expands the stack manifest in Python.
+`formal/StackNative-broken-order.lean` puts a needed entry after the entry that needs it.
+`formal/StackNative-broken-plan.lean` keeps a changed sentinel.
+`formal/StackNative-broken-keys.lean` writes those keys in source order.
+`formal/StackNative.tla` covers the same engine, order, plan and sorted identity keys.
+`formal/StackNative.cfg` keeps those invariants.
+`formal/StackNative-broken-engine.cfg` expands the stack manifest in Python.
+`formal/StackNative-broken-order.cfg` puts a needed entry after the entry that needs it.
+`formal/StackNative-broken-plan.cfg` keeps a changed sentinel.
+`formal/StackNative-broken-keys.cfg` writes those keys in source order.
+
+`formal/StackParity.lean` covers the input hash, the identity encoding, the files key, the robot files, `expect_regex` and the target patterns in `zig/stack.zig`.
+`hashInput` hashes the whole file in chunks and reports a read failure as that failure.
+`encodeByte` writes the delete character as an escape and a byte that is not UTF-8 as a surrogate escape.
+`leadingSlashes` keeps a leading double slash.
+`robotKeeps` leaves out a file whose only dot is the leading dot.
+`regexAccepted` follows Python `re.compile`.
+`fnmatchStep` advances one UTF-8 code point.
+Each broken `StackParity` Lean file keeps the theorems of `formal/StackParity.lean` word for word and mutates the model.
+`formal/StackParity.tla` covers the same checks.
+`formal/StackParity.cfg` keeps those invariants.
+`formal/StackParity-broken-hash.cfg` caps the input hash.
+`formal/StackParity-broken-del.cfg` leaves the delete character raw.
+`formal/StackParity-broken-slash.cfg` collapses a leading double slash.
+`formal/StackParity-broken-robot.cfg` keeps a file whose only dot is the leading dot.
+`formal/StackParity-broken-regex.cfg` accepts a pattern Python `re.compile` refuses.
+`formal/StackParity-broken-fnmatch.cfg` steps one byte.
+
+`formal/StackFix2.lean` covers the `StackEntry` field `module` in `Snakefile`, the identity-key order of `pyJson`, the template repeats of `expect_regex` and the recipe file of `isFile` and `sha256File`.
+`snakemakeLine` reads a line-leading `module` as the Snakemake module directive and a line-leading `(` as a field.
+`keyBefore` orders Python 3 code points, with each invalid UTF-8 byte as U+DC00 plus that byte.
+`compile` refuses a template repeat in `_compile` order and keeps a look-behind width check first.
+`recipeIsFile` stats the normalized recipe path.
+Each broken `StackFix2` Lean file keeps the theorems of `formal/StackFix2.lean` word for word and mutates the model.
+`formal/StackFix2-broken-module.lean` starts the `StackEntry` field line with `module`.
+`formal/StackFix2-broken-keys.lean` orders identity keys as raw bytes.
+`formal/StackFix2-broken-template.lean` accepts a template repeat.
+`formal/StackFix2-broken-slash.lean` stats the raw recipe path.
+`formal/StackFix2.tla` covers the same checks.
+`formal/StackFix2.cfg` keeps those invariants.
+`formal/StackFix2-broken-module.cfg` starts the `StackEntry` field line with `module`.
+`formal/StackFix2-broken-keys.cfg` orders identity keys as raw bytes.
+`formal/StackFix2-broken-template.cfg` accepts a template repeat.
+`formal/StackFix2-broken-slash.cfg` stats the raw recipe path.
+
+`formal/StackFix3.lean` covers `load` and `report` in `zig/stack.zig`.
+It covers `StackEntry` in `Snakefile` and `stack_install` in `stack.smk`.
+`emitHashes` writes `input_hashes` as ordered [path, digest] pairs in the insertion order of `load`.
+`rebuildHashes` keeps that order for `StackEntry.input_hashes`.
+`identityEncoding` keeps the sorted keys of the identity JSON.
+Each broken `StackFix3` Lean file keeps the theorems of `formal/StackFix3.lean` word for word and mutates the model.
+`formal/StackFix3-broken-pairs.lean` writes `input_hashes` as a sorted object.
+`formal/StackFix3-broken-identity.lean` writes the identity keys in insertion order.
+`formal/StackFix3.tla` covers the same checks.
+`formal/StackFix3.cfg` keeps those invariants.
+`formal/StackFix3-broken-pairs.cfg` writes `input_hashes` as a sorted object.
+`formal/StackFix3-broken-identity.cfg` writes the identity keys in insertion order.
 
 `formal/StackUnverified.lean` covers `listUnverified` in `src/stack_unverified.zig`.
 The model has four members.

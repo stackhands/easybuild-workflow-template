@@ -1,5 +1,5 @@
 //! The listing writes no status file.
-//! Python `$` matches before a final newline, so scripts/stack.py reads `id.<hash>` with a trailing newline as a sentinel.
+//! `present` in `zig/stack.zig` reads the hash from the last 16 digits of a sentinel name.
 //! This listing refuses any newline in a sentinel name.
 
 const std = @import("std");
@@ -179,8 +179,8 @@ fn hasSentinel(items: []const Sentinel, id: []const u8, hash: []const u8) bool {
 }
 
 // An id may contain dots, so the hash is the 16 digits after the last dot.
-// scripts/stack.py `_present` uses `^(?P<id>.+)\.(?P<hash>[0-9a-f]{16})$`.
-// Python `$` also matches before a final newline, so scripts/stack.py reads `id.<hash>\n` as a sentinel.
+// `present` in `zig/stack.zig` splits a sentinel name the same way.
+// `present` keeps a newline inside the id, and this listing does not.
 // Any newline in the name is refused here, so such a file is not a sentinel for this listing.
 fn parseSentinel(name: []const u8) ?Sentinel {
     if (std.mem.indexOfScalar(u8, name, '\n') != null) return null;
@@ -191,7 +191,7 @@ fn parseSentinel(name: []const u8) ?Sentinel {
     return .{ .id = id, .hash = hash };
 }
 
-// scripts/stack.py stores sha256().hexdigest()[:16], which is lowercase.
+// `zig/stack.zig` stores the first 16 lowercase hex digits of a sha256 digest.
 fn isHash(text: []const u8) bool {
     if (text.len != 16) return false;
     for (text) |c| {
@@ -274,7 +274,7 @@ fn explain(gpa: std.mem.Allocator, err: anyerror) ![]u8 {
 fn collectSentinels(gpa: std.mem.Allocator, io: Io, path: []const u8) ![]Sentinel {
     var dir = Io.Dir.cwd().openDir(io, path, .{ .iterate = true }) catch |err| switch (err) {
         // A prefix with no installs has no sentinel directory.
-        // scripts/stack.py treats that as empty.
+        // `present` in `zig/stack.zig` treats that as empty.
         error.FileNotFound => return try gpa.alloc(Sentinel, 0),
         else => return err,
     };
