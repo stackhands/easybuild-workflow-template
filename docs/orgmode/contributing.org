@@ -22,6 +22,7 @@ Snakefile runs =zig build stack= when =zig-out/bin/stack= is absent, and =WORKFL
 
 =pixi run formal= checks the workflow steps with Lean 4 and Temporal Logic of Actions models.
 =zig build formal= runs =formal/check.zig=.
+=zig build test= runs the Zig tests, including the =stack_unverified= listing.
 Lean 4.34.1, Zig 0.17.1 and Java must be on =PATH=.
 Set =TLA2TOOLS= to =tla2tools.jar= before running it.
 =formal/COVERAGE.md= lists what each check covers.

@@ -11,7 +11,7 @@ if stack:
     if stack.serial:
         workflow.global_resources.setdefault("eb_prefix", 1)
 
-    localrules: stack, stack_status, stack_plan
+    localrules: stack, stack_status, stack_plan, stack_unverified
 
     wildcard_constraints:
         eid=r"[A-Za-z0-9][A-Za-z0-9_.+-]*",
@@ -129,3 +129,35 @@ if stack:
     rule stack_plan:
         run:
             print(stack.plan, end="")
+
+    rule stack_unverified:
+        # zig is not pinned in tools.yaml; it comes from PATH, as formal/check.zig does.
+        run:
+            root = Path(workflow.basedir)
+            env = tool_env()
+            if shutil.which("zig", path=env["PATH"]) is None:
+                raise WorkflowError("zig is not on PATH; stack_unverified is built by build.zig.")
+            built = subprocess.run(
+                ["zig", "build", "-p", str(root / "zig-out")],
+                cwd=root, env=env, capture_output=True, text=True,
+            )
+            if built.returncode:
+                raise WorkflowError(built.stderr or built.stdout or "zig build failed.")
+            members = []
+            for entry in stack.entries:
+                item = {"id": entry.id, "module": entry.module, "install": entry.hash}
+                if entry.smoke is not None:
+                    item["smoke"] = entry.smoke_hash
+                members.append(item)
+            ran = subprocess.run(
+                [
+                    str(root / "zig-out" / "bin" / "stack-unverified"),
+                    "--installed", str(stack.prefix / ".stack" / "installed"),
+                    "--verified", str(stack.prefix / ".stack" / "verified"),
+                ],
+                input=json.dumps({"members": members}),
+                cwd=root, env=env, capture_output=True, text=True,
+            )
+            if ran.returncode:
+                raise WorkflowError(ran.stderr.strip() or f"stack-unverified exited {ran.returncode}.")
+            print(ran.stdout, end="")

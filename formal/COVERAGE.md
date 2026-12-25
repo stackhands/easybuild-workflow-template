@@ -289,3 +289,30 @@ Each of those 54 theorems now stays word for word in a broken Lean 4 file that c
 Lean 4.34.1 reports that theorem false in that file.
 37 of those theorems have a broken file whose only failing theorem is that one.
 The other 17 are rejected only together with another theorem.
+
+`formal/StackUnverified.lean` covers `listUnverified` in `src/stack_unverified.zig`.
+The model has four members.
+`every_listed_member_is_installed_and_unverified` says each listed member is installed for the current recipe and its smoke check has not run.
+`every_listed_member_is_installed_and_unverified_any` states that for any list of members.
+`listed_sound` says one listed member is installed for the current recipe and its smoke check has not run.
+`no_smoke_is_unlisted` says an entry with no smoke check is left out.
+`verified_smoke_is_unlisted` says an entry whose current smoke sentinel exists is left out.
+`missing_install_is_unlisted` says an entry without its current install sentinel is left out.
+`formal/broken/Unverified.lean` treats a finished smoke check as unverified.
+Lean 4 must reject that file, and the output contains "is false".
+`formal/broken/UnverifiedOpen.lean` lists every member, and each theorem of `formal/StackUnverified.lean` fails in that file.
+`formal/StackUnverified.tla` covers `listUnverified` and `execute` in `src/stack_unverified.zig`.
+The Temporal Logic of Actions specification uses those same four members.
+`TypeOK` says the phase is `start` or `shown`, listed members are known members, and any written file is `status`.
+`ListedSound` says every listed member is installed and unverified.
+`ListedComplete` says every installed unverified member is listed.
+`WritesNothing` says the listing writes no status file.
+`MissingStaysAbsent` says a missing sentinel directory stays absent.
+`formal/StackUnverified.cfg` accepts the listing.
+`ListedSound` fails on `formal/StackUnverified-broken-sound.cfg`.
+`ListedComplete` fails on `formal/StackUnverified-broken-complete.cfg`.
+`WritesNothing` fails on `formal/StackUnverified-broken-writes.cfg`.
+`MissingStaysAbsent` fails on `formal/StackUnverified-broken-missing.cfg`.
+`formal/StackUnverified-broken-type.cfg` writes the name `other`.
+`TypeOK` fails on that configuration.
+Each broken configuration must report the named invariant as violated.

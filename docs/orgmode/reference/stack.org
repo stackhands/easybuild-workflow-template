@@ -65,6 +65,7 @@ The strings ={name}=, ={version}=, ={toolchain}=, ={suffix}= and ={variant}= are
 | =stack= | none | none | Installs and checks every entry. The default target in stack mode (=all= requests the same files). |
 | =stack_status= | none | =.work/stack-<n>/status.txt=, =status.json= | Prints the table below and writes both files. Reads the prefix; builds nothing. |
 | =stack_plan= | none | none | Prints the builds and checks a run would start, in order. Executes nothing. |
+| =stack_unverified= | none | none | Lists each installed entry whose smoke check has not run for the current recipe. Reads the prefix. Writes no status file. |
 
 =<n>= is the first eight hex digits of the SHA-256 of the prefix path.
 
@@ -96,6 +97,23 @@ Sentinels of earlier hashes stay in the prefix.
 =status.json= holds the same rows with the =prefix= and keys =id=, =module=, =state=, =smoke=, =recipe_changed=, =note=.
 The rows describe sentinels, not a scan of the module tree.
 
+** =stack_unverified=
+
+=stack_unverified= lists each installed entry whose smoke check has not run for the current recipe.
+An entry is installed when the sentinel for its current hash is in =<prefix>/.stack/installed=.
+The smoke check has not run when the entry has =smoke= and the sentinel for its current smoke hash is absent from =<prefix>/.stack/verified=.
+An entry with no =smoke=, a changed recipe, or no current sentinel is left out.
+The command prints =ID= and =MODULE= and writes no status file.
+=stack_status= and =stack_plan= keep their output.
+
+The rule runs =zig-out/bin/stack-unverified=, which =zig build= installs.
+=zig= is not pinned in =tools.yaml=, so the rule takes it from =PATH=, as the formal checks do.
+The program reads one JSON document on standard input.
+=members= is the manifest, in order.
+Each member has =id=, =module= and =install=.
+=install= is the current entry hash, 16 lowercase hex digits, the width =zig/stack.zig= writes.
+=smoke= is the current smoke hash, and it is omitted when the entry has no smoke check.
+
 ** Running
 
 =pixi run build stack= runs the Snakemake rule =stack=, and that rule needs Zig 0.17.1 on =PATH= or a =WORKFLOW_STACK= binary.
@@ -105,8 +123,9 @@ The rows describe sentinels, not a scan of the module tree.
 | One batch job | =sbatch ... --wrap "pixi run build stack --configfile config.local.yaml STACK.yaml"= |
 | Coordinator that submits | =sbatch --cpus-per-task=1 ... --wrap "pixi run submit stack --configfile config.local.yaml STACK.yaml"=; each install and check becomes a job with the =slurm= resources |
 | No Slurm | =workstation: true= and =pixi run build stack --configfile config.local.yaml STACK.yaml= |
+| Installed, smoke not run | =pixi run build stack_unverified --quiet --configfile config.local.yaml STACK.yaml= |
 
-Snakemake prints its own messages on standard error; =--quiet= leaves the status table and the plan.
+Snakemake prints its own messages on standard error; =--quiet= leaves the status table, the plan and the unverified listing.
 
 ** Logs
 
