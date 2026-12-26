@@ -1,3 +1,24 @@
+{% if pagename in ("search", "genindex", "py-modindex") %}
+  {% include "components/meta-opengraph.html" %}
+{% endif %}
+<meta name="twitter:image" content="{{ (meta.cover or meta.image)|e }}">
+{% if pagename == "index" %}
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="easybuild-workflow-template documentation">
+<meta name="twitter:image:alt" content="easybuild-workflow-template documentation">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "easybuild-workflow-template",
+  "description": "Run an EasyBuild workflow under EESSI with Snakemake. Each combination of sources, recipe and CPU target gets its own install prefix.",
+  "url": "https://stackhands.github.io/easybuild-workflow-template/",
+  "image": "https://stackhands.github.io/easybuild-workflow-template/_static/preview.png",
+  "codeRepository": "https://github.com/stackhands/easybuild-workflow-template"
+}
+</script>
+{% endif %}
 <!-- antics:begin -->
 <script defer src="https://antics-api.turtletech.us/antics.js" data-token="beb8524a5a3845ab862a556b53436e63"></script>
 <script>window.antics=window.antics||{event:function(){}};document.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.hostname&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href});});</script>
