@@ -377,7 +377,7 @@ if workflow.is_main_process and not workflow.local_exec and _cores is not None a
 
 rule all:
     input:
-        stack_goal if stack else f"{work}/verified.txt"
+        (lambda wildcards: _stack_inputs(wildcards)) if stack else f"{work}/verified.txt"
 
 
 rule install:

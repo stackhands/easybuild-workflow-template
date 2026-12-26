@@ -173,11 +173,16 @@ jobs:
                 smoke: {command: [workflow-hello], expect_regex: "^Hello from"}
           EOF
           export WORKFLOW_TOOLS="$tmp/bin" STUB_LOG="$tmp/builds.log" WORKFLOW_ALLOW_UNPINNED_TOOLS=1
+          # The same stack under another prefix, for the default scheduler at the end.
+          sed "s#prefix: $tmp/prefix\$#prefix: $tmp/prefix-default#" "$tmp/stack.yaml" > "$tmp/default.yaml"
+          # One stack_install job per entry: the checks up to stack_fill are for this scheduler.
+          echo 'stack_scheduler: rules' >> "$tmp/stack.yaml"
           stack() { pixi run build --cores 2 "$@" --configfile config.local.yaml "$tmp/stack.yaml" 2>&1; }
           : > "$STUB_LOG"
 
           stack --dry-run | grep -E '^stack_install +3$'
           stack stack_plan | grep -F 'build  hello-latest'
+          stack stack_plan | grep -F 'scheduler: rules'
           test ! -s "$STUB_LOG"
 
           stack stack
@@ -243,4 +248,28 @@ jobs:
           test "$(grep -c -E -- '--max-parallel=[1-4]( |$)' "$STUB_LOG.args")" -eq 3
           fill stack_fill | grep -F 'every entry is installed'
           test "$(wc -l < "$STUB_LOG")" -eq 3
+          # Rule stack runs the same loop once for this set of entries, and finds nothing to build.
+          fill stack | grep -F 'every entry is installed'
+          test "$(wc -l < "$STUB_LOG")" -eq 3
           fill stack | grep -F 'Nothing to be done'
+
+          # Without stack_scheduler, rule stack builds through that loop and
+          # no stack_install job runs; the smoke checks follow.
+          dflt() { pixi run build --cores 4 "$@" --configfile config.local.yaml "$tmp/default.yaml" 2>&1; }
+          grep -F "prefix: $tmp/prefix-default" "$tmp/default.yaml"
+          : > "$STUB_LOG"
+          dflt --dry-run | grep -E '^stack_filled +1$'
+          dflt stack_plan | grep -F 'scheduler: fill'
+          test ! -s "$STUB_LOG"
+          dflt stack | tee "$tmp/default.txt"
+          test "$(grep -c -F 'stack_fill: start ' "$tmp/default.txt")" -eq 3
+          test "$(wc -l < "$STUB_LOG")" -eq 3
+          if grep -F 'rule stack_install:' "$tmp/default.txt"; then echo "a stack_install job ran under the fill scheduler" >&2; exit 1; fi
+          test "$(find "$tmp/prefix-default/.stack/installed" -type f | wc -l)" -eq 3
+          test "$(find "$tmp/prefix-default/.stack/verified" -type f | wc -l)" -eq 3
+          dflt stack | grep -F 'Nothing to be done'
+          test "$(wc -l < "$STUB_LOG")" -eq 3
+          # The default target is the same goal.
+          dflt | grep -F 'Nothing to be done'
+          # A scheduler other than fill and rules is refused.
+          if dflt stack --config stack_scheduler=bogus; then echo "an unknown stack_scheduler was accepted" >&2; exit 1; fi
