@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.4.0](https://github.com/stackhands/easybuild-workflow-template/compare/68a947d0503e301ef3daf4c213a143ee368d6e79..v0.4.0) - 2026-12-26
+#### Features
+- (**stack**) stack_fill builds the missing entries in one allocation - ([6d9f8e1](https://github.com/stackhands/easybuild-workflow-template/commit/6d9f8e18b2610e0ac6e2d60a8285ed988f26a2df)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**stack**) list installed members with an unverified smoke check - ([fd12d1b](https://github.com/stackhands/easybuild-workflow-template/commit/fd12d1ba9eb30e7d8c04252b1817d269d24ee116)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**stack**) decode stack-unverified stderr with surrogateescape - ([8b34f4f](https://github.com/stackhands/easybuild-workflow-template/commit/8b34f4f123417750e5180b6be813d70a894d6712)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**stack**) follow Python on stack input, identity and patterns - ([c733c94](https://github.com/stackhands/easybuild-workflow-template/commit/c733c94b22eb304bccd95a7841d88206dad092c9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**stack**) follow Python on stack input, identity and patterns - ([fb628bd](https://github.com/stackhands/easybuild-workflow-template/commit/fb628bd70cd8d4e52309d452dcf55611fdbe47ae)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**formal**) say how to run the formal checks - ([0c66338](https://github.com/stackhands/easybuild-workflow-template/commit/0c663385f43ac9a60d08f64eb1bfad82ceb55325)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**formal**) put each coverage sentence on one line - ([251f02c](https://github.com/stackhands/easybuild-workflow-template/commit/251f02c522c89eeda909ce0062365f962418f3ae)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**ci**) install the stub payload by rename - ([736559c](https://github.com/stackhands/easybuild-workflow-template/commit/736559c5397a715e7ecdd0a9bbc48555532e4d27)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**formal**) match Python whitespace in the target check - ([298c3ab](https://github.com/stackhands/easybuild-workflow-template/commit/298c3ab1d4be2c8567f0bfef9e477e26f725c241)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**formal**) repair the workflow step and stack checks - ([cefdec1](https://github.com/stackhands/easybuild-workflow-template/commit/cefdec145d9c1cb6405e3def605a8a124c4381fe)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**formal**) check the workflow steps with Lean and Temporal Logic of Actions - ([cee17d0](https://github.com/stackhands/easybuild-workflow-template/commit/cee17d070e432bb2e06a6b46bf0d60753ba102da)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Build & Packaging
+- (**formal**) run the formal checks from Zig - ([73b588a](https://github.com/stackhands/easybuild-workflow-template/commit/73b588a0c39d3327aa70c8a21a3a5c98ae85c5de)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- audit history for files at or above 1M - ([68a947d](https://github.com/stackhands/easybuild-workflow-template/commit/68a947d0503e301ef3daf4c213a143ee368d6e79)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v0.3.0](https://github.com/stackhands/easybuild-workflow-template/compare/6a341e59202d7ceaa01e0905bcd2fbdab12d80e4..v0.3.0) - 2026-12-22
 #### Features
 - fetch config.guess with the tools and place it for EasyBuild before a build - ([6a341e5](https://github.com/stackhands/easybuild-workflow-template/commit/6a341e59202d7ceaa01e0905bcd2fbdab12d80e4)) - [@HaoZeke](https://github.com/HaoZeke)
