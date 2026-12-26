@@ -114,13 +114,14 @@ pixi run build stack_dependents --quiet --config stack_entry=workflow-hello-1.0-
 
 ** Concurrency
 
-Installs into one prefix run one at a time (=serial: true=). Two EasyBuild runs that reach the same missing dependency race on its install directory, and EasyBuild's lock fails the second run immediately. Snakemake enforces the serial order with the resource =eb_prefix=. Smoke checks and entries in different prefixes still run in parallel.
+Under =stack_scheduler: rules=, installs into one prefix run one at a time (=serial: true=). Under =fill=, =needs= orders the builds and each waits for the lock of a dependency it shares. Two EasyBuild runs that reach the same missing dependency race on its install directory, and EasyBuild's lock fails the second run immediately. Snakemake enforces the serial order with the resource =eb_prefix=. Smoke checks and entries in different prefixes still run in parallel.
 
 Set =serial: false= when the entries share no new dependency. Installs then overlap wherever =needs= permits, and each waits up to =lock_wait= seconds for EasyBuild's lock. With the submit profile, raise =jobs= in =profiles/submit/config.yaml= to let Snakemake submit more than one job at a time.
 
 ** Fill one allocation
 
-=stack_fill= builds the missing entries inside one allocation and sizes each build as it starts:
+Inside an allocation, rule =stack= builds the missing entries through =eb-stack stack fill= and then runs the smoke checks.
+=stack_fill= runs the builds alone and sizes each build as it starts:
 
 #+begin_src bash
 sbatch --partition=P --cpus-per-task=32 --mem=64G --time=T \
@@ -143,6 +144,9 @@ Many ready entries get narrow builds, and few get wide ones.
 The same builds by hand are one =eb-local= call per entry with =--max-parallel=, started in the order of =needs=.
 A failed build stops the entries that need it; the others finish, and the rule then fails with the names.
 Run =stack= afterwards for the smoke checks.
+
+For one =stack_install= job per entry, each on =threads= cores, pass =--config stack_scheduler=rules= or set =stack_scheduler: rules= in the config.
+=pixi run submit= uses those jobs always, since Snakemake hands each one to the scheduler.
 
 ** See also
 
