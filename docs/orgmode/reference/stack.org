@@ -139,7 +139,7 @@ The document has =entry= and =members=.
 Each member has =id=, =module= and =needs=.
 =needs= lists the entry ids that member needs.
 A member without =needs= is read as a member with no need.
-=--config stack_entry=ID= comes before =--configfile=, which takes every word after it.
+The target comes before =--config= and =--configfile=, which take the words after them.
 
 ** Running
 

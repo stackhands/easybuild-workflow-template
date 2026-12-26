@@ -101,7 +101,7 @@ pixi run build stack_dependents --quiet --config stack_entry=workflow-hello-1.0-
    The listing follows =needs= only.
    A rebuild that comes from a shared robot path stays outside the listing.
    The command writes no status file.
-   =--config stack_entry=ID= comes before =--configfile=, which takes every word after it.
+   The target comes before =--config= and =--configfile=, which take the words after them.
 
 ** Add, change and drop entries
 

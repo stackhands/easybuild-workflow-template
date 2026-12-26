@@ -119,7 +119,7 @@ The command writes no status file.
 The listing leaves the named entry out.
 The listing follows `needs` only, and a rebuild that comes from a shared robot path stays outside it.
 The command writes no status file.
-`--config stack_entry=ID` comes before `--configfile`, which takes every word after it.
+The target comes before `--config` and `--configfile`, which take the words after them.
 
 `stack_status` prints:
 

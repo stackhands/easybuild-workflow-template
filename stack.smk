@@ -282,7 +282,7 @@ if stack:
 
     rule stack_dependents:
         # zig is not pinned in tools.yaml; it comes from PATH, as formal/check.zig does.
-        # --configfile takes every word after it, so --config stack_entry=ID comes before it.
+        # The target comes before --config and --configfile, which take the words after them.
         run:
             raw = config.get("stack_entry", "")
             if raw is None:
