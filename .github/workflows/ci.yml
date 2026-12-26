@@ -148,8 +148,11 @@ jobs:
           basename "$3" >> "$STUB_LOG"
           printf '%s\n' "$*" >> "$STUB_LOG.args"
           mkdir -p "$EB_LOCAL_PREFIX/bin"
-          cp examples/payload/bin/workflow-hello "$EB_LOCAL_PREFIX/bin/workflow-hello"
-          chmod +x "$EB_LOCAL_PREFIX/bin/workflow-hello"
+          # Builds overlap under stack_fill and every entry installs this one
+          # file, so the copy goes to a name of its own and is renamed.
+          cp examples/payload/bin/workflow-hello "$EB_LOCAL_PREFIX/bin/workflow-hello.$$"
+          chmod +x "$EB_LOCAL_PREFIX/bin/workflow-hello.$$"
+          mv -f "$EB_LOCAL_PREFIX/bin/workflow-hello.$$" "$EB_LOCAL_PREFIX/bin/workflow-hello"
           STUB
           chmod +x "$tmp/bin/eb-local"
           cat > "$tmp/stack.yaml" <<EOF
