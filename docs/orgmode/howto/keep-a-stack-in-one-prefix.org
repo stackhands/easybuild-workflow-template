@@ -5,6 +5,10 @@
 * Keep several versions and variants of a package in one prefix
 
 A group that maintains its own software keeps every version it needs in one owned prefix, builds only what is missing, and checks each module. Stack mode does this from one =stack:= mapping. The single-recipe keys and rules keep working when the mapping is absent.
+Stack mode needs Zig 0.17.1 on =PATH=.
+Pixi supplies Python and Snakemake, and Zig 0.17.1 comes from =PATH=.
+Snakefile runs =zig build stack= when =zig-out/bin/stack= is absent.
+=WORKFLOW_STACK= names another binary.
 
 ** Steps
 
@@ -62,6 +66,8 @@ stack:
 
 5. Show what a run would do, then run it:
 
+   =pixi run build stack= runs the Snakemake rule =stack=, and that rule needs Zig 0.17.1 on =PATH= or a =WORKFLOW_STACK= binary.
+
 #+begin_src bash
 pixi run build stack_plan --configfile config.local.yaml stacks/mystack.yaml
 sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 \
@@ -76,6 +82,14 @@ sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 \
 pixi run build stack_status --quiet --configfile config.local.yaml stacks/mystack.yaml
 #+end_src
 
+7. List installed entries whose smoke check has not run for the current recipe:
+
+#+begin_src bash
+pixi run build stack_unverified --quiet --configfile config.local.yaml stacks/mystack.yaml
+#+end_src
+
+   The command prints those entries and writes no status file.
+
 ** Add, change and drop entries
 
 - Add an entry or a version: run =stack= again. Only the new entries build.
@@ -87,6 +101,32 @@ pixi run build stack_status --quiet --configfile config.local.yaml stacks/mystac
 Installs into one prefix run one at a time (=serial: true=). Two EasyBuild runs that reach the same missing dependency race on its install directory, and EasyBuild's lock fails the second run immediately. Snakemake enforces the serial order with the resource =eb_prefix=. Smoke checks and entries in different prefixes still run in parallel.
 
 Set =serial: false= when the entries share no new dependency. Installs then overlap wherever =needs= permits, and each waits up to =lock_wait= seconds for EasyBuild's lock. With the submit profile, raise =jobs= in =profiles/submit/config.yaml= to let Snakemake submit more than one job at a time.
+
+** Fill one allocation
+
+=stack_fill= builds the missing entries inside one allocation and sizes each build as it starts:
+
+#+begin_src bash
+sbatch --partition=P --cpus-per-task=32 --mem=64G --time=T \
+  --wrap "pixi run build --cores 32 stack_fill --configfile config.local.yaml stacks/mystack.yaml"
+#+end_src
+
+After each build ends, =eb-stack stack fill= reads which entries are ready and how many cores are free.
+It answers with the entries to start and a core count for each.
+Many ready entries get narrow builds, and few get wide ones.
+=needs= is the order; an entry starts after the entries it needs are installed.
+
+| Setting | Value |
+|---------+-------|
+| Cores of the allocation | =--cores= |
+| Memory of the allocation | =SLURM_MEM_PER_NODE=, when Slurm sets it |
+| Cores of one build | =--max-parallel= of that =eb-local= call, from the answer |
+| Lock | =--wait-on-lock-limit= of =lock_wait= seconds, as with =serial: false= |
+
+=eb-stack= sets aside 2048 MiB and 1024 MiB per core for a build, so an allocation with little memory runs one build at a time.
+The same builds by hand are one =eb-local= call per entry with =--max-parallel=, started in the order of =needs=.
+A failed build stops the entries that need it; the others finish, and the rule then fails with the names.
+Run =stack= afterwards for the smoke checks.
 
 ** See also
 

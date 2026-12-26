@@ -262,3 +262,8 @@ nohup.out
 
 # Files a build copies below source_dir for EasyBuild (tools.yaml, files).
 sources/generic/
+
+/.formal-tlc/
+
+/.zig-cache/
+/zig-out/

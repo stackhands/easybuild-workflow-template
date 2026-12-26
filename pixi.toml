@@ -21,6 +21,8 @@ submit = "snakemake --configfile config.local.yaml --profile profiles/submit"
 # The example tarball and the eOn recipes, which this repository keeps.
 maintain = "snakemake --snakefile maintain.smk --cores 1"
 
+formal = "zig build formal"
+
 [feature.docs]
 platforms = ["linux-64"]
 
