@@ -326,3 +326,31 @@ Lean 4 must reject that file, and the output contains "is false".
 `TypeOK` says the phase is `start` or `decoded`, and the stderr value is byte 255 or the strict result 0.
 `StderrKeepsInvalidBytes` says the decoded stderr keeps a byte outside UTF-8.
 `StderrKeepsInvalidBytes` fails on `formal/StackSmkStderr-broken-strict.cfg`.
+
+`formal/StackDependents.lean` covers `listDependents` in `src/stack_dependents.zig`.
+The model has four members.
+Member 1 needs member 0, and member 2 needs member 1.
+`sample_lists_the_entries_that_reach` says the dependents of member 0 are members 1 and 2.
+`sample_every_listed_entry_reaches` says each listed member reaches member 0 through `needs`.
+`sample_every_reaching_entry_is_listed` says each member that reaches member 0 is listed.
+`sample_leaves_out_the_named_entry` says member 0 is left out.
+`every_listed_entry_reaches` says that for any list of members.
+`every_reaching_entry_is_listed` says that for any list of members.
+`named_unlisted` says the named entry is left out of any list.
+`formal/broken/Dependents.lean` lists the named entry and the entries whose needs path ends elsewhere.
+Lean 4 must reject that file, and the output contains "is false".
+`formal/StackDependents.tla` covers `listDependents` and `execute` in `src/stack_dependents.zig`.
+The Temporal Logic of Actions specification uses six members, with a diamond and a member that needs itself.
+`TypeOK` says the phase is `start` or `shown`, listed members are known members, and any written file is `status`.
+`ListedSound` says every listed member reaches the named entry through `needs`.
+`ListedComplete` says every member that reaches the named entry is listed.
+`NamedUnlisted` says the named entry is left out.
+`WritesNothing` says the listing writes no status file.
+`formal/StackDependents.cfg` accepts the listing.
+`ListedSound` fails on `formal/StackDependents-broken-sound.cfg`.
+`ListedComplete` fails on `formal/StackDependents-broken-complete.cfg`.
+`NamedUnlisted` fails on `formal/StackDependents-broken-named.cfg`.
+`WritesNothing` fails on `formal/StackDependents-broken-writes.cfg`.
+`formal/StackDependents-broken-type.cfg` writes the name `other`.
+`TypeOK` fails on that configuration.
+Each broken configuration must report the named invariant as violated.

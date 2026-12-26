@@ -90,10 +90,26 @@ pixi run build stack_unverified --quiet --configfile config.local.yaml stacks/my
 
    The command prints those entries and writes no status file.
 
+8. List the entries that need one id:
+
+#+begin_src bash
+pixi run build stack_dependents --quiet --config stack_entry=workflow-hello-1.0-base --configfile config.local.yaml stacks/mystack.yaml
+#+end_src
+
+   The command prints each entry that needs that id, directly or through other entries.
+   The named entry is left out.
+   The listing follows =needs= only.
+   A rebuild that comes from a shared robot path stays outside the listing.
+   The command writes no status file.
+   The target comes before =--config= and =--configfile=, which take the words after them.
+
 ** Add, change and drop entries
 
 - Add an entry or a version: run =stack= again. Only the new entries build.
-- Edit a recipe: the next =stack= run rebuilds that entry and the entries that =needs= it. =stack_status= shows =yes= in the =CHANGED= column before the run. The older build's files stay in the prefix.
+- Edit a recipe: the next =stack= run rebuilds that entry and the entries that =needs= it.
+  =stack_dependents= lists the entries that need the edited entry and leaves that entry out.
+  =stack_status= shows =yes= in the =CHANGED= column before the run.
+  The older build's files stay in the prefix.
 - Drop an entry from the manifest: =stack_status= reports it as =not in manifest=. Nothing is removed. Remove the software with =eb-local uninstall= when you are sure no job loads it.
 
 ** Concurrency
