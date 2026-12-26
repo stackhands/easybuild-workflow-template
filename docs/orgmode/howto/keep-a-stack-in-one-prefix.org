@@ -114,7 +114,7 @@ pixi run build stack_dependents --quiet --config stack_entry=workflow-hello-1.0-
 
 ** Concurrency
 
-Under =stack_scheduler: rules=, installs into one prefix run one at a time (=serial: true=). Under =fill=, =needs= orders the builds and each waits for the lock of a dependency it shares. Two EasyBuild runs that reach the same missing dependency race on its install directory, and EasyBuild's lock fails the second run immediately. Snakemake enforces the serial order with the resource =eb_prefix=. Smoke checks and entries in different prefixes still run in parallel.
+Under =stack_scheduler: rules=, installs into one prefix run one at a time (=serial: true=). Under =fill=, =needs= orders the builds and each waits for the lock of a dependency it shares. Two EasyBuild runs that reach the same missing dependency race on its install directory, and EasyBuild's lock fails the second run immediately. Snakemake enforces the serial order with the resource =eb_prefix=. Smoke checks run one at a time as well (resource =eb_dev=), because two =eb-local dev= calls of eb-local 3.17.4 or older can fail on the RPATH wrappers they both write.
 
 Set =serial: false= when the entries share no new dependency. Installs then overlap wherever =needs= permits, and each waits up to =lock_wait= seconds for EasyBuild's lock. With the submit profile, raise =jobs= in =profiles/submit/config.yaml= to let Snakemake submit more than one job at a time.
 

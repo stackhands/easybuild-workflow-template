@@ -141,7 +141,12 @@ jobs:
           case ${1:-} in
             --version) echo "eb-local $version (x86_64-linux-musl)"; exit 0 ;;
             dev)
+              # Smoke checks run one at a time: a second dev call while one is
+              # open fails here, as two real ones can on the RPATH wrappers.
+              mkdir "$STUB_LOG.dev" 2>/dev/null || { echo "two eb-local dev calls overlap" >&2; exit 3; }
+              sleep 1
               printf '{"schema_version":1,"kind":"dev","set":[{"name":"PATH","value":"%s/bin:%s"}],"unset":[]}\n' "$EB_LOCAL_PREFIX" "$PATH"
+              rmdir "$STUB_LOG.dev"
               exit 0 ;;
           esac
           [[ $1 == --cpu-target && $2 == x86_64/amd/zen2 ]] || { echo "expected --cpu-target x86_64/amd/zen2, got $*" >&2; exit 2; }
