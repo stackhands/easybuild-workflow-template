@@ -1,0 +1,12 @@
+# easybuild-workflow-template
+
+> Run an EasyBuild workflow under EESSI with Snakemake. Each combination of sources, recipe and CPU target gets its own install prefix.
+
+## Documentation
+
+- [Overview](https://stackhands.github.io/easybuild-workflow-template/)
+- [Tutorials](https://stackhands.github.io/easybuild-workflow-template/tutorials/index.html)
+- [How-to guides](https://stackhands.github.io/easybuild-workflow-template/howto/index.html)
+- [Reference](https://stackhands.github.io/easybuild-workflow-template/reference/index.html)
+- [Design](https://stackhands.github.io/easybuild-workflow-template/explanation/index.html)
+- [Source](https://github.com/stackhands/easybuild-workflow-template)
