@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.5.1](https://github.com/stackhands/easybuild-workflow-template/compare/316856749ba69d1b15be8a1fc88fba967e7f6a0f..v0.5.1) - 2026-12-26
+#### Bug Fixes
+- (**stack**) run the smoke checks one at a time - ([fe577fd](https://github.com/stackhands/easybuild-workflow-template/commit/fe577fd4e7a67cc918ea937b05da1230b44ec715)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v0.5.0](https://github.com/stackhands/easybuild-workflow-template/compare/567403f6f70dc60b420b8735c2ae17131836fec5..v0.5.0) - 2026-12-26
 #### Features
 - ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**stack**) rule stack builds through eb-stack stack fill by default - ([db0b6d8](https://github.com/stackhands/easybuild-workflow-template/commit/db0b6d8dafd69d367d7be0ba8ecb2b6832f6f36a)) - [@HaoZeke](https://github.com/HaoZeke)
