@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.5.0](https://github.com/stackhands/easybuild-workflow-template/compare/567403f6f70dc60b420b8735c2ae17131836fec5..v0.5.0) - 2026-12-26
+#### Features
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**stack**) rule stack builds through eb-stack stack fill by default - ([db0b6d8](https://github.com/stackhands/easybuild-workflow-template/commit/db0b6d8dafd69d367d7be0ba8ecb2b6832f6f36a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**stack**) list the entries that need a named entry - ([567403f](https://github.com/stackhands/easybuild-workflow-template/commit/567403f6f70dc60b420b8735c2ae17131836fec5)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**stack**) put the target before --config and --configfile - ([36c43b8](https://github.com/stackhands/easybuild-workflow-template/commit/36c43b8caf389ebe76afebbae0eb7d1c77288007)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v0.4.0](https://github.com/stackhands/easybuild-workflow-template/compare/68a947d0503e301ef3daf4c213a143ee368d6e79..v0.4.0) - 2026-12-26
 #### Features
 - (**stack**) stack_fill builds the missing entries in one allocation - ([6d9f8e1](https://github.com/stackhands/easybuild-workflow-template/commit/6d9f8e18b2610e0ac6e2d60a8285ed988f26a2df)) - [@HaoZeke](https://github.com/HaoZeke)
