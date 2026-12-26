@@ -10,6 +10,10 @@ if stack:
     # here and `serial: false` turns it off.
     if stack.serial:
         workflow.global_resources.setdefault("eb_prefix", 1)
+    # Smoke checks run one at a time. Each starts with `eb-local dev`, and
+    # eb-local up to 3.17.4 fails when two of them write the RPATH wrappers
+    # of one build environment at the same moment.
+    workflow.global_resources.setdefault("eb_dev", 1)
 
     # How rule stack gets its installs. "fill" builds the entries that are
     # not installed in this process, with `eb-stack stack fill` naming what
@@ -112,6 +116,7 @@ if stack:
         log:
             str(stack_work / "{eid}.{ehash}.smoke.log")
         resources:
+            eb_dev=1,
             **job_resources
         params:
             prefix=str(stack.prefix),
