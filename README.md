@@ -107,6 +107,7 @@ pixi run build stack_plan --configfile $files   # what would build, in order
 sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=04:00:00 \
     --wrap "pixi run build stack --configfile $files"   # build what is missing, check each module
 pixi run build stack_status --quiet --configfile $files
+pixi run build --cores 32 stack_fill --configfile $files  # missing entries in one allocation, sized by eb-stack
 pixi run build stack_unverified --quiet --configfile $files
 pixi run build stack_dependents --quiet --config stack_entry=workflow-hello-1.0 --configfile $files
 ```
