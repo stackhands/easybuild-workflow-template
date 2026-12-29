@@ -72,7 +72,7 @@ theorem three_leading_slashes_collapse :
   decide
 
 def robotKeeps (suffix : String) : Bool :=
-  suffix == ".eb" || suffix == ".patch"
+  suffix.toList == ['.', 'e', 'b'] || suffix.toList == ['.', 'p', 'a', 't', 'c', 'h']
 
 theorem a_dot_eb_name_is_left_out :
     robotKeeps "" = false := by

@@ -1,0 +1,24 @@
+{
+  "challenge_module": "ComparatorChallenges.StackExpand",
+  "solution_module": "StackExpand",
+  "theorem_names": [
+    "a_home_that_starts_with_tilde_is_refused",
+    "a_tilde_after_the_root_is_kept",
+    "an_embedded_null_is_refused_by_expand_user",
+    "an_empty_home_is_the_root",
+    "an_unknown_user_is_refused",
+    "a_plain_home_keeps_the_rest",
+    "repr_uses_double_quotes_around_a_single_quote",
+    "repr_escapes_a_single_quote_beside_a_double_quote",
+    "repr_escapes_a_backslash",
+    "repr_writes_delete_as_hex",
+    "repr_writes_a_newline_escape"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}

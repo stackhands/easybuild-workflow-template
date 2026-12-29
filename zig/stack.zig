@@ -2,7 +2,7 @@
 //! stack load REQUEST writes the JSON report that Snakefile and stack.smk read.
 
 const std = @import("std");
-const pyre = @import("pyre.zig");
+pub const pyre = @import("pyre.zig");
 const py_printable = @import("py_printable.zig");
 const linux = std.os.linux;
 
@@ -18,7 +18,7 @@ const matrix_keys = [_][]const u8{ "eb_options", "name", "needs", "robot_paths",
 const variant_keys = [_][]const u8{ "eb_options", "needs", "smoke", "sources", "versionsuffix" };
 const smoke_keys = [_][]const u8{ "command", "expect", "expect_regex" };
 
-const Ctx = struct {
+pub const Ctx = struct {
     a: Allocator,
     io: Io,
     env: *std.process.Environ.Map,
@@ -49,7 +49,7 @@ fn writeAll(fd: i32, bytes: []const u8) bool {
     return true;
 }
 
-fn objGet(v: Value, key: []const u8) ?Value {
+pub fn objGet(v: Value, key: []const u8) ?Value {
     if (v != .object) return null;
     return v.object.get(key);
 }
@@ -173,7 +173,7 @@ fn isDir(c: *Ctx, path: []const u8) Error!bool {
 }
 
 /// Python Path.expanduser. An unknown ~user, or a home that starts with ~, is "Could not determine home directory."
-fn expandUser(c: *Ctx, path: []const u8) Error![]const u8 {
+pub fn expandUser(c: *Ctx, path: []const u8) Error![]const u8 {
     try rejectNull(c, path);
     const norm = try posix(c.a, path);
     if (std.fs.path.isAbsolute(norm)) return norm;
@@ -323,7 +323,7 @@ fn isSymlink(_: *Ctx, path: []const u8) bool {
 
 const Pair = struct { dir: []const u8, name: []const u8 };
 
-fn splitPath(path: []const u8) Pair {
+pub fn splitPath(path: []const u8) Pair {
     const slash = std.mem.lastIndexOfScalar(u8, path, '/') orelse return .{ .dir = "", .name = path };
     var head = path[0 .. slash + 1];
     for (head) |ch| {
@@ -335,7 +335,7 @@ fn splitPath(path: []const u8) Pair {
     return .{ .dir = head, .name = path[slash + 1 ..] };
 }
 
-fn pyJoin(a: Allocator, dir: []const u8, name: []const u8) Allocator.Error![]const u8 {
+pub fn pyJoin(a: Allocator, dir: []const u8, name: []const u8) Allocator.Error![]const u8 {
     if (name.len > 0 and name[0] == '/') return name;
     if (dir.len == 0 or dir[dir.len - 1] == '/') return std.mem.concat(a, u8, &.{ dir, name });
     return std.fmt.allocPrint(a, "{s}/{s}", .{ dir, name });
@@ -347,7 +347,7 @@ fn absNorm(c: *Ctx, path: []const u8) Error![]const u8 {
     return normPath(c.a, try pyJoin(c.a, cwd, path));
 }
 
-fn normPath(a: Allocator, path: []const u8) Allocator.Error![]const u8 {
+pub fn normPath(a: Allocator, path: []const u8) Allocator.Error![]const u8 {
     if (path.len == 0) return ".";
     var initial: []const u8 = "";
     var rest: []const u8 = path;
@@ -386,7 +386,7 @@ fn joinPath(a: Allocator, dir: []const u8, name: []const u8) Allocator.Error![]c
 }
 
 /// Python `sorted(Path)` compares `str(path).split("/")`.
-fn lessPath(_: void, x: []const u8, y: []const u8) bool {
+pub fn lessPath(_: void, x: []const u8, y: []const u8) bool {
     var xs = std.mem.splitScalar(u8, x, '/');
     var ys = std.mem.splitScalar(u8, y, '/');
     while (true) {
@@ -399,7 +399,7 @@ fn lessPath(_: void, x: []const u8, y: []const u8) bool {
     }
 }
 
-fn lessPy(_: void, x: []const u8, y: []const u8) bool {
+pub fn lessPy(_: void, x: []const u8, y: []const u8) bool {
     var i: usize = 0;
     var j: usize = 0;
     while (i < x.len and j < y.len) {
@@ -495,7 +495,7 @@ fn hexDigest(a: Allocator, bytes: []const u8) Allocator.Error![]const u8 {
 }
 
 /// Python json.dumps(value, sort_keys=True) with its default separators.
-fn pyJson(a: Allocator, out: *std.ArrayList(u8), v: Value) Allocator.Error!void {
+pub fn pyJson(a: Allocator, out: *std.ArrayList(u8), v: Value) Allocator.Error!void {
     switch (v) {
         .null => try out.appendSlice(a, "null"),
         .bool => |b| try out.appendSlice(a, if (b) "true" else "false"),
@@ -526,7 +526,7 @@ fn pyJson(a: Allocator, out: *std.ArrayList(u8), v: Value) Allocator.Error!void 
     }
 }
 
-fn pyString(a: Allocator, out: *std.ArrayList(u8), s: []const u8) Allocator.Error!void {
+pub fn pyString(a: Allocator, out: *std.ArrayList(u8), s: []const u8) Allocator.Error!void {
     try out.append(a, '"');
     var i: usize = 0;
     while (i < s.len) {
@@ -596,7 +596,7 @@ fn utf8Len(s: []const u8) ?usize {
     return n;
 }
 
-fn strValue(s: []const u8) Value {
+pub fn strValue(s: []const u8) Value {
     return .{ .string = s };
 }
 
@@ -606,11 +606,11 @@ fn strsValue(a: Allocator, items: []const []const u8) Allocator.Error!Value {
     return .{ .array = arr };
 }
 
-fn newObject() Value {
+pub fn newObject() Value {
     return .{ .object = .{} };
 }
 
-fn put(a: Allocator, obj: *Value, key: []const u8, v: Value) Allocator.Error!void {
+pub fn put(a: Allocator, obj: *Value, key: []const u8, v: Value) Allocator.Error!void {
     try obj.object.put(a, key, v);
 }
 
@@ -635,7 +635,7 @@ fn smokeValue(a: Allocator, smoke: Smoke) Allocator.Error!Value {
     return o;
 }
 
-fn checkSmoke(c: *Ctx, smoke: ?Value, where: []const u8) Error!?Smoke {
+pub fn checkSmoke(c: *Ctx, smoke: ?Value, where: []const u8) Error!?Smoke {
     const s = smoke orelse return null;
     if (s == .null) return null;
     if (s == .bool and !s.bool) return null;
@@ -696,7 +696,7 @@ fn concat(a: Allocator, x: []const []const u8, y: []const []const u8) Allocator.
     return out.items;
 }
 
-fn expandMatrix(c: *Ctx, matrix: ?Value) Error![]Value {
+pub fn expandMatrix(c: *Ctx, matrix: ?Value) Error![]Value {
     const m = matrix orelse return &.{};
     if (m == .null) return &.{};
     if (m == .array and m.array.items.len == 0) return &.{};
@@ -777,7 +777,7 @@ fn contains(list: []const []const u8, s: []const u8) bool {
 }
 
 /// Python repr. Printable characters are Unicode 15.0.0 str.isprintable.
-fn pyRepr(a: Allocator, s: []const u8) Allocator.Error![]const u8 {
+pub fn pyRepr(a: Allocator, s: []const u8) Allocator.Error![]const u8 {
     var squote = false;
     var dquote = false;
     var i: usize = 0;
@@ -867,7 +867,7 @@ fn unitAt(s: []const u8, i: usize) Unit {
 }
 
 /// fnmatch.fnmatchcase: * any run, ? one character, [seq] a class.
-fn fnmatch(pattern: []const u8, text: []const u8) bool {
+pub fn fnmatch(pattern: []const u8, text: []const u8) bool {
     var p: usize = 0;
     var t: usize = 0;
     var star_p: ?usize = null;
@@ -947,7 +947,7 @@ fn classMatch(pattern: []const u8, start: usize, ch: u21) ?ClassHit {
     return null;
 }
 
-fn validId(id: []const u8) bool {
+pub fn validId(id: []const u8) bool {
     if (id.len == 0 or !std.ascii.isAlphanumeric(id[0])) return false;
     for (id[1..]) |ch| {
         if (!(std.ascii.isAlphanumeric(ch) or ch == '_' or ch == '.' or ch == '+' or ch == '-')) return false;
@@ -955,7 +955,7 @@ fn validId(id: []const u8) bool {
     return true;
 }
 
-const Entry = struct {
+pub const Entry = struct {
     id: []const u8,
     recipe: []const u8,
     recipe_file: ?[]const u8,
@@ -996,7 +996,7 @@ fn lockFromFloat(c: *Ctx, f: f64) Error!i64 {
     return @intFromFloat(f);
 }
 
-fn lockWait(c: *Ctx, v: ?Value) Error!i64 {
+pub fn lockWait(c: *Ctx, v: ?Value) Error!i64 {
     const x = v orelse return 7200;
     switch (x) {
         .integer => |i| return i,
@@ -1045,7 +1045,7 @@ fn visit(v: *Visit, index: usize, trail: []const []const u8) Error!void {
     try v.done.append(v.c.a, entry);
 }
 
-fn order(c: *Ctx, entries: []Entry) Error![]Entry {
+pub fn order(c: *Ctx, entries: []Entry) Error![]Entry {
     const state = try c.a.alloc(u8, entries.len);
     @memset(state, 0);
     var done: std.ArrayList(Entry) = .empty;
@@ -1054,7 +1054,7 @@ fn order(c: *Ctx, entries: []Entry) Error![]Entry {
     return done.items;
 }
 
-fn load(c: *Ctx, req: Value) Error!Stack {
+pub fn load(c: *Ctx, req: Value) Error!Stack {
     const cfg = objGet(req, "stack") orelse .null;
     if (cfg != .object or !onlyKeys(cfg, &stack_keys)) return c.fail("config", "must be a mapping with only {s}.", .{try keyList(c.a, &stack_keys)});
     if (!truthy(objGet(cfg, "prefix"))) return c.fail("config", "prefix is required (one owned prefix for the whole stack).", .{});
@@ -1254,7 +1254,7 @@ fn load(c: *Ctx, req: Value) Error!Stack {
     return .{ .prefix = prefix, .entries = entries, .skipped = skipped.items, .serial = serial, .lock_wait = lock_wait };
 }
 
-fn posix(a: Allocator, path: []const u8) Allocator.Error![]const u8 {
+pub fn posix(a: Allocator, path: []const u8) Allocator.Error![]const u8 {
     var out: std.ArrayList(u8) = .empty;
     const absolute = std.fs.path.isAbsolute(path);
     const double = path.len >= 2 and path[0] == '/' and path[1] == '/' and (path.len == 2 or path[2] != '/');
@@ -1274,14 +1274,14 @@ fn posix(a: Allocator, path: []const u8) Allocator.Error![]const u8 {
     return out.items;
 }
 
-fn robotSuffix(path: []const u8) []const u8 {
+pub fn robotSuffix(path: []const u8) []const u8 {
     const name = std.fs.path.basename(path);
     const dot = std.mem.lastIndexOfScalar(u8, name, '.') orelse return "";
     if (dot == 0 or dot == name.len - 1) return "";
     return name[dot..];
 }
 
-fn inside(path: []const u8, dir: []const u8) bool {
+pub fn inside(path: []const u8, dir: []const u8) bool {
     if (std.mem.eql(u8, path, dir)) return true;
     if (std.mem.eql(u8, dir, "/")) return std.fs.path.isAbsolute(path);
     return std.mem.startsWith(u8, path, dir) and path.len > dir.len and path[dir.len] == '/';
@@ -1439,7 +1439,7 @@ fn plan(c: *Ctx, st: Stack) Error![]const u8 {
     return out.items;
 }
 
-fn report(c: *Ctx, st: Stack) Error!Value {
+pub fn report(c: *Ctx, st: Stack) Error!Value {
     var o = newObject();
     try put(c.a, &o, "prefix", strValue(st.prefix));
     try put(c.a, &o, "serial", .{ .bool = st.serial });
@@ -1522,7 +1522,7 @@ fn markByte(a: Allocator, out: *std.ArrayList(u8), b: u8) Allocator.Error!void {
     try out.print(a, "{x:0>2}", .{b});
 }
 
-fn markSurrogates(a: Allocator, text: []const u8) Allocator.Error![]const u8 {
+pub fn markSurrogates(a: Allocator, text: []const u8) Allocator.Error![]const u8 {
     var out: std.ArrayList(u8) = .empty;
     var i: usize = 0;
     var in_string = false;
@@ -1596,7 +1596,7 @@ fn markSurrogates(a: Allocator, text: []const u8) Allocator.Error![]const u8 {
     return out.items;
 }
 
-fn unmarkBytes(a: Allocator, s: []const u8) Allocator.Error![]const u8 {
+pub fn unmarkBytes(a: Allocator, s: []const u8) Allocator.Error![]const u8 {
     if (std.mem.indexOf(u8, s, marker_utf8) == null) return s;
     var out: std.ArrayList(u8) = .empty;
     var i: usize = 0;
@@ -1624,7 +1624,7 @@ fn unmarkBytes(a: Allocator, s: []const u8) Allocator.Error![]const u8 {
     return out.items;
 }
 
-fn unmarkValue(a: Allocator, v: *Value) Allocator.Error!void {
+pub fn unmarkValue(a: Allocator, v: *Value) Allocator.Error!void {
     switch (v.*) {
         .string => |s| v.* = .{ .string = try unmarkBytes(a, s) },
         .array => |arr| {

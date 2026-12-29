@@ -1,0 +1,16 @@
+{
+  "challenge_module": "ComparatorChallenges.PyreNames",
+  "solution_module": "PyreNames",
+  "theorem_names": [
+    "names_blob_keeps_both_parts_in_order",
+    "first_names_part_is_under_the_audit_limit",
+    "second_names_part_is_under_the_audit_limit"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}

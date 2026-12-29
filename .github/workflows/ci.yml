@@ -124,6 +124,8 @@ jobs:
           use-cache: true
       - name: Build the stack manifest tool
         run: zig build stack
+      - name: Zig fuzz tests
+        run: zig build fuzz --summary all
       - name: Stack mode end-to-end with stub eb-local
         run: |
           set -euo pipefail

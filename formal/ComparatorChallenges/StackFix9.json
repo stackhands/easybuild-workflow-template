@@ -1,0 +1,18 @@
+{
+  "challenge_module": "ComparatorChallenges.StackFix9",
+  "solution_module": "StackFix9",
+  "theorem_names": [
+    "a_json_integer_outside_i64_is_the_lock_wait_error",
+    "a_float_outside_i64_is_the_lock_wait_error",
+    "a_nonfinite_lock_wait_is_the_lock_wait_error",
+    "a_fraction_inside_i64_truncates_toward_zero",
+    "a_json_integer_inside_i64_is_kept"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}

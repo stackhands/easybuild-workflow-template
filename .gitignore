@@ -267,3 +267,4 @@ sources/generic/
 
 /.zig-cache/
 /zig-out/
+/formal/.lake/

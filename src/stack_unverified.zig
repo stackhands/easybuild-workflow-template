@@ -182,7 +182,7 @@ fn hasSentinel(items: []const Sentinel, id: []const u8, hash: []const u8) bool {
 // `present` in `zig/stack.zig` splits a sentinel name the same way.
 // `present` keeps a newline inside the id, and this listing does not.
 // Any newline in the name is refused here, so such a file is not a sentinel for this listing.
-fn parseSentinel(name: []const u8) ?Sentinel {
+pub fn parseSentinel(name: []const u8) ?Sentinel {
     if (std.mem.indexOfScalar(u8, name, '\n') != null) return null;
     if (name.len < 18 or name[name.len - 17] != '.') return null;
     const hash = name[name.len - 16 ..];
@@ -211,7 +211,7 @@ const Paths = struct {
     verified: []const u8,
 };
 
-fn parseArgs(args: []const []const u8) !Paths {
+pub fn parseArgs(args: []const []const u8) !Paths {
     var installed: ?[]const u8 = null;
     var verified: ?[]const u8 = null;
     var index: usize = 1;
@@ -235,7 +235,7 @@ fn parseArgs(args: []const []const u8) !Paths {
     };
 }
 
-fn parseDocument(gpa: std.mem.Allocator, bytes: []const u8) ![]Member {
+pub fn parseDocument(gpa: std.mem.Allocator, bytes: []const u8) ![]Member {
     const parsed = std.json.parseFromSlice(Document, gpa, bytes, .{}) catch return error.InvalidDocument;
     defer parsed.deinit();
     var out: std.ArrayList(Member) = .empty;
@@ -326,7 +326,7 @@ fn freeMember(gpa: std.mem.Allocator, member: Member) void {
     if (member.smoke) |smoke| gpa.free(smoke);
 }
 
-fn freeMembers(gpa: std.mem.Allocator, members: []Member) void {
+pub fn freeMembers(gpa: std.mem.Allocator, members: []Member) void {
     for (members) |member| freeMember(gpa, member);
     gpa.free(members);
 }

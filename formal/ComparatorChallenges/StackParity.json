@@ -1,0 +1,26 @@
+{
+  "challenge_module": "ComparatorChallenges.StackParity",
+  "solution_module": "StackParity",
+  "theorem_names": [
+    "a_large_input_is_hashed",
+    "an_absent_input_is_missing",
+    "an_unreadable_input_is_a_read_failure",
+    "a_short_read_is_a_read_failure",
+    "del_is_escaped",
+    "an_invalid_byte_is_a_surrogate_escape",
+    "a_leading_double_slash_stays",
+    "three_leading_slashes_collapse",
+    "a_dot_eb_name_is_left_out",
+    "an_eb_suffix_is_kept",
+    "expect_regex_follows_python",
+    "a_refused_pattern_stays_refused",
+    "a_question_mark_takes_one_code_point"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}
