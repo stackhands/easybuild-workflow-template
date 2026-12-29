@@ -1,0 +1,20 @@
+{
+  "challenge_module": "ComparatorChallenges.StackDependents",
+  "solution_module": "StackDependents",
+  "theorem_names": [
+    "sample_lists_the_entries_that_reach",
+    "sample_every_listed_entry_reaches",
+    "sample_every_reaching_entry_is_listed",
+    "sample_leaves_out_the_named_entry",
+    "every_listed_entry_reaches",
+    "every_reaching_entry_is_listed",
+    "named_unlisted"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}

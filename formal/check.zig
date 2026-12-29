@@ -1,5 +1,6 @@
 //! Run the Lean 4 proofs and the Temporal Logic of Actions checks.
 //! The checker accepts only Lean 4.34.1.
+//! A good Lean file imports its model from `ComparatorChallenges/` and runs with `lake lean`.
 //! A broken Lean file passes only when Lean fails and the output contains "is false".
 //! A broken Temporal Logic of Actions config passes only when the named invariant is violated.
 
@@ -126,6 +127,16 @@ const lean_files = [_]LeanFile{
     .{ .file = "StackSmkStderr-broken-strict.lean", .broken = true },
     .{ .file = "StackDependents.lean", .broken = false },
     .{ .file = "broken/Dependents.lean", .broken = true },
+    .{ .file = "FuzzInputs.lean", .broken = false },
+    .{ .file = "FuzzInputs-broken-safe.lean", .broken = true },
+    .{ .file = "FuzzInputs-broken-bound.lean", .broken = true },
+    .{ .file = "FuzzInputs-broken-range.lean", .broken = true },
+    .{ .file = "FuzzInputs-broken-replay.lean", .broken = true },
+    .{ .file = "FuzzInputs-broken-crash.lean", .broken = true },
+    .{ .file = "FuzzInputs-broken-clean.lean", .broken = true },
+    .{ .file = "FuzzInputs-broken-statement.lean", .broken = true },
+    .{ .file = "FuzzInputs-broken-sorry.lean", .broken = true },
+    .{ .file = "FuzzInputs-broken-accept.lean", .broken = true },
 };
 
 const tlc_cases = [_]TlcCase{
@@ -250,6 +261,17 @@ const dependents_tlc = [_]TlcCase{
     .{ .config = "StackDependents-broken-named.cfg", .invariant = "NamedUnlisted", .metadir = "StackDependents-broken-named" },
     .{ .config = "StackDependents-broken-writes.cfg", .invariant = "WritesNothing", .metadir = "StackDependents-broken-writes" },
     .{ .config = "StackDependents-broken-type.cfg", .invariant = "TypeOK", .metadir = "StackDependents-broken-type" },
+};
+
+const fuzz_tlc = [_]TlcCase{
+    .{ .config = "FuzzInputs.cfg", .invariant = "", .metadir = "FuzzInputs" },
+    .{ .config = "FuzzInputs-broken-safe.cfg", .invariant = "FuzzUsesSafe", .metadir = "FuzzInputs-broken-safe" },
+    .{ .config = "FuzzInputs-broken-bound.cfg", .invariant = "FuzzBounded", .metadir = "FuzzInputs-broken-bound" },
+    .{ .config = "FuzzInputs-broken-corpus.cfg", .invariant = "CorpusReplayed", .metadir = "FuzzInputs-broken-corpus" },
+    .{ .config = "FuzzInputs-broken-gate.cfg", .invariant = "GateRefusesCrash", .metadir = "FuzzInputs-broken-gate" },
+    .{ .config = "FuzzInputs-broken-statement.cfg", .invariant = "ComparatorNeedsStatement", .metadir = "FuzzInputs-broken-statement" },
+    .{ .config = "FuzzInputs-broken-sorry.cfg", .invariant = "ComparatorRefusesSorry", .metadir = "FuzzInputs-broken-sorry" },
+    .{ .config = "FuzzInputs-broken-type.cfg", .invariant = "TypeOK", .metadir = "FuzzInputs-broken-type" },
 };
 
 const workflow_steps_tla = @embedFile("WorkflowSteps.tla");
@@ -462,7 +484,10 @@ pub fn main(init: std.process.Init) u8 {
         return 1;
     }
     for (lean_files) |item| {
-        const ran = runAt(a, io, env, &.{ "lean", item.file }, formal);
+        const ran = if (item.broken)
+            runAt(a, io, env, &.{ "lean", item.file }, formal)
+        else
+            runAt(a, io, env, &.{ "lake", "lean", item.file }, formal);
         emit(io, Io.File.stdout(), ran.out);
         if (!item.broken) {
             if (!ran.ok) return 1;
@@ -492,6 +517,7 @@ pub fn main(init: std.process.Init) u8 {
     if (!checkTlc(a, io, env, root, jar, "formal/StackUnverified.tla", &unverified_tlc)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/StackSmkStderr.tla", &smk_stderr_tlc)) return 1;
     if (!checkTlc(a, io, env, root, jar, "formal/StackDependents.tla", &dependents_tlc)) return 1;
+    if (!checkTlc(a, io, env, root, jar, "formal/FuzzInputs.tla", &fuzz_tlc)) return 1;
     return 0;
 }
 
@@ -593,7 +619,7 @@ test "StackUnverified keeps every Temporal Logic of Actions property" {
 
 test "every configured invariant is found by the freed needle" {
     const a = std.testing.allocator;
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc, &dependents_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc, &dependents_tlc, &fuzz_tlc }) |cases| {
         for (cases) |case| {
             if (case.invariant.len == 0) continue;
             const later = try std.fmt.allocPrint(a, "Error: Invariant {s} is violated.\n", .{case.invariant});
@@ -607,13 +633,13 @@ test "every configured invariant is found by the freed needle" {
 }
 
 test "broken cases are the files whose names say broken" {
-    try std.testing.expectEqual(@as(usize, 112), lean_files.len);
-    try std.testing.expectEqual(@as(usize, 85), tlc_cases.len + formal_tlc.len + stack_tlc.len + parity_tlc.len + fix2_tlc.len + fix3_tlc.len + pyre_names_tlc.len + stackexpand_tlc.len + stackfix7_tlc.len + stackfix9_tlc.len + unverified_tlc.len + smk_stderr_tlc.len + dependents_tlc.len);
+    try std.testing.expectEqual(@as(usize, 122), lean_files.len);
+    try std.testing.expectEqual(@as(usize, 93), tlc_cases.len + formal_tlc.len + stack_tlc.len + parity_tlc.len + fix2_tlc.len + fix3_tlc.len + pyre_names_tlc.len + stackexpand_tlc.len + stackfix7_tlc.len + stackfix9_tlc.len + unverified_tlc.len + smk_stderr_tlc.len + dependents_tlc.len + fuzz_tlc.len);
     for (lean_files) |item| {
         const named = std.mem.indexOf(u8, item.file, "broken") != null;
         try std.testing.expectEqual(named, item.broken);
     }
-    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc, &dependents_tlc }) |cases| {
+    for ([_][]const TlcCase{ &tlc_cases, &formal_tlc, &stack_tlc, &parity_tlc, &fix2_tlc, &fix3_tlc, &pyre_names_tlc, &stackexpand_tlc, &stackfix7_tlc, &stackfix9_tlc, &unverified_tlc, &smk_stderr_tlc, &dependents_tlc, &fuzz_tlc }) |cases| {
         for (cases) |case| {
             const named = std.mem.indexOf(u8, case.config, "broken") != null;
             try std.testing.expectEqual(named, case.invariant.len != 0);
@@ -1402,4 +1428,93 @@ test "StackDependents broken file keeps every theorem" {
     try std.testing.expect(std.mem.startsWith(u8, stack_dependents_lean, "-- Models listDependents in src/stack_dependents.zig.\n"));
     try std.testing.expect(std.mem.startsWith(u8, stack_dependents_broken_lean, "structure Member where\n"));
     try has(stack_dependents_tla, "\\* Models listDependents and execute in src/stack_dependents.zig.\n");
+}
+
+const fuzz_inputs_tla = @embedFile("FuzzInputs.tla");
+const fuzz_inputs_cfg = @embedFile("FuzzInputs.cfg");
+const fuzz_inputs_lean = @embedFile("FuzzInputs.lean");
+
+const fuzz_broken_lean = [_][]const u8{
+    @embedFile("FuzzInputs-broken-safe.lean"),
+    @embedFile("FuzzInputs-broken-bound.lean"),
+    @embedFile("FuzzInputs-broken-range.lean"),
+    @embedFile("FuzzInputs-broken-replay.lean"),
+    @embedFile("FuzzInputs-broken-crash.lean"),
+    @embedFile("FuzzInputs-broken-clean.lean"),
+    @embedFile("FuzzInputs-broken-statement.lean"),
+    @embedFile("FuzzInputs-broken-sorry.lean"),
+    @embedFile("FuzzInputs-broken-accept.lean"),
+};
+
+const fuzz_properties = [_][]const u8{
+    "FuzzUsesSafe == mode = \"safe\"",
+    "FuzzBounded == (limit > 0 /\\ limit =< 1000000)",
+    "CorpusReplayed == (phase # \"start\") => (replayed = <<1, 2, 0>>)",
+    "GateRefusesCrash == (phase # \"start\") => (gate = ~crash)",
+    "ComparatorNeedsStatement == accepted => same",
+    "ComparatorRefusesSorry == accepted => ~sorry",
+    "   /\\ accepted \\in BOOLEAN)",
+};
+
+const fuzz_gates = [_][]const u8{
+    "CONSTANT Mode = \"safe\"\n",
+    "CONSTANT Limit = 1000\n",
+    "CONSTANT ReplayEmpty = TRUE\n",
+    "CONSTANT IgnoreCrash = FALSE\n",
+    "CONSTANT IgnoreStatement = FALSE\n",
+    "CONSTANT AllowSorry = FALSE\n",
+    "CONSTANT TypeBroken = FALSE\n",
+};
+
+const fuzz_broken = [_]struct { cfg: []const u8, gate: []const u8, invariant: []const u8 }{
+    .{ .cfg = @embedFile("FuzzInputs-broken-safe.cfg"), .gate = "CONSTANT Mode = \"debug\"\n", .invariant = "FuzzUsesSafe" },
+    .{ .cfg = @embedFile("FuzzInputs-broken-bound.cfg"), .gate = "CONSTANT Limit = 0\n", .invariant = "FuzzBounded" },
+    .{ .cfg = @embedFile("FuzzInputs-broken-corpus.cfg"), .gate = "CONSTANT ReplayEmpty = FALSE\n", .invariant = "CorpusReplayed" },
+    .{ .cfg = @embedFile("FuzzInputs-broken-gate.cfg"), .gate = "CONSTANT IgnoreCrash = TRUE\n", .invariant = "GateRefusesCrash" },
+    .{ .cfg = @embedFile("FuzzInputs-broken-statement.cfg"), .gate = "CONSTANT IgnoreStatement = TRUE\n", .invariant = "ComparatorNeedsStatement" },
+    .{ .cfg = @embedFile("FuzzInputs-broken-sorry.cfg"), .gate = "CONSTANT AllowSorry = TRUE\n", .invariant = "ComparatorRefusesSorry" },
+    .{ .cfg = @embedFile("FuzzInputs-broken-type.cfg"), .gate = "CONSTANT TypeBroken = TRUE\n", .invariant = "TypeOK" },
+};
+
+test "FuzzInputs keeps every Temporal Logic of Actions property" {
+    try std.testing.expectEqual(@as(usize, fuzz_properties.len + 1), fuzz_tlc.len);
+    try std.testing.expectEqualStrings("", fuzz_tlc[0].invariant);
+    try std.testing.expectEqualStrings("FuzzInputs.cfg", fuzz_tlc[0].config);
+    try has(fuzz_inputs_cfg, "INVARIANT TypeOK\n");
+    for (fuzz_gates) |gate| try has(fuzz_inputs_cfg, gate);
+    for (fuzz_properties, fuzz_tlc[1..], fuzz_broken) |property, case, broken| {
+        try has(fuzz_inputs_tla, property);
+        try std.testing.expectEqualStrings(broken.invariant, case.invariant);
+        var buf: [80]u8 = undefined;
+        const listed = std.fmt.bufPrint(&buf, "INVARIANT {s}\n", .{broken.invariant}) catch unreachable;
+        try has(fuzz_inputs_cfg, listed);
+        try has(broken.cfg, listed);
+        try has(broken.cfg, "INVARIANT TypeOK\n");
+        try has(broken.cfg, broken.gate);
+    }
+}
+
+test "FuzzInputs broken files keep every theorem" {
+    try std.testing.expect(std.mem.startsWith(u8, fuzz_inputs_lean, "-- Models the fuzz step in build.zig, zig/fuzz_gate.zig and formal/comparator_check.zig.\n"));
+    try has(fuzz_inputs_tla, "\\* Models the fuzz step in build.zig, zig/fuzz_gate.zig and formal/comparator_check.zig.\n");
+    for (fuzz_broken_lean) |broken| {
+        try theoremsStay(fuzz_inputs_lean, broken);
+        try std.testing.expect(std.mem.startsWith(u8, broken, "inductive Mode where\n"));
+    }
+}
+
+const challenged = [_][]const u8{ "StackSelect", "StackNative", "StackParity", "StackExpand", "StackFix9", "StackUnverified", "StackDependents", "FuzzInputs", "FormalCheck", "PyreNames", "StackFix2", "StackFix3", "StackFix7", "StackSmkStderr" };
+
+test "each good Lean file and its challenge import the same model" {
+    var good: usize = 0;
+    for (lean_files) |item| {
+        if (!item.broken) good += 1;
+    }
+    try std.testing.expectEqual(challenged.len, good);
+    inline for (challenged) |name| {
+        const line = "import ComparatorChallenges." ++ name ++ "Model\n";
+        try has(@embedFile(name ++ ".lean"), line);
+        try std.testing.expect(std.mem.startsWith(u8, @embedFile("ComparatorChallenges/" ++ name ++ ".lean"), line));
+        try std.testing.expect(@embedFile("ComparatorChallenges/" ++ name ++ "Model.lean").len > 0);
+    }
 }

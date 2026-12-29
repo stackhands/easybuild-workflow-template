@@ -1,0 +1,49 @@
+name = "easybuild_workflow_template_formal"
+version = "0.1.0"
+defaultTargets = ["StackSelect", "StackNative", "StackParity", "StackExpand", "StackFix9", "StackUnverified", "StackDependents", "FuzzInputs", "FormalCheck", "PyreNames", "StackFix2", "StackFix3", "StackFix7", "StackSmkStderr", "ComparatorChallenges"]
+
+[[lean_lib]]
+name = "StackSelect"
+
+[[lean_lib]]
+name = "StackNative"
+
+[[lean_lib]]
+name = "StackParity"
+
+[[lean_lib]]
+name = "StackExpand"
+
+[[lean_lib]]
+name = "StackFix9"
+
+[[lean_lib]]
+name = "StackUnverified"
+
+[[lean_lib]]
+name = "StackDependents"
+
+[[lean_lib]]
+name = "FuzzInputs"
+
+[[lean_lib]]
+name = "FormalCheck"
+
+[[lean_lib]]
+name = "PyreNames"
+
+[[lean_lib]]
+name = "StackFix2"
+
+[[lean_lib]]
+name = "StackFix3"
+
+[[lean_lib]]
+name = "StackFix7"
+
+[[lean_lib]]
+name = "StackSmkStderr"
+
+[[lean_lib]]
+name = "ComparatorChallenges"
+globs = ["ComparatorChallenges.+"]

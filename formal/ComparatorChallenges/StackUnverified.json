@@ -1,0 +1,19 @@
+{
+  "challenge_module": "ComparatorChallenges.StackUnverified",
+  "solution_module": "StackUnverified",
+  "theorem_names": [
+    "listed_sound",
+    "no_smoke_is_unlisted",
+    "verified_smoke_is_unlisted",
+    "missing_install_is_unlisted",
+    "every_listed_member_is_installed_and_unverified",
+    "every_listed_member_is_installed_and_unverified_any"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}

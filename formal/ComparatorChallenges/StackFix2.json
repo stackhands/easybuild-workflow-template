@@ -1,0 +1,26 @@
+{
+  "challenge_module": "ComparatorChallenges.StackFix2",
+  "solution_module": "StackFix2",
+  "theorem_names": [
+    "stack_entry_module_is_a_field",
+    "a_surrogate_key_precedes_an_emoji_key",
+    "an_emoji_key_does_not_precede_a_surrogate_key",
+    "a_template_literal_is_accepted",
+    "a_template_max_repeat_is_max_repeat",
+    "a_template_min_repeat_is_min_repeat",
+    "a_template_possessive_repeat_is_possessive_repeat",
+    "a_variable_look_behind_precedes_its_template_repeat",
+    "a_fixed_look_behind_repeat_is_max_repeat",
+    "an_earlier_template_repeat_precedes_a_look_behind",
+    "a_repeat_without_template_is_accepted",
+    "a_trailing_slash_keeps_a_recipe_file",
+    "a_missing_recipe_stays_missing"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}

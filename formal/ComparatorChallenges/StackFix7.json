@@ -1,0 +1,30 @@
+{
+  "challenge_module": "ComparatorChallenges.StackFix7",
+  "solution_module": "StackFix7",
+  "theorem_names": [
+    "a_dangling_link_returns_its_target",
+    "a_self_loop_is_refused",
+    "a_two_link_loop_is_refused",
+    "a_link_into_a_loop_names_the_loop",
+    "a_live_link_returns_its_target",
+    "parent_after_a_link_leaves_the_target",
+    "parent_after_a_loop_leaves_the_loop",
+    "an_embedded_null_is_refused_by_resolve",
+    "a_component_longer_than_name_max_stays_absent",
+    "a_tree_of_70_directories_is_walked",
+    "a_failed_report_write_exits_1",
+    "a_written_report_exits_0",
+    "stack_load_stderr_keeps_a_byte_that_is_not_utf8",
+    "the_json_report_stays_ascii",
+    "an_unreadable_sentinel_directory_is_an_error",
+    "a_denied_stack_input_is_a_permission_failure",
+    "a_denied_directory_entry_is_a_permission_failure"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}

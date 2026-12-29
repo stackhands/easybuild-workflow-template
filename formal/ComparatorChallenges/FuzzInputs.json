@@ -1,0 +1,22 @@
+{
+  "challenge_module": "ComparatorChallenges.FuzzInputs",
+  "solution_module": "FuzzInputs",
+  "theorem_names": [
+    "fuzz_step_is_safe",
+    "fuzz_step_is_bounded",
+    "a_limit_outside_the_range_is_refused",
+    "seeds_then_empty_replayed",
+    "a_shown_crash_fails_the_gate",
+    "a_clean_run_passes_the_gate",
+    "comparator_refuses_another_statement",
+    "comparator_refuses_sorry",
+    "comparator_accepts_a_matching_proof"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}

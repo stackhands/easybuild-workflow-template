@@ -90,9 +90,9 @@ Snakemake treats a resource with no configured limit as unlimited.
 Each broken configuration must report the named invariant as violated.
 
 `pixi run formal` runs `zig build formal`.
-`zig build formal` runs `formal/check.zig`.
+`zig build formal` runs `zig build comparator` and then `formal/check.zig`.
 `formal/check.zig` runs the Lean 4 checks and the Temporal Logic of Actions checks.
-`lean`, `zig` and `java` come from `PATH`.
+`lean`, `lake`, `zig` and `java` come from `PATH`.
 `TLA2TOOLS` names `tla2tools.jar`.
 elan reads `formal/lean-toolchain` when `lean` runs in `formal/`.
 One `lean --version` in `formal/` finishes before the other Lean 4 checks.
@@ -147,6 +147,7 @@ The identity object uses Python `json.dumps` with sorted keys.
 `encodeByte` writes the delete character as an escape and a byte that is not UTF-8 as a surrogate escape.
 `leadingSlashes` keeps a leading double slash.
 `robotKeeps` leaves out a file whose only dot is the leading dot.
+`robotKeeps` compares that suffix as a list of characters so the Comparator kernel can replay `decide`.
 `regexAccepted` follows Python `re.compile`.
 `fnmatchStep` advances one UTF-8 code point.
 Each broken `StackParity` Lean file keeps the theorems of `formal/StackParity.lean` word for word and mutates the model.
@@ -354,3 +355,40 @@ The Temporal Logic of Actions specification uses six members, with a diamond and
 `formal/StackDependents-broken-type.cfg` writes the name `other`.
 `TypeOK` fails on that configuration.
 Each broken configuration must report the named invariant as violated.
+
+`formal/FuzzInputs.lean` covers the `zig build fuzz` step in `build.zig`, `zig/fuzz_gate.zig` and `formal/comparator_check.zig`.
+`fuzz_step_is_safe` says the fuzz tests are compiled in safe optimization.
+`fuzz_step_is_bounded` says the default `-Dfuzz-limit` of 1000 is inside the accepted range.
+`a_limit_outside_the_range_is_refused` says a limit of 0 or 1000001 is refused.
+`seeds_then_empty_replayed` says a replay runs each seed and then the empty input.
+`a_shown_crash_fails_the_gate` says `zig/fuzz_gate.zig` fails when the output shows a fuzz crash.
+`a_clean_run_passes_the_gate` says a run that exits 0 without a crash passes.
+`comparator_refuses_another_statement` says `formal/comparator_check.zig` refuses a solution that states another theorem.
+`comparator_refuses_sorry` says it refuses a solution that uses `sorryAx`.
+`comparator_accepts_a_matching_proof` says it accepts a matching solution that uses only the permitted axioms.
+Each of the nine `formal/FuzzInputs-broken-*.lean` files changes one definition and keeps every theorem.
+Lean 4 must reject each of those files, and the output contains "is false".
+`formal/FuzzInputs.tla` covers the same fuzz step, crash check and Comparator verdict.
+`TypeOK` says the phase is `start`, `fuzzed` or `done` and each flag is a boolean.
+`FuzzUsesSafe` says the fuzz tests run in safe optimization.
+`FuzzBounded` says the limit is from 1 to 1000000.
+`CorpusReplayed` says the replay ends with the empty input.
+`GateRefusesCrash` says `zig/fuzz_gate.zig` fails exactly when a crash is shown.
+`ComparatorNeedsStatement` says an accepted solution states the challenged theorems.
+`ComparatorRefusesSorry` says an accepted solution is free of `sorryAx`.
+`formal/FuzzInputs.cfg` accepts the step.
+`FuzzUsesSafe` fails on `formal/FuzzInputs-broken-safe.cfg`.
+`FuzzBounded` fails on `formal/FuzzInputs-broken-bound.cfg`.
+`CorpusReplayed` fails on `formal/FuzzInputs-broken-corpus.cfg`.
+`GateRefusesCrash` fails on `formal/FuzzInputs-broken-gate.cfg`.
+`ComparatorNeedsStatement` fails on `formal/FuzzInputs-broken-statement.cfg`.
+`ComparatorRefusesSorry` fails on `formal/FuzzInputs-broken-sorry.cfg`.
+`TypeOK` fails on `formal/FuzzInputs-broken-type.cfg`.
+Each broken configuration must report the named invariant as violated.
+
+`formal/ComparatorChallenges/` contains the trusted statements of 144 theorems from fourteen Lean 4 files.
+Those fourteen files are every Lean 4 model in `formal/`.
+Each of them imports its definitions from a model file in `formal/ComparatorChallenges/`, and its challenge imports the same file.
+`formal/check.zig` runs those fourteen files with `lake lean` and the broken files with plain `lean`.
+`zig build comparator` checks each of those files against its challenge.
+`formal/ComparatorChallenges/README.md` lists the theorem count of each challenge.

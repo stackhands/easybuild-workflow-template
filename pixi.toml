@@ -22,6 +22,8 @@ submit = "snakemake --configfile config.local.yaml --profile profiles/submit"
 maintain = "snakemake --snakefile maintain.smk --cores 1"
 
 formal = "zig build formal"
+comparator = "zig build comparator"
+fuzz = "zig build fuzz"
 
 [feature.docs]
 platforms = ["linux-64"]

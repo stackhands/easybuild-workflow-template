@@ -1,0 +1,25 @@
+{
+  "challenge_module": "ComparatorChallenges.FormalCheck",
+  "solution_module": "FormalCheck",
+  "theorem_names": [
+    "the_pin_is_accepted",
+    "another_version_is_refused",
+    "the_line_pin_is_accepted",
+    "another_line_version_is_refused",
+    "a_longer_patch_is_refused",
+    "a_bare_number_is_refused",
+    "a_refused_broken_lean_file_passes",
+    "an_accepted_broken_lean_file_fails",
+    "a_silent_broken_lean_file_fails",
+    "a_violated_invariant_passes",
+    "an_accepted_broken_config_fails",
+    "an_unnamed_failure_fails"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}
