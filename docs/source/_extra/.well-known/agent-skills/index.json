@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "easybuild-workflow-template",
+      "type": "skill-md",
+      "description": "Content-addressed Snakemake workflow template for reproducible EasyBuild user prefixes and closure exports on EESSI",
+      "url": "https://stackhands.github.io/easybuild-workflow-template/.well-known/agent-skills/easybuild-workflow-template/SKILL.md",
+      "digest": "sha256:83403f14df1f2b8562275677f35917e1b0ee1f09f19be7d1a4748a44cd44f499"
+    }
+  ]
+}

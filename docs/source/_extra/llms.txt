@@ -10,3 +10,5 @@
 - [Reference](https://stackhands.github.io/easybuild-workflow-template/reference/index.html)
 - [Design](https://stackhands.github.io/easybuild-workflow-template/explanation/index.html)
 - [Source](https://github.com/stackhands/easybuild-workflow-template)
+- [Agent Skills Manifest](https://stackhands.github.io/easybuild-workflow-template/.well-known/agent-skills/index.json)
+- [Security Policy](https://stackhands.github.io/easybuild-workflow-template/.well-known/security.txt)
